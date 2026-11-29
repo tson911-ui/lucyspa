@@ -42,3 +42,34 @@ export function HeaderFit() {
   }, []);
   return <span ref={marker} hidden />;
 }
+
+/**
+ * The same `html[data-text-large]` flag `HeaderFit` keeps, for a page that has no header to keep it (the sign-in, registration and recovery pages, which render no site chrome since 2026-10-31): every large-text rule of the customer
+ * site reads it. It watches the page's own card (its size changes with the text size) and the window, and sets or removes the flag by the root font size, as the header does. Renders nothing.
+ */
+export function LargeTextFlag({ watch }: { watch: string }) {
+  useEffect(() => {
+    const root = document.documentElement;
+    const target = document.querySelector(watch);
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        root.toggleAttribute(
+          'data-text-large',
+          parseFloat(getComputedStyle(root).fontSize) >= LARGE_TEXT_PX,
+        );
+      });
+    };
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    if (target) observer?.observe(target);
+    window.addEventListener('resize', measure, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [watch]);
+  return null;
+}

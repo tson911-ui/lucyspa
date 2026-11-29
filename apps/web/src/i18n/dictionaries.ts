@@ -16,6 +16,8 @@ interface Dictionary {
   /** The promotional popup's name when it has no title, and its close button. */
   promoLabel: string;
   promoClose: string;
+  /** The popup's "do not show again today" button (MOTION_SPEC.md 6); the English line is proposed copy, pending the Owner. */
+  promoDismissToday: string;
   /** The homepage slider: its name and controls. */
   sliderLabel: string;
   sliderPrevious: string;
@@ -44,6 +46,7 @@ const dictionaries = {
     register: 'Đăng ký thành viên',
     promoLabel: 'Ưu đãi từ Lucy Spa',
     promoClose: 'Đóng thông báo',
+    promoDismissToday: 'Không hiện lại hôm nay',
     sliderLabel: 'Ưu đãi nổi bật',
     sliderPrevious: 'Slide trước',
     sliderNext: 'Slide sau',
@@ -67,6 +70,7 @@ const dictionaries = {
     register: 'Become a member',
     promoLabel: 'Offer from Lucy Spa',
     promoClose: 'Close notice',
+    promoDismissToday: 'Do not show again today',
     sliderLabel: 'Featured offers',
     sliderPrevious: 'Previous slide',
     sliderNext: 'Next slide',

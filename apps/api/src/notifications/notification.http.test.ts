@@ -47,6 +47,7 @@ test('notification HTTP enforces exact payloads, own session, CSRF and safe erro
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

@@ -159,6 +159,29 @@ export function formatDateTime(iso: string, timezone: string, locale: string): s
   }).format(new Date(iso));
 }
 
+/** An instant as day and time in the branch's timezone, compact ("16/08/2025 10:00"): for a table cell that must not wrap. */
+export function formatStamp(iso: string, timezone: string, locale: string): string {
+  return dateFormat(locale, {
+    timeZone: timezone,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(iso));
+}
+
+/** The day an instant falls on in the branch's timezone, with the weekday in full ("Thứ Bảy, 16/08/2025"). */
+export function formatDay(iso: string, timezone: string, locale: string): string {
+  return dateFormat(locale, {
+    timeZone: timezone,
+    weekday: 'long',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(iso));
+}
+
 export function formatTime(iso: string, timezone: string, locale: string): string {
   return dateFormat(locale, {
     timeZone: timezone,

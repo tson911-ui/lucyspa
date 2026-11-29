@@ -37,7 +37,7 @@ import {
   type ComboOption,
 } from './form-core';
 import { FormSectionLevel } from './heading-level';
-import { Icon } from './icons';
+import { Icon, type IconName } from './icons';
 import { Spinner } from './spinner';
 
 // Form components (docs/UXUI_REDESIGN_DESIGN.md 9.3 and section 7): label above the control, hint
@@ -60,6 +60,7 @@ export function Field({
   label,
   required,
   requiredLabel,
+  optionalLabel,
   hint,
   error,
   labelAction,
@@ -81,6 +82,8 @@ export function Field({
   required?: boolean | undefined;
   /** Required in words, e.g. "required" / "bắt buộc". Without it only a decorative `*` is drawn. */
   requiredLabel?: string | undefined;
+  /** An optional field says so in the same quiet suffix a required one does ("không bắt buộc" / "optional"); drawn only when the field is not required. */
+  optionalLabel?: string | undefined;
   hint?: string | undefined;
   error?: string | undefined;
   className?: string | undefined;
@@ -110,6 +113,8 @@ export function Field({
             *
           </span>
         )
+      ) : optionalLabel ? (
+        <span className="ls-required"> ({optionalLabel})</span>
       ) : null}
     </label>
   );
@@ -191,6 +196,7 @@ export function TextInput({ invalid, compact, className, type = 'text', ...rest 
 export function PasswordInput({
   showLabel,
   hideLabel,
+  showTitle = true,
   invalid,
   className,
   ...rest
@@ -199,6 +205,8 @@ export function PasswordInput({
   showLabel: string;
   /** Name of the button while the password is shown, for example "Ẩn mật khẩu". */
   hideLabel: string;
+  /** The browser's own tooltip (`title`) with the same words; the customer screens draw none (the name is the `aria-label`). */
+  showTitle?: boolean | undefined;
 }) {
   const [visible, setVisible] = useState(false);
   const label = visible ? hideLabel : showLabel;
@@ -214,12 +222,92 @@ export function PasswordInput({
         type="button"
         className="ls-password-toggle"
         aria-label={label}
-        title={label}
+        title={showTitle ? label : undefined}
         disabled={rest.disabled}
         onClick={() => setVisible((value) => !value)}
       >
         <Icon name={visible ? 'eye-off' : 'eye'} />
       </button>
+    </span>
+  );
+}
+
+/**
+ * A leading icon inside a text field (the sign-in, registration and reset fields of the customer PNGs). It wraps the control only: the label,
+ * hint and error stay the Field's. The icon is decorative (the label names the field), so a screen reader never reads it.
+ */
+export function InputIcon({
+  icon,
+  className,
+  children,
+}: {
+  icon: IconName;
+  className?: string | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <span className={cx('ls-input-icon', className)}>
+      <Icon name={icon} aria-hidden="true" className="ls-input-icon-glyph" />
+      {children}
+    </span>
+  );
+}
+
+/**
+ * A one-time code as separate boxes (the activation PNG): ONE real input holds the digits (so paste, the browser's code autofill and a screen reader
+ * all work on a single field named by the Field's label) and the boxes only draw what it holds. The input is transparent and covers the boxes; the box
+ * that takes the next digit is marked while the field has the focus. Digits only, at most `length`.
+ */
+export function OtpInput({
+  length = 6,
+  value,
+  onValueChange,
+  invalid,
+  className,
+  ...rest
+}: Omit<InputBase, 'type' | 'value' | 'onChange' | 'maxLength' | 'size'> & {
+  length?: number;
+  value: string;
+  onValueChange: (value: string) => void;
+}) {
+  const digits = [...value];
+  return (
+    <span
+      className={cx('ls-otp', className)}
+      data-invalid={invalid || rest['aria-invalid'] ? 'true' : undefined}
+    >
+      <span className="ls-otp-boxes" aria-hidden="true">
+        {Array.from({ length }, (_, index) => (
+          <span
+            key={index}
+            className="ls-otp-box"
+            data-filled={digits[index] ? 'true' : undefined}
+            data-next={index === Math.min(digits.length, length - 1) ? 'true' : undefined}
+          >
+            {digits[index] ?? ''}
+          </span>
+        ))}
+      </span>
+      <input
+        {...rest}
+        className="ls-otp-input"
+        type="text"
+        inputMode="numeric"
+        autoComplete={rest.autoComplete ?? 'one-time-code'}
+        spellCheck={false}
+        pattern={`[0-9]{${length}}`}
+        maxLength={length}
+        value={value}
+        onChange={(event) => onValueChange(event.target.value.replace(/\D/g, '').slice(0, length))}
+        // maxLength would cut "123 456" at 6 characters before the space is dropped; a pasted code is cleaned first.
+        onPaste={(event) => {
+          rest.onPaste?.(event);
+          if (event.defaultPrevented) return;
+          event.preventDefault();
+          onValueChange(event.clipboardData.getData('text').replace(/\D/g, '').slice(0, length));
+        }}
+        aria-invalid={invalid || rest['aria-invalid'] || undefined}
+      />
     </span>
   );
 }

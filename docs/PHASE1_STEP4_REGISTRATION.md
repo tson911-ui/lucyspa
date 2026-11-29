@@ -245,3 +245,9 @@ A later step then wires an `AuthEmailTransport` adapter and schedules
 `AuthDeliveryProcessor` from the outbox. Until then, verification codes are stored
 encrypted but are not sent. Transient-row cleanup and trusted-proxy client IPs also
 remain later work. Step 5 is not started.
+
+## Change 2026-10-30 (Owner: the registration form no longer asks for a birthday or an address)
+
+- `POST /auth/register` now takes `{ fullName, email, phone, password, locale, referrerPhone? }`; `dateOfBirth` and `address` are **optional**. Absent or blank means none (stored as NULL, never a placeholder). A pair that is given is validated as before; one without the other is `VALIDATION_FAILED` naming the missing one (a customer profile holds the pair).
+- Migration `20261218000000_registration_optional_birthday_address` (built, **not deployed**): `registration_intents.date_of_birth` and `.address` may be NULL; the guard `lucy_guard_customer_profile_erasure` now keys on `users.deleted_at` instead of NULL (NULL also means "never given"): a deleted account is erased once and never written again (as before); a live account's present value is never erased; an absent one may be filled in later. No data is changed; existing profiles keep their birthday and address.
+- Open: no customer path adds a birthday or an address afterwards (the profile service writes the name only; the birthday protects the birthday gift and is staff-entered). Adding one is a separate Owner decision, not built.

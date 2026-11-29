@@ -23,7 +23,8 @@ export function swipeDelta(dx: number, dy: number, minimum = SWIPE_MIN_PX): -1 |
 
 /**
  * Whether the slider moves by itself. Never for a single slide, never when the visitor prefers reduced
- * motion, and not while the visitor has paused it, hovers it, has keyboard focus inside it or touches it.
+ * motion, and not while the visitor has paused it (a manual move is a pause until Play, MOTION_SPEC.md 2), hovers it, has
+ * keyboard focus inside it or touches it, nor while the tab is hidden or the slider is scrolled out of view.
  */
 export function isAutoplaying(state: {
   count: number;
@@ -32,6 +33,8 @@ export function isAutoplaying(state: {
   hovering: boolean;
   focused: boolean;
   touching: boolean;
+  pageHidden: boolean;
+  inView: boolean;
 }): boolean {
   return (
     state.count > 1 &&
@@ -39,7 +42,9 @@ export function isAutoplaying(state: {
     !state.userPaused &&
     !state.hovering &&
     !state.focused &&
-    !state.touching
+    !state.touching &&
+    !state.pageHidden &&
+    state.inView
   );
 }
 

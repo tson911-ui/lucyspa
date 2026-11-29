@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { getShopText } from '../../i18n/online-shop';
+import { getSiteText } from '../../i18n/site';
 import { NAV_TRANSITION } from '../../lib/nav-transition';
 import { RequireCustomer, useCustomer } from '../customer/session';
+import { Breadcrumb } from '../public/breadcrumb';
 
 /**
  * The frame of the cart and the checkout (Phase 6 P6-19): the member guard (a visitor who is not signed in goes to the sign-in
@@ -26,30 +28,40 @@ export function ShopFrame({ children }: { children: ReactNode }) {
 }
 
 /**
- * One screen of the shop (DESIGN.md 9.2): the title band (the page's one h1 and a sentence) and the content band below it. The cart is a
- * top-level destination and has no back control (B7, C40); the checkout, whose parent is the cart, has the icon-only chevron named for it
- * ("Quay lại giỏ hàng"). `narrow` holds the content to one 720 px column (the checkout and the empty and closed states).
+ * One screen of the shop (28 to 30 PNG pairs, DESIGN.md 18.5.3): a breadcrumb from 768 px (Trang chủ > Giỏ hàng, and for the checkout
+ * Trang chủ > Giỏ hàng > Thanh toán), the page's one h1 in the serif with a sentence, then the content. The cart is a top-level
+ * destination and has no back control (B7, C40); the checkout, whose parent is the cart, has the icon-only chevron below 768 px, named for it
+ * ("Quay lại giỏ hàng"), where the breadcrumb is not drawn. `heading={false}` leaves the h1 to the content (the empty cart draws its own, centred).
  */
 export function ShopScreen({
   title,
   description,
-  narrow = false,
+  heading = true,
   children,
 }: {
   title: string;
   description?: string | undefined;
-  narrow?: boolean;
+  heading?: boolean;
   children: ReactNode;
 }) {
   const { t, locale, sessionLost } = useCustomer();
   const pathname = usePathname();
   const checkout = pathname?.endsWith('/checkout') ?? false;
-  const backLabel = getShopText(locale).checkout.backToCart;
+  const shop = getShopText(locale);
+  const home = getSiteText(locale).nav.home;
+  const crumbs = checkout
+    ? [
+        { label: home, href: `/${locale}` },
+        { label: shop.cart.title, href: `/${locale}/cart`, remember: false },
+        { label: shop.checkout.title },
+      ]
+    : [{ label: home, href: `/${locale}` }, { label: shop.cart.title }];
+  const backLabel = shop.checkout.backToCart;
   return (
     <>
-      <Band tone="page" className="ls-shop-title">
+      <Band tone="page" className="ls-sh-head">
         {checkout ? (
-          <div className="ls-back-row">
+          <div className="ls-back-row ls-sh-back">
             <Link
               href={`/${locale}/cart`}
               className={buttonClass('ghost', 'md', 'ls-back ls-btn-icon')}
@@ -61,13 +73,18 @@ export function ShopScreen({
             </Link>
           </div>
         ) : null}
-        <div className="ls-public-title">
-          <h1 className="ls-h1-display">{title}</h1>
-          {description ? <p className="ls-lead">{description}</p> : null}
+        <div className="ls-sh-crumbs">
+          <Breadcrumb label={shop.cart.crumbs} crumbs={crumbs} />
         </div>
+        {heading ? (
+          <div className="ls-sh-titles">
+            <h1 className="ls-sh-title">{title}</h1>
+            {description ? <p className="ls-sh-lead">{description}</p> : null}
+          </div>
+        ) : null}
       </Band>
-      <Band tone="page" className="ls-shop-body">
-        <div className="ls-shop-content" data-narrow={narrow ? 'true' : undefined}>
+      <Band tone="page" className="ls-sh-body">
+        <div className="ls-sh-content">
           {sessionLost ? <Notice tone="warning">{t.errors.sessionLost}</Notice> : null}
           {children}
         </div>

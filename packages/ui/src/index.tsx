@@ -43,7 +43,8 @@ export { ContactPage, InfoPage, type InfoSection } from './info-page';
 export { InfoTable } from './info-table';
 export { CountUp } from './count-up';
 export { useStepSlide } from './step-slide';
-export { Band, PublicMain, PublicPage, SiteFooter, Steps, TabBar } from './site';
+export { Band, PublicMain, PublicPage, SiteFooter, Steps } from './site';
+export { MENU_WIDE_QUERY, MobileMenu } from './mobile-menu';
 export { SiteNav, SiteSubNav } from './site-nav';
 export type {
   FooterBlockItem,
@@ -51,11 +52,8 @@ export type {
   SiteLinkComponent,
   SiteNavItem,
   StepItem,
-  TabBarItem,
 } from './site';
 export { BrandIcon } from './brand-icons';
-export { BrandLogo } from './brand-logo';
-export { MotionPause } from './motion-pause';
 export { ContactFab, type ContactFabChat, type ContactFabItem } from './contact-fab';
 export type { BrandIconName } from './brand-icons';
 export {
@@ -67,12 +65,20 @@ export {
 } from './footer-blocks';
 export type { SocialLinkItem, StoreBadgeItem } from './footer-blocks';
 export { SiteHeader } from './site-header';
+export { LargeTextFlag } from './header-fit';
+export {
+  STUCK_OFF_PX,
+  STUCK_ON_PX,
+  SURFACE_OFF_PX,
+  SURFACE_ON_PX,
+  surfaceNext,
+} from './header-surface-core';
 export { ChoiceCard } from './choice-card';
 export { Reveal } from './reveal';
 export { MotionGate } from './motion-gate';
 export { useMotion } from './motion';
 export type { MotionControls, MotionKit } from './motion';
-export { STAFF_MOTION_CAP_MS } from './motion-core';
+export { STAFF_MOTION_CAP_MS, parseCssDurationMs } from './motion-core';
 export type { MotionState, MotionToken } from './motion-core';
 export {
   currentScroller,
@@ -104,6 +110,7 @@ export { ActionBar, RowActions } from './actions';
 export { Menu, arrangeMenu } from './menu';
 export type { MenuDivider, MenuEntry, MenuItem, MenuLinkComponent } from './menu';
 export { Popover, placePanel } from './popover';
+export { focusWhenReady } from './focus-ready';
 export { nextEnabledIndex, orderActions, trapTarget, typeaheadIndex } from './menu-core';
 export {
   Badge,
@@ -138,6 +145,8 @@ export {
   FormSection,
   MoneyInput,
   NumberInput,
+  InputIcon,
+  OtpInput,
   PasswordInput,
   RadioGroup,
   SearchInput,
@@ -170,6 +179,13 @@ export { PromoCard, PromoPreview } from './promo';
 export type { PromoContent, PromoImage, PromoLink } from './promo';
 export { Slider } from './slider';
 export type { SliderLabels, SliderSlide } from './slider';
+// The once-only reveal of a marketing block (MOTION_SPEC.md 2). The two autoplay home carousels (`FadeCarousel`) were retired with the approved v2 home (DESIGN.md 18.0.4, D2).
+export { RevealOnce } from './reveal-once';
+// A group of blocks that comes into view together, once, with a light stagger (motion system, 2026-10-26).
+export { RevealGroup } from './reveal-group';
+export { FlipTracker } from './flip-group';
+export { flipSignature } from './flip-core';
+export { useExitHold } from './exit-hold';
 // Seasonal decoration kit (S2, docs/UXUI_REDESIGN_DESIGN.md 20.2): ornaments, banner frame, greeting strip, particles.
 export { SeasonOrnament } from './season-ornaments';
 export { GreetingStrip, SeasonFrame } from './season-frame';
@@ -253,6 +269,8 @@ export type {
   DataTableSortLabels,
 } from './data-table';
 export { MultiValue } from './multi-value';
+export { PillChips, PillSelect } from './pill-select';
+export type { PillOption } from './pill-select';
 export { FacetedFilter } from './faceted-filter';
 export type { FacetOption } from './faceted-filter';
 export { CursorPagination, Pagination } from './pagination';

@@ -4,287 +4,6 @@
    its own until C18). One surface rule (Owner, 2026-10-18): every section sits on the grey page (`--ls-bg-page`, no alternating bands) and a
    card or a tile on it is white (`--ls-bg-surface`); a field is the step its container is not (`--ls-bg-field`, `--ls-bg-field-in-card`). */
 
-/* ---- Home: hero (9.1, item 1) -------------------------------------------------------------------------------------------------------- */
-/* Full width, about 80 % of the screen and never under 35 rem. With the shop's photo: the photo under one flat scrim, white text, the
-   secondary button in its outline-white form. Without it: the alternate band with ink text and the normal buttons. The header above is
-   in the page flow (clear at the top, solid on scroll), so the photo never sits under the wordmark. */
-[data-ui='v2'] .ls-home-hero {
-  position: relative;
-  display: grid;
-  min-height: min(max(35rem, 80svh), 52rem);
-  align-content: center;
-  overflow: hidden;
-  isolation: isolate;
-}
-
-[data-ui='v2'] .ls-home-hero[data-media='photo'] {
-  align-content: end;
-  --ls-focus: var(--ls-on-photo);
-}
-
-[data-ui='v2'] .ls-home-hero-img {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-[data-ui='v2'] .ls-home-hero-scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: var(--ls-scrim);
-}
-
-[data-ui='v2'] .ls-home-hero-caption {
-  position: absolute;
-  inset-block-end: var(--ls-space-4);
-  inset-inline-end: var(--ls-gutter);
-  color: var(--ls-text-subtle);
-  font-size: var(--ls-type-label);
-  line-height: var(--ls-lh-label);
-}
-
-[data-ui='v2'] .ls-home-hero-copy {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  gap: var(--ls-space-6);
-  justify-items: start;
-  padding-block: var(--ls-space-9);
-}
-
-@media (min-width: 1024px) {
-  [data-ui='v2'] .ls-home-hero-copy {
-    padding-block: var(--ls-space-10);
-  }
-}
-
-[data-ui='v2'] .ls-home-hero-copy .ls-hero-title {
-  max-width: 24ch;
-}
-
-[data-ui='v2'] .ls-home-hero-copy .ls-lead {
-  max-width: 36rem;
-  text-wrap: pretty;
-}
-
-[data-ui='v2'] .ls-home-hero[data-media='photo'] :is(.ls-site-display, .ls-lead) {
-  color: var(--ls-on-photo);
-}
-
-/* On the photo only the secondary button switches to the outline-white form. Like every secondary button it never fills on hover (Owner
-   exception to rule 4, 2026-10-15): the white border goes from 70 % to full, the lift and the arrow come from the kit rule. */
-[data-ui='v2'] [data-media='photo'] .ls-btn-on-photo {
-  border-color: color-mix(in srgb, var(--ls-on-photo) 70%, transparent);
-  color: var(--ls-on-photo);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  [data-ui='v2']
-    [data-media='photo']
-    .ls-btn-on-photo:hover:not([aria-disabled='true']):not(:disabled) {
-    border-color: var(--ls-on-photo);
-    color: var(--ls-on-photo);
-    background: transparent;
-  }
-}
-
-/* ---- Home: brand band (session 9, 9.1 item 1b) --------------------------------------------------------------------------------------- */
-/* The logos of the cosmetics brands the shop sells, white on the burgundy solid (Owner-approved exception to D5: the one place a band is
-   the accent). One uniform logo height; the track moves slowly and endlessly (two equal copies, translated by half), and pauses while the
-   pointer is over it, a link has focus or a finger is down. Reduced motion and the off switch draw a still, centred, wrapped row. */
-[data-ui='v2'] .ls-brand-band {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--ls-space-4);
-  padding-block: var(--ls-space-4);
-  padding-inline: 0 var(--ls-gutter);
-  background: var(--ls-brand-fill);
-  color: var(--ls-on-brand);
-}
-
-/* The logos move inside their own window, edge to edge. */
-[data-ui='v2'] .ls-brand-view {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-}
-
-/* The pause control (WCAG 2.2.2, DESIGN.md 12): a checkbox, checked = paused. Visually hidden until a keyboard user focuses it (Owner,
-   2026-10-18: no visible button for a pointer); then it is a 44 px round button with the pause icon (the play triangle when checked) over
-   the strip's trailing edge. The icons are the icon set's shapes as masks in the label colour. */
-[data-ui='v2'] .ls-brand-pause {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: var(--ls-gutter);
-  z-index: 1;
-  inline-size: var(--ls-control-h);
-  block-size: var(--ls-control-h);
-  margin: auto;
-  border: 1px solid var(--ls-border-control);
-  border-radius: var(--ls-radius-full);
-  background: var(--ls-bg-raised);
-  color: var(--ls-text);
-  appearance: none;
-  cursor: pointer;
-  clip-path: inset(50%);
-  opacity: 0;
-}
-
-[data-ui='v2'] .ls-brand-pause:focus-visible {
-  clip-path: none;
-  opacity: 1;
-  outline: 2px solid var(--ls-focus);
-  outline-offset: var(--ls-space-1);
-}
-
-[data-ui='v2'] .ls-brand-pause::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 1.25rem;
-  height: 1.25rem;
-  background: currentColor;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6v12M15 6v12'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-}
-
-[data-ui='v2'] .ls-brand-pause:checked::before {
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5l11 7-11 7z'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-}
-
-[data-ui='v2'] .ls-brand-track {
-  display: flex;
-  width: max-content;
-  animation: ls-brand-scroll calc(var(--ls-brand-seconds) * 1s) linear infinite;
-}
-
-/* Paused while a link or the pause box has keyboard focus, a finger is down, the pause box is checked and, on a mouse only, while the
-   pointer is over the band (a tap on a touch screen would leave :hover stuck, so the pointer pause is gated). */
-[data-ui='v2']
-  .ls-brand-band:is(:focus-within, :active, :has(.ls-brand-pause:checked))
-  .ls-brand-track {
-  animation-play-state: paused;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  [data-ui='v2'] .ls-brand-band:hover .ls-brand-track {
-    animation-play-state: paused;
-  }
-}
-
-[data-ui='v2'] .ls-brand-set {
-  display: flex;
-  flex: none;
-  gap: var(--ls-space-10);
-  margin: 0;
-  padding: 0;
-  padding-inline-end: var(--ls-space-10);
-  list-style: none;
-}
-
-[data-ui='v2'] .ls-brand-link {
-  display: flex;
-  align-items: center;
-  min-height: var(--ls-control-h);
-  border-block-end: 2px solid transparent;
-  color: inherit;
-  text-decoration: none;
-}
-
-[data-ui='v2'] .ls-brand-link:focus-visible {
-  outline: 2px solid var(--ls-on-brand);
-  outline-offset: var(--ls-space-1);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  [data-ui='v2'] .ls-brand-link:hover {
-    border-block-end-color: var(--ls-on-brand);
-  }
-}
-
-/* A logo is a mark, so it is drawn white whatever colors the file has (a transparent PNG or SVG); the height is the same for all. */
-[data-ui='v2'] .ls-brand-logo {
-  display: block;
-  width: auto;
-  max-width: none;
-  height: var(--ls-space-8);
-  filter: brightness(0) invert(1);
-  object-fit: contain;
-}
-
-@keyframes ls-brand-scroll {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-ui='v2'] .ls-brand-band {
-    padding-inline: var(--ls-gutter);
-  }
-
-  [data-ui='v2'] .ls-brand-pause {
-    display: none;
-  }
-
-  [data-ui='v2'] .ls-brand-track {
-    width: auto;
-    justify-content: center;
-    animation: none;
-  }
-
-  [data-ui='v2'] .ls-brand-set {
-    flex-wrap: wrap;
-    justify-content: center;
-    padding-inline: var(--ls-gutter);
-    gap: var(--ls-space-2) var(--ls-space-9);
-  }
-
-  [data-ui='v2'] .ls-brand-set[aria-hidden='true'],
-  [data-ui='v2'] .ls-brand-item[aria-hidden='true'] {
-    display: none;
-  }
-}
-
-html[data-ls-fx='off'] [data-ui='v2'] .ls-brand-band,
-html[data-ls-motion='reduced'] [data-ui='v2'] .ls-brand-band {
-  padding-inline: var(--ls-gutter);
-}
-
-html[data-ls-fx='off'] [data-ui='v2'] .ls-brand-pause,
-html[data-ls-motion='reduced'] [data-ui='v2'] .ls-brand-pause {
-  display: none;
-}
-
-html[data-ls-fx='off'] [data-ui='v2'] .ls-brand-track,
-html[data-ls-motion='reduced'] [data-ui='v2'] .ls-brand-track {
-  width: auto;
-  justify-content: center;
-  animation: none;
-}
-
-html[data-ls-fx='off'] [data-ui='v2'] .ls-brand-set,
-html[data-ls-motion='reduced'] [data-ui='v2'] .ls-brand-set {
-  flex-wrap: wrap;
-  justify-content: center;
-  padding-inline: var(--ls-gutter);
-  gap: var(--ls-space-2) var(--ls-space-9);
-}
-
-html[data-ls-fx='off'] [data-ui='v2'] .ls-brand-set[aria-hidden='true'],
-html[data-ls-fx='off'] [data-ui='v2'] .ls-brand-item[aria-hidden='true'],
-html[data-ls-motion='reduced'] [data-ui='v2'] .ls-brand-set[aria-hidden='true'],
-html[data-ls-motion='reduced'] [data-ui='v2'] .ls-brand-item[aria-hidden='true'] {
-  display: none;
-}
-
 /* ---- Home: trust band (9.1, item 2) -------------------------------------------------------------------------------------------------- */
 /* The Owner's facts as a title figure and a small caption: stacked with a hairline between on a phone, one row with a hairline between
    the columns from 768 px. */
@@ -355,8 +74,6 @@ html[data-ls-motion='reduced'] [data-ui='v2'] .ls-brand-item[aria-hidden='true']
 @media (hover: hover) and (pointer: fine) {
   [data-ui='v2'] .ls-home-fact-figure a:hover {
     color: var(--ls-brand);
-    text-decoration: underline;
-    text-underline-offset: var(--ls-space-1);
   }
 }
 
@@ -375,44 +92,6 @@ html[data-ls-motion='reduced'] [data-ui='v2'] .ls-brand-item[aria-hidden='true']
 [data-ui='v2'] .ls-home-fact-caption .ls-icon-lead {
   flex: none;
   color: var(--ls-text-muted);
-}
-
-/* ---- Home: split intro and top services (9.1, item 3) --------------------------------------------------------------------------------- */
-[data-ui='v2'] .ls-home-split {
-  display: grid;
-  gap: var(--ls-space-7);
-  align-items: center;
-}
-
-@media (min-width: 1024px) {
-  [data-ui='v2'] .ls-home-split {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--ls-space-10);
-  }
-}
-
-[data-ui='v2'] .ls-home-split-copy {
-  display: grid;
-  gap: var(--ls-space-4);
-  justify-items: start;
-  align-content: center;
-}
-
-[data-ui='v2'] .ls-home-split-copy > p {
-  margin: 0;
-  max-width: 34rem;
-  color: var(--ls-text-muted);
-  font-size: var(--ls-type-body);
-  line-height: var(--ls-lh-body);
-}
-
-[data-ui='v2'] .ls-home-split-copy .ls-hero-actions {
-  align-items: center;
-  gap: var(--ls-space-4);
-}
-
-[data-ui='v2'] .ls-home-split-media {
-  min-width: 0;
 }
 
 /* The shop's photo slot: a flat placeholder on the step a field takes (the opposite of the band), 4:3, the caption at its bottom-left. */
@@ -440,40 +119,6 @@ html[data-ls-motion='reduced'] [data-ui='v2'] .ls-brand-item[aria-hidden='true']
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-/* The Owner's slider keeps its picture, words and controls. Here the picture is the 18 px framed photo, the words sit under it (never on
-   the photo), and the controls are one row under them. */
-[data-ui='v2'] .ls-home-split-media .ls-slider {
-  gap: var(--ls-space-3);
-}
-
-[data-ui='v2'] .ls-home-split-media .ls-slider-viewport {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-[data-ui='v2'] .ls-home-split-media .ls-slider-media {
-  aspect-ratio: 4 / 3;
-  border-radius: var(--ls-radius-lg);
-  background: var(--ls-bg-field);
-}
-
-[data-ui='v2'] .ls-home-split-media .ls-slider-caption {
-  padding: var(--ls-space-4) 0 0;
-}
-
-[data-ui='v2'] .ls-home-split-media .ls-slider-title {
-  font-size: var(--ls-type-heading);
-  font-weight: var(--ls-weight-title);
-  line-height: var(--ls-lh-heading);
-}
-
-[data-ui='v2'] .ls-home-split-media .ls-slider-text {
-  color: var(--ls-text-muted);
-  font-size: var(--ls-type-body);
-  line-height: var(--ls-lh-body);
 }
 
 [data-ui='v2'] .ls-home-top {
@@ -687,12 +332,6 @@ html[data-ls-motion='reduced'] [data-ui='v2'] .ls-snap-track {
   transition: scale var(--ls-dur-base) var(--ls-ease-out);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  [data-ui='v2'] .ls-pcard:hover .ls-pcard-media img {
-    scale: 1.02;
-  }
-}
-
 html[data-ls-motion='reduced'] [data-ui='v2'] .ls-pcard-media img {
   transition: none;
 }
@@ -794,91 +433,6 @@ html[data-ls-motion='reduced'] [data-ui='v2'] .ls-pcard-media img {
 [data-ui='v2'] .ls-pcard .ls-prod-campaign a {
   position: relative;
   z-index: 1;
-}
-
-/* ---- Home: category grid (9.1, item 6) -------------------------------------------------------------------------------------------------- */
-[data-ui='v2'] .ls-home-cats-group {
-  margin-top: var(--ls-space-7);
-}
-
-[data-ui='v2'] .ls-home-cats-group + .ls-home-cats-group {
-  margin-top: var(--ls-space-7);
-}
-
-[data-ui='v2'] .ls-home-cats-title {
-  margin: 0 0 var(--ls-space-4);
-  font-size: var(--ls-type-heading);
-  font-weight: var(--ls-weight-title);
-  line-height: var(--ls-lh-heading);
-}
-
-/* A tile: the flat placeholder (the card step), the name at the bottom-left, the whole tile one link. Every tile is 4:3 (a phone's one-across
-   tile too: the tile size is the same everywhere in a row, 'Khác' included). Hover is one grey step (R11). */
-[data-ui='v2'] .ls-home-cat {
-  display: flex;
-  align-items: flex-end;
-  aspect-ratio: 4 / 3;
-  padding: var(--ls-space-5);
-  border-radius: var(--ls-radius-lg);
-  background: var(--ls-bg-surface);
-  color: var(--ls-text);
-  text-decoration: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  [data-ui='v2'] .ls-home-cat:hover {
-    background: var(--ls-hover-bg);
-    color: var(--ls-hover-text);
-  }
-}
-
-/* With a photo (C11b) the tile is the framed picture under one flat scrim, the name in white (4.5:1 asserted on the token); hover
-   tints the scrim with the accent instead of repainting a background the photo hides. */
-[data-ui='v2'] .ls-home-cat[data-media='photo'] {
-  position: relative;
-  overflow: hidden;
-  color: var(--ls-on-photo);
-  --ls-focus: var(--ls-on-photo);
-}
-
-[data-ui='v2'] .ls-home-cat-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-[data-ui='v2'] .ls-home-cat[data-media='photo']::after {
-  position: absolute;
-  inset: 0;
-  background: var(--ls-scrim);
-  content: '';
-}
-
-[data-ui='v2'] .ls-home-cat[data-media='photo'] .ls-home-cat-name {
-  position: relative;
-  z-index: 1;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  [data-ui='v2'] .ls-home-cat[data-media='photo']:hover {
-    background: var(--ls-bg-surface);
-    color: var(--ls-on-photo);
-  }
-
-  [data-ui='v2'] .ls-home-cat[data-media='photo']:hover::after {
-    background: var(--ls-hover-bg);
-    opacity: 0.85;
-  }
-}
-
-/* The tile's name is the label step: clearly smaller than the group heading above the row (the heading step) and the section title. */
-[data-ui='v2'] .ls-home-cat-name {
-  font-size: var(--ls-type-label);
-  font-weight: var(--ls-weight-label);
-  line-height: var(--ls-lh-label);
-  overflow-wrap: anywhere;
 }
 
 /* ---- Home: the Owner's "why choose us" cards ------------------------------------------------------------------------------------------- */
@@ -2348,7 +1902,7 @@ html[data-ls-motion='reduced'] [data-ui='v2'] .ls-pcard-media img {
 }
 
 [data-ui='v2']:has(.ls-ticket-page)
-  :is(.ls-site-lead > :not(.ls-site-brand), .ls-site-tools, .ls-site-cta, .ls-tab-bar) {
+  :is(.ls-site-lead > :not(.ls-site-brand), .ls-site-tools, .ls-site-cta) {
   display: none;
 }
 
@@ -2435,8 +1989,6 @@ html[data-ls-motion='reduced'] [data-ui='v2'] .ls-pcard-media img {
 
 [data-ui='v2'] .ls-info-article a {
   color: var(--ls-brand);
-  text-decoration: underline;
-  text-underline-offset: var(--ls-space-1);
 }
 
 /* A table in the text (refund schedule, membership tiers): one single-border surface like the data table, sentences wrap, nothing
@@ -2654,57 +2206,6 @@ html[data-ls-motion='reduced'] [data-ui='v2'] .ls-pcard-media img {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-/* ---- Motion pass (C17, DESIGN.md 11) ---------------------------------------------------------------------------------------------------- */
-/* The home hero sequence, once on load: the photo settles (scale 1.04 to 1 over the hero duration) and the headline, the sentence and the
-   buttons rise by the reveal shift one after another (each takes 70 % of the hero duration, the three finish together inside it). Only
-   transform moves and nothing is hidden: the copy is in the first paint at full opacity, so the first paint and the largest contentful
-   paint never wait for it. It runs only when the visitor allows motion; the gate (`data-ls-motion`) and the `ls-fx` off switch cancel it,
-   and the duration token is 0 under reduced motion. */
-@keyframes ls-hero-settle {
-  from {
-    transform: scale(1.04);
-  }
-
-  to {
-    transform: none;
-  }
-}
-
-@keyframes ls-hero-rise {
-  from {
-    transform: translateY(var(--ls-reveal-shift));
-  }
-
-  to {
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  [data-ui='v2'] .ls-home-hero-img {
-    animation: ls-hero-settle var(--ls-dur-hero) var(--ls-ease-premium) both;
-  }
-
-  [data-ui='v2'] .ls-home-hero-copy > * {
-    animation: ls-hero-rise calc(var(--ls-dur-hero) * 0.7) var(--ls-ease-premium) both;
-  }
-
-  [data-ui='v2'] .ls-home-hero-copy > :nth-child(2) {
-    animation-delay: calc(var(--ls-dur-hero) * 0.15);
-  }
-
-  [data-ui='v2'] .ls-home-hero-copy > :nth-child(3) {
-    animation-delay: calc(var(--ls-dur-hero) * 0.3);
-  }
-}
-
-html[data-ls-motion='reduced'] [data-ui='v2'] .ls-home-hero-img,
-html[data-ls-motion='reduced'] [data-ui='v2'] .ls-home-hero-copy > *,
-html[data-ls-fx='off'] [data-ui='v2'] .ls-home-hero-img,
-html[data-ls-fx='off'] [data-ui='v2'] .ls-home-hero-copy > * {
-  animation: none;
 }
 
 /* A service card that reveals on its own (the grid's stagger) fills its cell. */

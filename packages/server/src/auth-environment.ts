@@ -1,9 +1,14 @@
 const MAX_DATABASE_INTEGER = 2_147_483_647;
+/** A remembered sign-in never lives longer than 90 days, whatever the configuration says. */
+const REMEMBER_ABSOLUTE_CAP_SECONDS = 7_776_000;
 
 export interface AuthEnvironment {
   anonymousTtlSeconds: number;
   idleTtlSeconds: number;
   absoluteTtlSeconds: number;
+  /** "Ghi nhớ đăng nhập" (a customer sign-in the visitor asked to remember): its own idle and absolute lifetimes, validated here. Proposals pending Owner approval. */
+  rememberIdleTtlSeconds: number;
+  rememberAbsoluteTtlSeconds: number;
   freshAuthSeconds: number;
   csrfActiveVersion: number;
   csrfKeys: ReadonlyMap<number, Buffer>;
@@ -120,9 +125,28 @@ export function parseAuthEnvironment(
   const idleTtlSeconds = positiveInteger(env, 'AUTH_IDLE_TTL_SECONDS', 3600);
   const absoluteTtlSeconds = positiveInteger(env, 'AUTH_ABSOLUTE_TTL_SECONDS', 43_200);
   const freshAuthSeconds = positiveInteger(env, 'AUTH_FRESH_AUTH_SECONDS', 300);
+  // A remembered customer sign-in: idle 14 days, absolute 30 days by default (proposals pending Owner approval); never longer than 90 days, never shorter than the ordinary lifetimes.
+  const rememberIdleTtlSeconds = positiveInteger(env, 'AUTH_REMEMBER_IDLE_TTL_SECONDS', 1_209_600);
+  const rememberAbsoluteTtlSeconds = positiveInteger(
+    env,
+    'AUTH_REMEMBER_ABSOLUTE_TTL_SECONDS',
+    2_592_000,
+  );
   if (anonymousTtlSeconds > absoluteTtlSeconds) return invalid('AUTH_ANONYMOUS_TTL_SECONDS');
   if (idleTtlSeconds > absoluteTtlSeconds) return invalid('AUTH_IDLE_TTL_SECONDS');
   if (freshAuthSeconds > idleTtlSeconds) return invalid('AUTH_FRESH_AUTH_SECONDS');
+  if (
+    rememberAbsoluteTtlSeconds > REMEMBER_ABSOLUTE_CAP_SECONDS ||
+    rememberAbsoluteTtlSeconds < absoluteTtlSeconds
+  ) {
+    return invalid('AUTH_REMEMBER_ABSOLUTE_TTL_SECONDS');
+  }
+  if (
+    rememberIdleTtlSeconds > rememberAbsoluteTtlSeconds ||
+    rememberIdleTtlSeconds < idleTtlSeconds
+  ) {
+    return invalid('AUTH_REMEMBER_IDLE_TTL_SECONDS');
+  }
 
   const csrfKeys = keyRing(env, 'AUTH_CSRF_KEYS');
   const csrfActiveVersion = activeVersion(env, 'AUTH_CSRF_ACTIVE_VERSION', csrfKeys);
@@ -158,6 +182,8 @@ export function parseAuthEnvironment(
     anonymousTtlSeconds,
     idleTtlSeconds,
     absoluteTtlSeconds,
+    rememberIdleTtlSeconds,
+    rememberAbsoluteTtlSeconds,
     freshAuthSeconds,
     csrfActiveVersion,
     csrfKeys,

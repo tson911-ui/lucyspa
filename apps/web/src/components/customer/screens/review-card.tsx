@@ -12,8 +12,8 @@ import {
   DescriptionList,
   Field,
   Notice,
+  PillSelect,
   SegmentedControl,
-  Select,
   Textarea,
 } from '@lucy-spa/ui';
 import { useState } from 'react';
@@ -163,13 +163,15 @@ export function ReviewForm({
               {prompt.staff.map((person) => (
                 <Field key={person.employeeUserId} label={person.name}>
                   {(control) => (
-                    <Select
+                    <PillSelect
                       {...control}
+                      variant="field"
+                      label={person.name}
                       value={staff[person.employeeUserId] ?? '0'}
-                      onChange={(event) =>
+                      onChange={(choice) =>
                         setStaff((current) => ({
                           ...current,
-                          [person.employeeUserId]: event.target.value as StarChoice | '0',
+                          [person.employeeUserId]: choice as StarChoice | '0',
                         }))
                       }
                       options={[

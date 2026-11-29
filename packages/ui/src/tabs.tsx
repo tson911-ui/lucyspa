@@ -1,6 +1,14 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { cx } from './cx';
 import { nextTabIndex, type TabKey } from './paging-core';
 
@@ -26,6 +34,7 @@ export function Tabs({
   onChange,
   label,
   className,
+  indicator = false,
 }: {
   tabs: readonly TabItem[];
   value?: string | undefined;
@@ -34,6 +43,12 @@ export function Tabs({
   /** Accessible name of the tab list. */
   label: string;
   className?: string | undefined;
+  /**
+   * Draws one underline that glides under the chosen tab (the customer product tabs). It is placed from numbers measured here (a ref and
+   * custom properties, no state), glides only when the chosen tab changed (a resize or a late font moves it at once), and is a decoration:
+   * the stylesheet shows it only inside a surface that asks for it, otherwise the chosen tab keeps its own look.
+   */
+  indicator?: boolean | undefined;
 }) {
   const base = useId();
   const [own, setOwn] = useState(defaultValue ?? tabs.find((tab) => !tab.disabled)?.id);
@@ -43,6 +58,40 @@ export function Tabs({
     tabs.find((tab) => tab.id === requested && !tab.disabled) ?? tabs.find((tab) => !tab.disabled);
   const selected = selectedTab?.id;
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
+  const list = useRef<HTMLDivElement | null>(null);
+  const bar = useRef<HTMLSpanElement | null>(null);
+  const placedFor = useRef<string | undefined>(undefined);
+  const selectedIndex = tabs.findIndex((tab) => tab.id === selected);
+  const tabCount = tabs.length;
+
+  useLayoutEffect(() => {
+    const strip = list.current;
+    const mark = bar.current;
+    if (!indicator || !strip || !mark) return;
+    let x = Number.NaN;
+    let w = Number.NaN;
+    const place = (glide: boolean) => {
+      const button = buttons.current[selectedIndex];
+      if (!button) return;
+      // A measure that finds the same numbers (the observer's first call, a size change of something else) must not end a glide in flight.
+      if (button.offsetLeft === x && button.offsetWidth === w) return;
+      x = button.offsetLeft;
+      w = button.offsetWidth;
+      if (glide) mark.dataset['glide'] = 'true';
+      else delete mark.dataset['glide'];
+      strip.style.setProperty('--ls-tab-x', `${x}px`);
+      strip.style.setProperty('--ls-tab-w', `${w}px`);
+      strip.dataset['indicator'] = 'on';
+    };
+    place(placedFor.current !== undefined && placedFor.current !== selected);
+    placedFor.current = selected;
+    const observer = new ResizeObserver(() => place(false));
+    observer.observe(strip);
+    for (const button of buttons.current) if (button) observer.observe(button);
+    return () => {
+      observer.disconnect();
+    };
+  }, [indicator, selected, selectedIndex, tabCount]);
 
   // On a narrow screen the strip scrolls: bring the selected tab fully into view (the strip only, never the page).
   useEffect(() => {
@@ -75,7 +124,7 @@ export function Tabs({
 
   return (
     <div className={cx('ls-tabs', className)}>
-      <div className="ls-tablist" role="tablist" aria-label={label}>
+      <div ref={list} className="ls-tablist" role="tablist" aria-label={label}>
         {tabs.map((tab, index) => {
           const active = tab.id === selected;
           return (
@@ -99,6 +148,7 @@ export function Tabs({
             </button>
           );
         })}
+        {indicator ? <span ref={bar} className="ls-tab-indicator" aria-hidden="true" /> : null}
       </div>
       {selectedTab ? (
         <div

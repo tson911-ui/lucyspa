@@ -15,6 +15,7 @@
     "./s10-public.css": "./src/s10-public.css",
     "./s10-member.css": "./src/s10-member.css",
     "./s10-account.css": "./src/s10-account.css",
+    "./customer-boutique.css": "./src/customer-boutique.css",
     "./s10-pos.css": "./src/s10-pos.css",
     "./s10-admin-a.css": "./src/s10-admin-a.css",
     "./s10-admin-b.css": "./src/s10-admin-b.css",

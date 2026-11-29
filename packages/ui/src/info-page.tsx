@@ -43,6 +43,8 @@ export function InfoPage({
   intro,
   language,
   sections,
+  tabs,
+  notice,
 }: {
   title: string;
   lead?: string | undefined;
@@ -54,43 +56,78 @@ export function InfoPage({
   /** The language of the text when it is not the page's own (an English page showing Vietnamese text), for `lang`. */
   language?: string | undefined;
   sections: readonly InfoSection[];
+  /**
+   * The list of sibling pages a policy page sits in (Owner, 2026-10-31): a navigation drawn in a side column from 1024 px, above the article below it, and the
+   * table of contents under it in the same column. Without it the page is the article and, beside it, the table of contents, as before.
+   */
+  tabs?: ReactNode;
+  /** A notice above the article (a page shown in another language than the visitor's says so here). */
+  notice?: ReactNode;
 }) {
   const toc = sections.length >= 2;
+  const article = (
+    <article className="ls-info-article" lang={language}>
+      {intro ? <div className="ls-info-intro">{intro}</div> : null}
+      {sections.map((section) => (
+        <section
+          key={section.id}
+          id={section.id}
+          className="ls-info-section"
+          aria-labelledby={`${section.id}-title`}
+        >
+          <h2 id={`${section.id}-title`} className="ls-info-h2">
+            {section.heading}
+          </h2>
+          {section.children}
+        </section>
+      ))}
+    </article>
+  );
+  const main = notice ? (
+    <div className="ls-info-main">
+      {notice}
+      {article}
+    </div>
+  ) : (
+    article
+  );
+  const contents = toc ? (
+    <nav aria-label={tocLabel} className="ls-info-toc">
+      <p className="ls-info-toc-title" aria-hidden="true">
+        {tocLabel}
+      </p>
+      <ol lang={language}>
+        {sections.map((section) => (
+          <li key={section.id}>
+            <a href={`#${section.id}`}>{section.heading}</a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  ) : null;
   return (
     <PublicMain>
       <InfoTitle title={title} lead={lead} back={back} />
       <Band tone="page">
-        <div className="ls-info-layout" data-toc={toc ? 'true' : undefined}>
-          <article className="ls-info-article" lang={language}>
-            {intro ? <div className="ls-info-intro">{intro}</div> : null}
-            {sections.map((section) => (
-              <section
-                key={section.id}
-                id={section.id}
-                className="ls-info-section"
-                aria-labelledby={`${section.id}-title`}
-              >
-                <h2 id={`${section.id}-title`} className="ls-info-h2">
-                  {section.heading}
-                </h2>
-                {section.children}
-              </section>
-            ))}
-          </article>
-          {toc ? (
-            <nav aria-label={tocLabel} className="ls-info-toc">
-              <p className="ls-info-toc-title" aria-hidden="true">
-                {tocLabel}
-              </p>
-              <ol>
-                {sections.map((section) => (
-                  <li key={section.id}>
-                    <a href={`#${section.id}`}>{section.heading}</a>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-          ) : null}
+        <div
+          className="ls-info-layout"
+          data-toc={toc ? 'true' : undefined}
+          data-tabs={tabs ? 'true' : undefined}
+        >
+          {tabs ? (
+            <>
+              <div className="ls-info-side">
+                {tabs}
+                {contents}
+              </div>
+              {main}
+            </>
+          ) : (
+            <>
+              {main}
+              {contents}
+            </>
+          )}
         </div>
       </Band>
     </PublicMain>

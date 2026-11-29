@@ -1,0 +1,22 @@
+# Step 6: trang 33 đến 41, 43, 44 (23/10/2026)
+
+**Trạng thái:** dựng local, chưa commit, chưa deploy, **chờ Chủ tiệm duyệt**. Bản build `O1-I5503ns8kwuiAMKpFN`: `http://localhost:3100` (API scratch THẬT, trang chính sách là dữ liệu scratch thật); trang lỗi cần dữ liệu lỗi nên dùng `http://localhost:3119` (cùng bản build, STUB: một địa chỉ trang `/vi/chinh-sach-thu-loi` mà proxy làm đọc trả 500; **trang lỗi là thật**). Không migration, không đổi API/schema/phân quyền, không email/SMS, không giao dịch. Đã ghi nhận Chủ tiệm duyệt Step 1 đến 5 (23/10) trong tài liệu; ma trận kiểm Step 1 đến 5 đã đính chính (24 ô chưa chạy lại, không phải 96).
+
+## Đã dựng (hợp đồng: DESIGN.md 18.0.5b)
+
+- **Trang chính sách và điều khoản (34 đến 41, 8 trang của Chủ tiệm):** văn bản **nguyên văn đã duyệt**, chỉ đổi khung: đường dẫn "Trang chủ > tiêu đề", văn bản trên một thẻ trắng (cột đọc ≈ 70 ký tự, các mục ngăn bằng đường kẻ, bảng không viền đôi), mục lục là thẻ thứ hai từ 1024 px và **đánh dấu mục đang đọc**; dưới 1024 px là "Trong trang này" thu gọn trong thẻ. Bấm mục lục trượt khi có chuyển động, nhảy khi giảm chuyển động.
+- **Liên hệ (33):** hai thẻ: sự kiện (địa chỉ, giờ, điện thoại, có nhãn) + "Gọi ngay", Zalo, Messenger | bản đồ thật + "Chỉ đường" + ghi chú khi khung bản đồ không tải.
+- **404 (43):** "404", tiêu đề, một câu, "Về trang chủ" + "Xem dịch vụ" (theo PNG; bỏ "Đặt lịch"), ảnh minh họa **có nhãn**; sản phẩm/dịch vụ không còn dẫn về danh sách; phiếu hỏng giữ trang trơn. **Lỗi (44):** biểu tượng, tiêu đề, câu `role="alert"`, "Tải lại" (reset thật), "Về trang chủ", danh sách "Bạn có thể thử" trên điện thoại.
+- **KHÔNG vẽ, vì không có nguồn:** email (hồ sơ cửa hàng không có), form lời nhắn (API không có), "Thông tin hữu ích" (không có văn bản Chủ tiệm), mã QR/thẻ mẫu/biểu tượng bước của PNG (không phải văn bản đã duyệt), banner ảnh trang trí (v2 không có), minh họa vector của trang lỗi (không có trong tài nguyên). **Bản dịch tiếng Anh của chính sách: chưa làm**, việc của Chủ tiệm; khách /en đọc văn bản tiếng Việt có `lang="vi"` trong khung tiếng Anh.
+
+## Kiểm chứng (Edge, bản build trên)
+
+`step6-verify.py` 38/38: 8 trang chính sách (200, một h1, đường dẫn kết thúc ở tiêu đề, số mục = số liên kết mục lục), mục lục (bấm, đánh dấu, Tab + vòng focus 2 px + Enter, cuối trang, điện thoại: thu gọn, đích 44 px, mục dừng dưới header dính), liên hệ ở 1440/768/390, 404 ở 3 độ rộng (HTTP 404, nút ≥ 44 px, Back), sản phẩm/dịch vụ/phiếu 404, lỗi ở 3 độ rộng, EN, giảm chuyển động + trình duyệt đặt tối vẫn sáng, in. `step6-extra.py` 8/8: điều hướng liền mạch (Back về đúng vị trí cuộn 900 → 900 ở 1440 và 390, Forward) và vết từng khung: mục lục trượt qua 39 vị trí trong 617 ms; giảm chuyển động nhảy một khung. **Quét: 192 ô** (15 trang × 4 độ rộng × 3 cỡ chữ + trang lỗi 12 ô), 0 tràn, 0 ảnh hỏng, mỗi trang một h1. Test: ui 588/588, web 1287/1287 (+3 test mới `step6-pages.test.tsx`), `tsc`, eslint 0 cảnh báo, prettier sạch.
+
+**Test cũ → yêu cầu → mới:** `info-pages.test` (điện thoại trong `<span translate>` dưới nhãn chỉ-đọc, B1 → mỗi sự kiện có icon, nhãn nhìn thấy và giá trị; thêm đường dẫn, ghi chú bản đồ, không form/mailto); `customer-boutique-css.test` (mẫu `\.ls-contact\b` cũng khớp lớp trang liên hệ → đúng tên lớp nút nổi; một ngoại lệ có tên cho `html:has(<khung> .ls-info-toc)` vì cuộn mượt thuộc về hộp cuộn gốc, vẫn chỉ khớp khi trang thông tin khách đang vẽ).
+
+**DOM audit** (11 trang × 1440/768/360, không có baseline, lần đo đầu): 251 phát hiện: shell 14 px/15 px/chân trang 20-18 (ngoại lệ đã ghi); `small-target` 137 (liên kết chân trang); `nested-border-box` 8 (đường kẻ ngăn mục của thẻ bài ở 360, là đường kẻ không phải hộp: giữ); `wrapped-label` 7 (tiêu đề cột bảng trong văn bản Chủ tiệm ở 360); `orphan-action` 6 (hai nút của trang 404/lỗi, như PNG). Đã sửa lỗi thật do audit tìm thấy: viền đôi của bảng trong thẻ bài, khoảng cách không đều, hàng thông tin liên hệ không đều.
+
+## Chưa làm, chưa kiểm, bị chặn
+
+Bản dịch chính sách EN (Chủ tiệm); email/form liên hệ/FAQ liên hệ (cần nguồn: Chủ tiệm và API); minh họa trang lỗi; Safari, Firefox, thiết bị thật, **trình đọc màn hình thật**, mạng chậm, đo cold/warm load, fps; video `.local/v2/video/v2-step6-*.mp4` chỉ để xem (không phát được ở đây; "không có khung chớp" không phải bằng chứng mượt); `small-target` của chân trang (S3, quyết định 18/10) nên không đổi; 8 trang công khai ở 1440 của Step 1 đến 5 (24 ô) vẫn không chạy lại. Chưa tạo giao dịch, email, SMS; chưa commit, push, deploy.

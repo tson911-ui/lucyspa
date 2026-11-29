@@ -5,10 +5,8 @@ import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { BookScreen } from '../../components/customer/screens/book';
-import {
-  CustomerBookingDetailScreen,
-  CustomerHomeScreen,
-} from '../../components/customer/screens/bookings';
+import { CustomerHomeScreen } from '../../components/customer/screens/account-home';
+import { CustomerBookingDetailScreen } from '../../components/customer/screens/bookings';
 import { CustomerAccountContext, CustomerContext } from '../../components/customer/session';
 import { getCustomerDictionary } from '../../i18n/customer';
 import type { Locale } from '../../i18n/locales';
@@ -121,23 +119,24 @@ test('a sign-in may return to the shop pages of the same language, nowhere else 
   assert.equal(safeCustomerNext('/vi/services', base), base);
 });
 
+// Migration (Owner, 2026-11-02): the booking page left the member area (`/{locale}/booking`), so the address a booking link carries through sign-in is that one; the old member-area address is still accepted
+// as a `next` (a saved link) and returns to the new page with its query.
 test('a booking link keeps what it chose through sign-in: the query string travels in next and is accepted back', () => {
   const base = '/vi/account';
   const search = '?branch=hai-chau&services=goi-dau&date=2026-11-05&time=14%3A30';
-  const href = loginHref(base, '/vi/account/book', search);
-  assert.equal(href, `/vi/account/login?next=${encodeURIComponent(`/vi/account/book${search}`)}`);
+  const href = loginHref(base, '/vi/booking', search);
+  assert.equal(href, `/vi/account/login?next=${encodeURIComponent(`/vi/booking${search}`)}`);
   const carried = new URL(href, 'https://x.example').searchParams.get('next');
-  assert.equal(carried, `/vi/account/book${search}`);
-  assert.equal(safeCustomerNext(carried, base), `/vi/account/book${search}`);
+  assert.equal(carried, `/vi/booking${search}`);
+  assert.equal(safeCustomerNext(carried, base), `/vi/booking${search}`);
+  // The old member-area address (a saved link) returns to the new page, query kept; a longer name or another language is not the booking page.
+  assert.equal(safeCustomerNext(`/vi/account/book${search}`, base), `/vi/booking${search}`);
+  assert.equal(safeCustomerNext('/vi/account/book', base), '/vi/booking');
+  assert.equal(safeCustomerNext('/vi/bookings', base), base);
+  assert.equal(safeCustomerNext('/en/booking', base), base);
   // No query, or a lone question mark, adds nothing.
-  assert.equal(
-    loginHref(base, '/vi/account/book', ''),
-    '/vi/account/login?next=%2Fvi%2Faccount%2Fbook',
-  );
-  assert.equal(
-    loginHref(base, '/vi/account/book', '?'),
-    '/vi/account/login?next=%2Fvi%2Faccount%2Fbook',
-  );
+  assert.equal(loginHref(base, '/vi/booking', ''), '/vi/account/login?next=%2Fvi%2Fbooking');
+  assert.equal(loginHref(base, '/vi/booking', '?'), '/vi/account/login?next=%2Fvi%2Fbooking');
 });
 
 test('login uses the CUSTOMER realm by email and refreshes CSRF; staff sessions are told apart', async () => {
@@ -201,9 +200,15 @@ function paint(node: ReactNode, locale: Locale = 'vi', fetcher?: typeof fetch): 
 
 test('screens: booking starts at the services step of four; home greets; VI and EN', () => {
   const book = paint(<BookScreen />);
-  assert.match(book, new RegExp(vi.book.title));
-  assert.equal(book.match(/<li[^>]*>\s*<span class="ls-steps-long">/g)?.length, 4);
-  assert.match(book, /aria-current="step"[^>]*><span class="ls-steps-long">1\. Chọn dịch vụ</);
+  // Step 3 (23 to 27 PNG pairs): the one h1 names the step, the four steps are numbered circles with their names (no "1." in the text), and the aside
+  // holds the summary.
+  assert.match(book, /<h1[^>]*class="ls-bk-title"[^>]*>Đặt lịch — chọn dịch vụ<\/h1>/);
+  assert.equal(book.match(/<li[^>]*>\s*<span class="ls-steps-num"/g)?.length, 4);
+  assert.match(
+    book,
+    /aria-current="step"[^>]*><span class="ls-steps-num"[^>]*>1<\/span><span class="ls-steps-long">Dịch vụ</,
+  );
+  assert.match(book, /<span class="ls-steps-long">Kỹ thuật viên &amp; thời gian</);
   assert.ok(book.includes(vi.common.loading), 'branches come from the server');
   // The phone action bar and the tab bar's absence come with the first chosen service (it slides up then).
   assert.doesNotMatch(book, /class="ls-action-bar"/);
@@ -214,7 +219,9 @@ test('screens: booking starts at the services step of four; home greets; VI and 
   const home = paint(<CustomerHomeScreen />);
   // Session 10: the account home's one h1 greets the member by name.
   assert.match(home, /<h1[^>]*>Xin chào, Lan<\/h1>/);
-  assert.match(home, /href="\/vi\/account\/book"/);
+  // Migration (Owner, 2026-11-02): the old assertion found the member sidebar's own "Đặt lịch" link (`/vi/account/book`) in the account home. The sidebar no longer has it (booking is a page outside the account), so the home draws no
+  // link to either booking address while it is loading; its "Đặt lịch" buttons are `BookingLink`s drawn when the data says there is nothing booked.
+  assert.doesNotMatch(home, /href="\/vi\/(account\/book|booking)"/);
   const detail = paint(<CustomerBookingDetailScreen id="b-1" />, 'en');
   assert.ok(detail.includes(en.common.loading), 'detail is loaded from the server, never faked');
 });

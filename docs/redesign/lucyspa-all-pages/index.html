@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Lucy Spa — 44 trang riêng</title
+  ><style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #eee9e3;
+      color: #292421;
+      font: 16px system-ui;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      background: #fff;
+      padding: 12px 20px;
+      border-bottom: 1px solid #ddd;
+      z-index: 2;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    strong {
+      color: #782b37;
+    }
+    select,
+    button,
+    a {
+      font: inherit;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      background: #fff;
+      color: #782b37;
+    }
+    select {
+      max-width: 100%;
+    }
+    main {
+      text-align: center;
+      padding: 20px;
+    }
+    img {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+      box-shadow: 0 2px 14px #0001;
+    }
+    p {
+      font-size: 13px;
+    }
+    button {
+      cursor: pointer;
+    }
+  </style>
+  <header>
+    <strong>Lucy Spa · 44 trang / 88 ảnh</strong
+    ><select id="page" aria-label="Trang"></select
+    ><select id="mode" aria-label="Phiên bản">
+      <option value="desktop">Desktop</option>
+      <option value="mobile">Mobile</option></select
+    ><button id="prev">←</button><button id="next">→</button
+    ><a id="open" target="_blank">Mở ảnh riêng</a>
+  </header>
+  <main>
+    <p id="caption"></p>
+    <img id="image" alt="" />
+    <p>Phương án thiết kế · Dữ liệu minh họa. Đọc IMPLEMENTATION_NOTES.md trước khi code.</p>
+  </main>
+  <script>
+    const pages = [
+      {
+        id: '01-home',
+        title: 'Trang chủ',
+        route: '/vi',
+        desktop: 'desktop/01-home.png',
+        mobile: 'mobile/01-home.png',
+      },
+      {
+        id: '02-services',
+        title: 'Danh sách dịch vụ',
+        route: '/vi/services',
+        desktop: 'desktop/02-services.png',
+        mobile: 'mobile/02-services.png',
+      },
+      {
+        id: '03-service-detail',
+        title: 'Chi tiết dịch vụ',
+        route: '/vi/services/GOI_DUONG_SINH',
+        desktop: 'desktop/03-service-detail.png',
+        mobile: 'mobile/03-service-detail.png',
+      },
+      {
+        id: '04-products',
+        title: 'Danh sách mỹ phẩm',
+        route: '/vi/products',
+        desktop: 'desktop/04-products.png',
+        mobile: 'mobile/04-products.png',
+      },
+      {
+        id: '05-product-detail',
+        title: 'Chi tiết mỹ phẩm',
+        route: '/vi/products/[code]',
+        desktop: 'desktop/05-product-detail.png',
+        mobile: 'mobile/05-product-detail.png',
+      },
+      {
+        id: '06-login',
+        title: 'Đăng nhập',
+        route: '/vi/account/login',
+        desktop: 'desktop/06-login.png',
+        mobile: 'mobile/06-login.png',
+      },
+      {
+        id: '07-register',
+        title: 'Đăng ký',
+        route: '/vi/account/register',
+        desktop: 'desktop/07-register.png',
+        mobile: 'mobile/07-register.png',
+      },
+      {
+        id: '08-activate',
+        title: 'Xác minh đăng ký',
+        route: '/vi/account/register — bước mã xác minh',
+        desktop: 'desktop/08-activate.png',
+        mobile: 'mobile/08-activate.png',
+      },
+      {
+        id: '09-forgot',
+        title: 'Quên mật khẩu',
+        route: '/vi/account/forgot-password',
+        desktop: 'desktop/09-forgot.png',
+        mobile: 'mobile/09-forgot.png',
+      },
+      {
+        id: '10-reset',
+        title: 'Đặt lại mật khẩu',
+        route: '/vi/account/forgot-password — bước mã và mật khẩu mới',
+        desktop: 'desktop/10-reset.png',
+        mobile: 'mobile/10-reset.png',
+      },
+      {
+        id: '11-account',
+        title: 'Tổng quan tài khoản',
+        route: '/vi/account',
+        desktop: 'desktop/11-account.png',
+        mobile: 'mobile/11-account.png',
+      },
+      {
+        id: '12-bookings',
+        title: 'Lịch hẹn',
+        route: '/vi/account/bookings',
+        desktop: 'desktop/12-bookings.png',
+        mobile: 'mobile/12-bookings.png',
+      },
+      {
+        id: '13-booking-detail',
+        title: 'Chi tiết lịch hẹn',
+        route: '/vi/account/bookings/[id]',
+        desktop: 'desktop/13-booking-detail.png',
+        mobile: 'mobile/13-booking-detail.png',
+      },
+      {
+        id: '14-invoices',
+        title: 'Hóa đơn',
+        route: '/vi/account/invoices',
+        desktop: 'desktop/14-invoices.png',
+        mobile: 'mobile/14-invoices.png',
+      },
+      {
+        id: '15-invoice-detail',
+        title: 'Chi tiết hóa đơn',
+        route: '/vi/account/invoices/[id]',
+        desktop: 'desktop/15-invoice-detail.png',
+        mobile: 'mobile/15-invoice-detail.png',
+      },
+      {
+        id: '16-loyalty',
+        title: 'Điểm thưởng và ưu đãi',
+        route: '/vi/account/loyalty',
+        desktop: 'desktop/16-loyalty.png',
+        mobile: 'mobile/16-loyalty.png',
+      },
+      {
+        id: '17-orders',
+        title: 'Đơn hàng online',
+        route: '/vi/account/orders',
+        desktop: 'desktop/17-orders.png',
+        mobile: 'mobile/17-orders.png',
+      },
+      {
+        id: '18-order-detail',
+        title: 'Chi tiết đơn hàng',
+        route: '/vi/account/orders/[id]',
+        desktop: 'desktop/18-order-detail.png',
+        mobile: 'mobile/18-order-detail.png',
+      },
+      {
+        id: '19-notifications',
+        title: 'Thông báo',
+        route: '/vi/account/notifications',
+        desktop: 'desktop/19-notifications.png',
+        mobile: 'mobile/19-notifications.png',
+      },
+      {
+        id: '20-profile',
+        title: 'Hồ sơ',
+        route: '/vi/account/profile',
+        desktop: 'desktop/20-profile.png',
+        mobile: 'mobile/20-profile.png',
+      },
+      {
+        id: '21-delete-account',
+        title: 'Xóa tài khoản',
+        route: '/vi/account/profile/delete',
+        desktop: 'desktop/21-delete-account.png',
+        mobile: 'mobile/21-delete-account.png',
+      },
+      {
+        id: '22-deleted',
+        title: 'Đã xóa tài khoản',
+        route: '/vi/account/deleted',
+        desktop: 'desktop/22-deleted.png',
+        mobile: 'mobile/22-deleted.png',
+      },
+      {
+        id: '23-book-services',
+        title: 'Đặt lịch — chọn dịch vụ',
+        route: '/vi/booking?step=services',
+        desktop: 'desktop/23-book-services.png',
+        mobile: 'mobile/23-book-services.png',
+      },
+      {
+        id: '24-book-guests',
+        title: 'Đặt lịch — chọn khách',
+        route: '/vi/booking?step=guests',
+        desktop: 'desktop/24-book-guests.png',
+        mobile: 'mobile/24-book-guests.png',
+      },
+      {
+        id: '25-book-time',
+        title: 'Đặt lịch — thời gian và kỹ thuật viên',
+        route: '/vi/booking?step=when',
+        desktop: 'desktop/25-book-time.png',
+        mobile: 'mobile/25-book-time.png',
+      },
+      {
+        id: '26-book-confirm',
+        title: 'Đặt lịch — xác nhận',
+        route: '/vi/booking?step=confirm',
+        desktop: 'desktop/26-book-confirm.png',
+        mobile: 'mobile/26-book-confirm.png',
+      },
+      {
+        id: '27-book-success',
+        title: 'Đặt lịch thành công',
+        route: '/vi/booking — trạng thái thành công',
+        desktop: 'desktop/27-book-success.png',
+        mobile: 'mobile/27-book-success.png',
+      },
+      {
+        id: '28-cart',
+        title: 'Giỏ hàng có sản phẩm',
+        route: '/vi/cart',
+        desktop: 'desktop/28-cart.png',
+        mobile: 'mobile/28-cart.png',
+      },
+      {
+        id: '29-cart-empty',
+        title: 'Giỏ hàng trống',
+        route: '/vi/cart — trống',
+        desktop: 'desktop/29-cart-empty.png',
+        mobile: 'mobile/29-cart-empty.png',
+      },
+      {
+        id: '30-checkout',
+        title: 'Thanh toán',
+        route: '/vi/checkout',
+        desktop: 'desktop/30-checkout.png',
+        mobile: 'mobile/30-checkout.png',
+      },
+      {
+        id: '31-payment-pending',
+        title: 'Chờ thanh toán QR',
+        route: '/vi/account/orders/[id] — chờ thanh toán',
+        desktop: 'desktop/31-payment-pending.png',
+        mobile: 'mobile/31-payment-pending.png',
+      },
+      {
+        id: '32-payment-success',
+        title: 'Thanh toán thành công',
+        route: '/vi/account/orders/[id] — đã thanh toán',
+        desktop: 'desktop/32-payment-success.png',
+        mobile: 'mobile/32-payment-success.png',
+      },
+      {
+        id: '33-contact',
+        title: 'Liên hệ',
+        route: '/vi/contact',
+        desktop: 'desktop/33-contact.png',
+        mobile: 'mobile/33-contact.png',
+      },
+      {
+        id: '34-privacy',
+        title: 'Chính sách bảo mật',
+        route: '/vi/chinh-sach-bao-mat',
+        desktop: 'desktop/34-privacy.png',
+        mobile: 'mobile/34-privacy.png',
+      },
+      {
+        id: '35-shipping-policy',
+        title: 'Chính sách giao hàng',
+        route: '/vi/chinh-sach-giao-hang',
+        desktop: 'desktop/35-shipping-policy.png',
+        mobile: 'mobile/35-shipping-policy.png',
+      },
+      {
+        id: '36-payment-policy',
+        title: 'Chính sách thanh toán',
+        route: '/vi/chinh-sach-thanh-toan',
+        desktop: 'desktop/36-payment-policy.png',
+        mobile: 'mobile/36-payment-policy.png',
+      },
+      {
+        id: '37-member-policy',
+        title: 'Chính sách thành viên',
+        route: '/vi/chinh-sach-thanh-vien-diem-thuong',
+        desktop: 'desktop/37-member-policy.png',
+        mobile: 'mobile/37-member-policy.png',
+      },
+      {
+        id: '38-booking-policy',
+        title: 'Chính sách đặt lịch',
+        route: '/vi/chinh-sach-dat-lich',
+        desktop: 'desktop/38-booking-policy.png',
+        mobile: 'mobile/38-booking-policy.png',
+      },
+      {
+        id: '39-returns-policy',
+        title: 'Đổi trả và hoàn tiền',
+        route: '/vi/chinh-sach-doi-tra-hoan-tien',
+        desktop: 'desktop/39-returns-policy.png',
+        mobile: 'mobile/39-returns-policy.png',
+      },
+      {
+        id: '40-complaints',
+        title: 'Tiếp nhận khiếu nại',
+        route: '/vi/tiep-nhan-khieu-nai',
+        desktop: 'desktop/40-complaints.png',
+        mobile: 'mobile/40-complaints.png',
+      },
+      {
+        id: '41-terms',
+        title: 'Điều khoản sử dụng',
+        route: '/vi/dieu-khoan-su-dung',
+        desktop: 'desktop/41-terms.png',
+        mobile: 'mobile/41-terms.png',
+      },
+      {
+        id: '42-ticket',
+        title: 'Phiếu nhận hàng',
+        route: '/vi/ticket/[token]',
+        desktop: 'desktop/42-ticket.png',
+        mobile: 'mobile/42-ticket.png',
+      },
+      {
+        id: '43-not-found',
+        title: 'Không tìm thấy trang',
+        route: 'not-found',
+        desktop: 'desktop/43-not-found.png',
+        mobile: 'mobile/43-not-found.png',
+      },
+      {
+        id: '44-error',
+        title: 'Lỗi tải trang',
+        route: 'error',
+        desktop: 'desktop/44-error.png',
+        mobile: 'mobile/44-error.png',
+      },
+    ];
+    const p = document.getElementById('page'),
+      m = document.getElementById('mode'),
+      im = document.getElementById('image');
+    pages.forEach((x, i) => {
+      const o = document.createElement('option');
+      o.value = i;
+      o.textContent = x.id + ' · ' + x.title;
+      p.append(o);
+    });
+    function show() {
+      const x = pages[+p.value],
+        url = x[m.value];
+      im.src = url;
+      im.alt = x.title + ' — ' + m.value;
+      im.style.width = m.value === 'mobile' ? '430px' : '1440px';
+      document.getElementById('open').href = url;
+      document.getElementById('caption').textContent =
+        +p.value + 1 + '/44 · ' + x.title + ' · ' + x.route + ' · ' + m.value;
+      history.replaceState(null, '', '#' + p.value + '-' + m.value);
+    }
+    p.onchange = m.onchange = show;
+    document.getElementById('prev').onclick = () => {
+      p.value = (+p.value + 43) % 44;
+      show();
+      window.scrollTo(0, 0);
+    };
+    document.getElementById('next').onclick = () => {
+      p.value = (+p.value + 1) % 44;
+      show();
+      window.scrollTo(0, 0);
+    };
+    const h = location.hash.match(/^#(\d+)-(desktop|mobile)$/);
+    if (h && +h[1] < 44) {
+      p.value = h[1];
+      m.value = h[2];
+    }
+    show();
+  </script>
+</html>

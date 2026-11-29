@@ -196,3 +196,50 @@
 .ls-adminb-file {
   overflow-wrap: anywhere;
 }
+
+/* The announcement bar's preview (website admin, "Dải thông báo"): the customer strip in miniature, burgundy with white text and the link underlined. It uses the
+   two brand tokens only; the customer header and its rules are not loaded here. */
+.ls-adminb-announce {
+  display: grid;
+  gap: var(--ls-space-2);
+}
+
+.ls-adminb-announce-label {
+  margin: 0;
+  color: var(--ls-text-muted);
+  font-size: var(--ls-text-sm);
+}
+
+.ls-adminb-announce-strip {
+  margin: 0;
+  padding: var(--ls-space-3) var(--ls-space-4);
+  border-radius: var(--ls-radius-md);
+  background: var(--ls-brand-fill);
+  color: var(--ls-on-brand);
+  font-size: var(--ls-text-sm);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.ls-adminb-announce-strip[data-empty='true'] {
+  background: var(--ls-bg-sunken);
+  color: var(--ls-text-muted);
+}
+
+.ls-adminb-announce-link {
+  margin-inline-start: var(--ls-space-2);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
+}
+
+/* The bar's general settings: the on/off switch and the seconds field side by side where there is room. */
+.ls-adminb-announce-settings {
+  display: grid;
+  gap: var(--ls-space-4);
+  max-inline-size: 40rem;
+}
+
+.ls-adminb-announce-seconds {
+  max-inline-size: 12rem;
+}

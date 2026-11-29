@@ -67,25 +67,33 @@ test('an answer is a reply or the callback form; a failure waits on 429 and othe
   }
 });
 
-test('the booking link opens as a path on this site and nowhere else', () => {
+// Migration (Owner, 2026-11-02): the API still builds `https://site/{locale}/account/book?...` (the address it has always built); the old assertion pinned that path as the result. The booking page is now
+// `/{locale}/booking`, so the old member-area address is mapped straight to it (the query kept) and the new address is accepted as it is; anything else is still refused.
+test('the booking link opens as a path on this site and nowhere else; the old member-area address maps to the stand-alone booking page', () => {
   const origin = 'https://lucyspa.vn';
   assert.equal(
     bookingPath(
       'https://lucyspa.vn/vi/account/book?branch=a&services=b&date=2026-11-05&time=14%3A30',
       origin,
     ),
-    '/vi/account/book?branch=a&services=b&date=2026-11-05&time=14%3A30',
+    '/vi/booking?branch=a&services=b&date=2026-11-05&time=14%3A30',
   );
   assert.equal(
     bookingPath('https://lucyspa.vn/en/account/book?branch=a', origin),
-    '/en/account/book?branch=a',
+    '/en/booking?branch=a',
+  );
+  assert.equal(
+    bookingPath('https://lucyspa.vn/vi/booking?branch=a', origin),
+    '/vi/booking?branch=a',
   );
   for (const bad of [
     null,
     'not a url',
     'https://evil.example/vi/account/book?branch=a',
+    'https://evil.example/vi/booking?branch=a',
     'https://lucyspa.vn/vi/book?branch=a',
     'https://lucyspa.vn/vi/account',
+    'https://lucyspa.vn/vi/bookings',
     'https://lucyspa.vn.evil.example/vi/account/book',
     'javascript:alert(1)',
   ]) {

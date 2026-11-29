@@ -2,29 +2,32 @@
 
 import type {
   CustomerInvoiceDetail,
+  CustomerInvoiceLine,
   CustomerInvoiceListResponse,
+  CustomerInvoicePayment,
   CustomerInvoiceSummary,
 } from '@lucy-spa/contracts';
 import {
-  Card,
-  CardHeader,
   CursorPagination,
   DataTable,
-  DescriptionList,
   Notice,
   type DataTableColumn,
+  type IconName,
 } from '@lucy-spa/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { fill } from '../../../i18n/customer';
 import { productOrdersDictionary } from '../../../i18n/product-orders';
 import { ApiError } from '../../../lib/api/client';
-import { customerErrorMessage, formatDateTime } from '../../../lib/customer/booking';
+import { customerErrorMessage, formatDateTime, formatStamp } from '../../../lib/customer/booking';
 import {
   appendPage,
   formatBusinessDate,
   formatVnd,
   invoiceTone,
 } from '../../../lib/customer/invoice';
+import { bookingHref } from '../../../lib/site-nav';
+import { AcCard } from '../account-ui';
+import { PrintButton } from '../../public/print-button';
 import { AccountScreen } from '../account-frame';
 import { expectedRange, memberCursorLabels, orderLineTone } from '../member-format';
 import { useMemberPaging, useUrlPage } from '../member-paging';
@@ -43,7 +46,7 @@ function InvoiceStatus({ status }: { status: CustomerInvoiceSummary['status'] })
   );
 }
 
-/** "Hóa đơn của tôi": the invoices the signed-in customer paid for, newest first, from the server. */
+/** "Hóa đơn của tôi": the invoices the signed-in customer paid for, newest first, from the server (the 14 PNG: one table, a card each on a phone). */
 export function CustomerInvoicesScreen() {
   const { api, t, locale, base } = useCustomer();
   const paging = useMemberPaging(t, t.invoices.title);
@@ -97,27 +100,25 @@ export function CustomerInvoicesScreen() {
   const oneBranch =
     new Set([...(first.data?.invoices ?? []), ...more.items].map((item) => item.branch.name))
       .size <= 1;
-  // The code tells the rows apart (seven invoices of one day all read "14/10/2026" by date alone, C15); the date is under it.
+  // The invoice's code, the day, the total, what is still due, the state, and "Xem chi tiết" (the row's one stretched link).
   // One column set per language and branch case, not per render (a client table re-sorts when its columns change).
   const columns = useMemo<DataTableColumn<CustomerInvoiceSummary>[]>(() => {
     const all: DataTableColumn<CustomerInvoiceSummary>[] = [
       {
         key: 'code',
-        header: t.invoices.columns.code,
+        header: t.invoices.code,
         mobileTitle: true,
-        cell: (item) => (
-          <span className="ls-mem-cell-stack">
-            <RowLink href={`${base}/invoices/${item.id}`}>
-              <span translate="no">{item.code}</span>
-            </RowLink>
-            <span className="ls-mem-cell-sub">{formatBusinessDate(item.businessDate, locale)}</span>
-          </span>
-        ),
+        cell: (item) => <span translate="no">{item.code}</span>,
+      },
+      {
+        key: 'date',
+        header: t.invoices.columns.date,
+        cell: (item) => formatBusinessDate(item.businessDate, locale),
       },
       {
         key: 'branch',
         header: t.invoices.columns.branch,
-        hideBelow: 'lg',
+        hideBelow: 'xl',
         cell: (item) => item.branch.name,
       },
       {
@@ -130,10 +131,6 @@ export function CustomerInvoicesScreen() {
         key: 'balance',
         header: t.invoices.columns.balance,
         numeric: true,
-        hideBelow: 'md',
-        // A phone row has no column labels: a second amount beside the total could not be told apart (E4 review). The status says
-        // "Chờ thanh toán" and the invoice page shows what is still due.
-        hidePhone: true,
         cell: (item) =>
           formatVnd(item.status === 'PENDING_PAYMENT' ? item.balanceVnd : '0', locale),
       },
@@ -142,13 +139,23 @@ export function CustomerInvoicesScreen() {
         header: t.invoices.columns.status,
         cell: (item) => <InvoiceStatus status={item.status} />,
       },
+      {
+        key: 'open',
+        header: t.invoices.columns.actions,
+        actions: true,
+        cell: (item) => (
+          <RowLink href={`${base}/invoices/${item.id}`} label={`${t.invoices.open}: ${item.code}`}>
+            {t.invoices.open}
+          </RowLink>
+        ),
+      },
     ];
     return oneBranch ? all.filter((column) => column.key !== 'branch') : all;
   }, [t, locale, base, oneBranch]);
 
   if (!first.data) {
     return (
-      <AccountScreen title={t.invoices.title} description={t.invoices.intro}>
+      <AccountScreen title={t.invoices.title} description={t.invoices.listLead}>
         <LoadState error={first.error} retry={first.retry} />
       </AccountScreen>
     );
@@ -157,11 +164,11 @@ export function CustomerInvoicesScreen() {
 
   if (shown.length === 0) {
     return (
-      <AccountScreen title={t.invoices.title} description={t.invoices.intro}>
+      <AccountScreen title={t.invoices.title} description={t.invoices.listLead}>
         <MemberEmpty
           icon="receipt"
           title={t.invoices.emptyTitle}
-          actionHref={`${base}/book`}
+          actionHref={bookingHref(locale)}
           actionLabel={t.home.bookCta}
         >
           {t.invoices.empty}
@@ -171,13 +178,11 @@ export function CustomerInvoicesScreen() {
   }
 
   return (
-    <AccountScreen title={t.invoices.title} description={t.invoices.intro}>
+    <AccountScreen title={t.invoices.title} description={t.invoices.listLead}>
       {failure ? <Notice tone="danger">{failure}</Notice> : null}
       <DataTable
         mode="client"
-        className="ls-mem-rows"
-        phoneRows="compact"
-        drillDown
+        className="ls-ac-table ls-mem-rows ls-ac-table-alone"
         caption={fill(t.list.table, { list: t.invoices.title })}
         columns={columns}
         rows={shown}
@@ -216,7 +221,13 @@ export function CustomerInvoiceDetailScreen({ id }: { id: string }) {
       );
     }
     return (
-      <AccountScreen title={t.invoices.detailTitle} backLabel={t.invoices.back} narrow>
+      <AccountScreen
+        title={t.invoices.detailTitle}
+        backLabel={t.invoices.back}
+        parentLabel={t.invoices.tabLabel}
+        hold={{ lead: 1, action: 'button' }}
+        narrow
+      >
         <LoadState error={detail.error} retry={detail.retry} />
       </AccountScreen>
     );
@@ -234,187 +245,256 @@ export function CustomerInvoiceDetailScreen({ id }: { id: string }) {
     {
       key: 'services' as const,
       title: t.invoices.services,
+      icon: 'sparkles' as IconName,
       lines: invoice.lines.filter((line) => !productSequences.has(line.sequence)),
     },
     {
       key: 'products' as const,
       title: t.invoices.products,
+      icon: 'shopping-bag' as IconName,
       lines: invoice.lines.filter((line) => productSequences.has(line.sequence)),
     },
   ].filter((group) => group.lines.length > 0);
+  const lineColumns = (services: boolean): DataTableColumn<CustomerInvoiceLine>[] => [
+    {
+      key: 'name',
+      header: t.invoices.nameColumn,
+      mobileTitle: true,
+      cell: (line) => {
+        const recipientText = services
+          ? line.forSelf
+            ? t.invoices.forSelf
+            : line.recipientName
+              ? fill(t.invoices.forOther, { name: line.recipientName })
+              : null
+          : null;
+        return (
+          <span className="ls-mem-cell-stack">
+            <span>{nameOf(line)}</span>
+            {recipientText ? <span className="ls-mem-cell-sub">{recipientText}</span> : null}
+          </span>
+        );
+      },
+    },
+    { key: 'qty', header: t.invoices.quantity, numeric: true, cell: (line) => line.quantity },
+    {
+      key: 'unit',
+      header: t.invoices.unitPrice,
+      numeric: true,
+      cell: (line) => formatVnd(line.unitPriceVnd, locale),
+    },
+    {
+      key: 'amount',
+      header: t.invoices.amount,
+      numeric: true,
+      cell: (line) => formatVnd(line.grossVnd, locale),
+    },
+  ];
+  const paymentColumns: DataTableColumn<CustomerInvoicePayment>[] = [
+    {
+      key: 'time',
+      header: t.invoices.paymentTime,
+      mobileTitle: true,
+      cell: (payment) => formatStamp(payment.paidAt, zone, locale),
+    },
+    {
+      key: 'method',
+      header: t.invoices.paymentMethod,
+      cell: (payment) => t.invoices.method[payment.method],
+    },
+    {
+      key: 'amount',
+      header: t.invoices.paymentAmount,
+      numeric: true,
+      cell: (payment) => formatVnd(payment.amountVnd, locale),
+    },
+    {
+      key: 'state',
+      header: t.invoices.paymentStatus,
+      cell: (payment) =>
+        payment.reversed ? (
+          <StatusBadge tone="warning">{t.invoices.reversed}</StatusBadge>
+        ) : (
+          <StatusBadge tone="success" icon="check-circle">
+            {t.invoices.paymentOk}
+          </StatusBadge>
+        ),
+    },
+  ];
+  const facts: { label: string; value: string }[] = [
+    { label: t.invoices.branch, value: invoice.branch.name },
+    { label: t.invoices.issuedAt, value: formatDateTime(invoice.finalizedAt, zone, locale) },
+    ...(invoice.paidAt
+      ? [{ label: t.invoices.paidAt, value: formatDateTime(invoice.paidAt, zone, locale) }]
+      : []),
+    ...(invoice.cancelledAt
+      ? [
+          {
+            label: t.invoices.cancelledAt,
+            value: formatDateTime(invoice.cancelledAt, zone, locale),
+          },
+        ]
+      : []),
+  ];
+  const totals: { label: string; value: string; strong?: boolean; tone?: 'remaining' }[] = [
+    { label: t.invoices.subtotal, value: formatVnd(invoice.subtotalVnd, locale) },
+    ...(invoice.discount
+      ? [
+          {
+            label: `${t.invoices.discount} (${locale === 'vi' ? invoice.discount.nameVi : invoice.discount.nameEn}${
+              invoice.discount.voucherCode
+                ? `, ${fill(t.invoices.voucher, { code: invoice.discount.voucherCode })}`
+                : ''
+            })`,
+            value: `−${formatVnd(invoice.discount.amountVnd, locale)}`,
+          },
+        ]
+      : []),
+    { label: t.invoices.total, value: formatVnd(invoice.totalVnd, locale), strong: true },
+    { label: t.invoices.paid, value: formatVnd(invoice.paidVnd, locale) },
+    ...(invoice.status === 'PENDING_PAYMENT'
+      ? [
+          {
+            label: t.invoices.remaining,
+            value: formatVnd(invoice.balanceVnd, locale),
+            strong: true,
+            tone: 'remaining' as const,
+          },
+        ]
+      : []),
+  ];
   return (
     <AccountScreen
       title={t.invoices.detailTitle}
       description={formatBusinessDate(invoice.visitDate, locale)}
+      actions={
+        <>
+          <InvoiceStatus status={invoice.status} />
+          <span className="ls-ac-print">
+            <PrintButton variant="secondary" size="md" label={t.invoices.print} />
+          </span>
+        </>
+      }
       backLabel={t.invoices.back}
+      parentLabel={t.invoices.tabLabel}
     >
-      <div className="ls-mem-split">
-        <div className="ls-mem-main">
-          {groups.map((group) => (
-            <Card as="section" key={group.key} aria-label={group.title}>
-              <CardHeader title={group.title} />
-              <ul className="ls-mem-lines">
-                {group.lines.map((line) => {
-                  const recipientText =
-                    group.key === 'services'
-                      ? line.forSelf
-                        ? t.invoices.forSelf
-                        : line.recipientName
-                          ? fill(t.invoices.forOther, { name: line.recipientName })
-                          : null
-                      : null;
-                  return (
-                    <li key={line.sequence} className="ls-mem-line">
-                      <div className="ls-mem-line-head">
-                        <p className="ls-mem-line-name">{nameOf(line)}</p>
-                        <p className="ls-mem-line-price">{formatVnd(line.grossVnd, locale)}</p>
-                      </div>
+      <div className="ls-ac-invoice">
+        <p className="ls-ac-print ls-ac-hint">{t.invoices.printHint}</p>
+        <AcCard title={t.invoices.infoTitle} icon="receipt">
+          <dl className="ls-ac-facts">
+            <div>
+              <dt>
+                <span>{t.invoices.code}</span>
+              </dt>
+              <dd translate="no">{invoice.code}</dd>
+            </div>
+            {facts.map((fact) => (
+              <div key={fact.label}>
+                <dt>
+                  <span>{fact.label}</span>
+                </dt>
+                <dd>{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </AcCard>
+        {groups.map((group) => (
+          <AcCard key={group.key} title={group.title} icon={group.icon}>
+            <DataTable
+              mode="client"
+              className="ls-ac-table"
+              caption={group.title}
+              columns={lineColumns(group.key === 'services')}
+              rows={group.lines}
+              rowKey={(line) => String(line.sequence)}
+              paging={{ off: 'the lines of one invoice' }}
+            />
+          </AcCard>
+        ))}
+        {invoice.productOrder ? (
+          <AcCard title={orders.title} icon="package">
+            <p className="ls-ac-quiet">{orders.note}</p>
+            {invoice.productOrder.lines.some((line) => line.status === 'ARRIVED') ? (
+              <Notice tone="success">{orders.arrivedHint}</Notice>
+            ) : null}
+            <p className="ls-mem-line-meta">
+              <span>{orders.code}</span>
+              <span translate="no">{invoice.productOrder.code}</span>
+            </p>
+            <ul className="ls-mem-lines">
+              {invoice.productOrder.lines.map((line) => {
+                const source = linesBySequence.get(line.sequence);
+                const waiting = !(
+                  line.status === 'CANCELLED' ||
+                  line.status === 'ARRIVED' ||
+                  line.status === 'HANDED_OVER' ||
+                  line.status === 'COMPLETED'
+                );
+                return (
+                  <li key={line.sequence} className="ls-mem-line">
+                    <div className="ls-mem-line-head">
+                      <p className="ls-mem-line-name">{source ? nameOf(source) : ''}</p>
+                      <StatusBadge
+                        tone={orderLineTone(line.status)}
+                        icon={line.status === 'CANCELLED' ? 'x-circle' : undefined}
+                      >
+                        {status.customerStatus[line.status]}
+                      </StatusBadge>
+                    </div>
+                    {waiting ? (
                       <p className="ls-mem-line-meta">
                         <span>
-                          {formatVnd(line.unitPriceVnd, locale)} × {line.quantity}
+                          {orders.expected}:{' '}
+                          {expectedRange(line, locale, {
+                            range: orders.range,
+                            afterPayment: orders.afterPayment,
+                          })}
                         </span>
-                        {recipientText ? <span>{recipientText}</span> : null}
                       </p>
-                    </li>
-                  );
-                })}
-              </ul>
-            </Card>
-          ))}
-          {invoice.productOrder ? (
-            <Card as="section" aria-label={orders.title}>
-              <CardHeader title={orders.title} description={orders.note} />
-              {invoice.productOrder.lines.some((line) => line.status === 'ARRIVED') ? (
-                <Notice tone="success">{orders.arrivedHint}</Notice>
-              ) : null}
-              <p className="ls-mem-line-meta">
-                <span>{orders.code}</span>
-                <span translate="no">{invoice.productOrder.code}</span>
-              </p>
-              <ul className="ls-mem-lines">
-                {invoice.productOrder.lines.map((line) => {
-                  const source = linesBySequence.get(line.sequence);
-                  const waiting = !(
-                    line.status === 'CANCELLED' ||
-                    line.status === 'ARRIVED' ||
-                    line.status === 'HANDED_OVER' ||
-                    line.status === 'COMPLETED'
-                  );
-                  return (
-                    <li key={line.sequence} className="ls-mem-line">
-                      <div className="ls-mem-line-head">
-                        <p className="ls-mem-line-name">{source ? nameOf(source) : ''}</p>
-                        <StatusBadge
-                          tone={orderLineTone(line.status)}
-                          icon={line.status === 'CANCELLED' ? 'x-circle' : undefined}
-                        >
-                          {status.customerStatus[line.status]}
-                        </StatusBadge>
-                      </div>
-                      {waiting ? (
-                        <p className="ls-mem-line-meta">
-                          <span>
-                            {orders.expected}:{' '}
-                            {expectedRange(line, locale, {
-                              range: orders.range,
-                              afterPayment: orders.afterPayment,
-                            })}
-                          </span>
-                        </p>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ul>
-            </Card>
-          ) : null}
-          <Card as="section" aria-label={t.invoices.payments}>
-            <CardHeader title={t.invoices.payments} />
-            {invoice.payments.length === 0 ? (
-              <p className="ls-empty-line">{t.invoices.noPayments}</p>
-            ) : (
-              <ul className="ls-mem-lines">
-                {invoice.payments.map((payment, index) => (
-                  <li key={`${payment.paidAt}-${index}`} className="ls-mem-line">
-                    <div className="ls-mem-line-head">
-                      <p className="ls-mem-line-name">{t.invoices.method[payment.method]}</p>
-                      <p className="ls-mem-line-price">{formatVnd(payment.amountVnd, locale)}</p>
-                    </div>
-                    <p className="ls-mem-line-meta">
-                      <span>{formatDateTime(payment.paidAt, zone, locale)}</span>
-                      {payment.reversed ? (
-                        <StatusBadge tone="warning">{t.invoices.reversed}</StatusBadge>
-                      ) : null}
-                    </p>
+                    ) : null}
                   </li>
-                ))}
-              </ul>
+                );
+              })}
+            </ul>
+          </AcCard>
+        ) : null}
+        <div className="ls-ac-split ls-ac-split-wide">
+          <AcCard title={t.invoices.payments} icon="credit-card">
+            {invoice.payments.length === 0 ? (
+              <p className="ls-ac-quiet">{t.invoices.noPayments}</p>
+            ) : (
+              <DataTable
+                mode="client"
+                className="ls-ac-table"
+                caption={t.invoices.payments}
+                columns={paymentColumns}
+                rows={invoice.payments.map((payment, index) => ({
+                  ...payment,
+                  id: `${payment.id}-${index}`,
+                }))}
+                rowKey={(payment) => payment.id}
+                paging={{ off: 'the payments of one invoice' }}
+              />
             )}
-          </Card>
+          </AcCard>
+          <AcCard title={t.invoices.totalsTitle} icon="wallet">
+            <dl className="ls-ac-totals">
+              {totals.map((row) => (
+                <div
+                  key={row.label}
+                  data-strong={row.strong ? 'true' : undefined}
+                  data-tone={row.tone}
+                >
+                  <dt>{row.label}</dt>
+                  <dd>{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="ls-ac-quiet">{t.invoices.note}</p>
+          </AcCard>
         </div>
-        <Card as="section" aria-label={t.invoices.detailTitle} className="ls-mem-aside">
-          <InvoiceStatus status={invoice.status} />
-          <DescriptionList
-            className="ls-mem-summary"
-            items={[
-              { label: t.invoices.code, value: <span translate="no">{invoice.code}</span> },
-              { label: t.invoices.branch, value: invoice.branch.name },
-              {
-                label: t.invoices.issuedAt,
-                value: formatDateTime(invoice.finalizedAt, zone, locale),
-              },
-              ...(invoice.paidAt
-                ? [
-                    {
-                      label: t.invoices.paidAt,
-                      value: formatDateTime(invoice.paidAt, zone, locale),
-                    },
-                  ]
-                : []),
-              ...(invoice.cancelledAt
-                ? [
-                    {
-                      label: t.invoices.cancelledAt,
-                      value: formatDateTime(invoice.cancelledAt, zone, locale),
-                    },
-                  ]
-                : []),
-            ]}
-          />
-          <DescriptionList
-            layout="totals"
-            className="ls-mem-totals"
-            items={[
-              { label: t.invoices.subtotal, value: formatVnd(invoice.subtotalVnd, locale) },
-              ...(invoice.discount
-                ? [
-                    {
-                      label: `${t.invoices.discount} (${locale === 'vi' ? invoice.discount.nameVi : invoice.discount.nameEn}${
-                        invoice.discount.voucherCode
-                          ? `, ${fill(t.invoices.voucher, { code: invoice.discount.voucherCode })}`
-                          : ''
-                      })`,
-                      value: `−${formatVnd(invoice.discount.amountVnd, locale)}`,
-                    },
-                  ]
-                : []),
-              { label: t.invoices.total, value: formatVnd(invoice.totalVnd, locale), strong: true },
-              { label: t.invoices.paid, value: formatVnd(invoice.paidVnd, locale) },
-              ...(invoice.status === 'PENDING_PAYMENT'
-                ? [
-                    {
-                      label: t.invoices.balance,
-                      value: formatVnd(invoice.balanceVnd, locale),
-                      strong: true,
-                    },
-                  ]
-                : []),
-            ]}
-          />
-          <p className="ls-mem-note">{t.invoices.note}</p>
-        </Card>
+        {invoice.status === 'PAID' ? <ReviewBlock prompt={review.data} /> : null}
       </div>
-      {invoice.status === 'PAID' ? <ReviewBlock prompt={review.data} /> : null}
     </AccountScreen>
   );
 }

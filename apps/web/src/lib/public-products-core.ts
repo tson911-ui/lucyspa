@@ -42,6 +42,24 @@ const isMoney = (value: unknown): value is string => isString(value) && /^\d{1,1
 
 // ------------------------------------------------------------------------------------------------ address bar
 
+/** The page sizes of the list. The API fixes 20; 40 and 60 are cut by the web server from the whole catalog (see `public-catalog-core`). */
+export const PRODUCT_PAGE_SIZES = [20, 40, 60] as const;
+export type ProductPageSize = (typeof PRODUCT_PAGE_SIZES)[number];
+
+/**
+ * The price ranges of the sidebar (04-products PNG). A product is in a range by the price its card shows ("từ" the cheapest variant's price
+ * now, the same number the price sort uses). A range includes its lower bound and not its upper one, so a price is in exactly one range.
+ */
+export const PRODUCT_PRICE_RANGES = ['lt500', '500-1000', '1000-2000', 'gte2000'] as const;
+export type ProductPriceRange = (typeof PRODUCT_PRICE_RANGES)[number];
+
+export const PRICE_RANGE_BOUNDS: Record<ProductPriceRange, { min: bigint; max: bigint | null }> = {
+  lt500: { min: 0n, max: 500_000n },
+  '500-1000': { min: 500_000n, max: 1_000_000n },
+  '1000-2000': { min: 1_000_000n, max: 2_000_000n },
+  gte2000: { min: 2_000_000n, max: null },
+};
+
 export interface ProductsState {
   q: string;
   category: string;
@@ -50,7 +68,14 @@ export interface ProductsState {
   page: number;
   /** The address name of a campaign (Wave 4 / P6-23): only that campaign's products. Left out of the state when there is none. */
   campaign?: string;
+  /** A price range of the sidebar; '' or absent is "any price". The API has no price filter: the web server applies it to the whole catalog. */
+  price?: ProductPriceRange | '';
+  /** Products to a page; absent is the default 20. */
+  pageSize?: ProductPageSize;
 }
+
+export const pageSizeOf = (state: Pick<ProductsState, 'pageSize'>): ProductPageSize =>
+  state.pageSize ?? PUBLIC_PRODUCTS_PAGE_SIZE;
 
 export const EMPTY_PRODUCTS_STATE: ProductsState = {
   q: '',
@@ -81,8 +106,17 @@ export function productsStateOf(params: SearchParams): ProductsState {
   const sort = first(params['sort']);
   const page = Number(first(params['page']));
   const campaign = first(params['campaign']);
+  const price = first(params['price']);
+  const pageSize = Number(first(params['pageSize']));
   return {
     ...(CAMPAIGN_SLUG.test(campaign) ? { campaign } : {}),
+    ...((PRODUCT_PRICE_RANGES as readonly string[]).includes(price)
+      ? { price: price as ProductPriceRange }
+      : {}),
+    ...((PRODUCT_PAGE_SIZES as readonly number[]).includes(pageSize) &&
+    pageSize !== PUBLIC_PRODUCTS_PAGE_SIZE
+      ? { pageSize: pageSize as ProductPageSize }
+      : {}),
     q: [...q].length > MAX_QUERY ? [...q].slice(0, MAX_QUERY).join('').trim() : q,
     category: CODE.test(category) ? category : '',
     brand: CODE.test(brand) ? brand : '',
@@ -100,11 +134,26 @@ export function productsQuery(state: ProductsState): string {
   if (state.q !== '') query.set('q', state.q);
   if (state.category !== '') query.set('category', state.category);
   if (state.brand !== '') query.set('brand', state.brand);
+  if (state.price) query.set('price', state.price);
   if (state.sort !== 'featured') query.set('sort', state.sort);
+  if (state.pageSize && state.pageSize !== PUBLIC_PRODUCTS_PAGE_SIZE) {
+    query.set('pageSize', String(state.pageSize));
+  }
   if (state.page > 1) query.set('page', String(state.page));
   const text = query.toString();
   return text === '' ? '' : `?${text}`;
 }
+
+/** The state without the choices only the web server can apply (the price range and the page size). */
+export function withoutLocalChoices(state: ProductsState): ProductsState {
+  return Object.fromEntries(
+    Object.entries(state).filter(([key]) => key !== 'price' && key !== 'pageSize'),
+  ) as unknown as ProductsState;
+}
+
+/** The query the API understands: the price range and the page size are the web server's own, never sent. */
+export const productsApiQuery = (state: ProductsState): string =>
+  productsQuery(withoutLocalChoices(state));
 
 export const productsHref = (locale: Locale, state: ProductsState = EMPTY_PRODUCTS_STATE): string =>
   `/${locale}/products${productsQuery(state)}`;
@@ -122,17 +171,19 @@ export const isProductCode = (value: string): boolean => CODE.test(value);
 
 /** Filters (not the sort) that narrow the list: drives the "Lọc" count and the reset. */
 export const activeFilterCount = (state: ProductsState): number =>
-  (state.category !== '' ? 1 : 0) + (state.brand !== '' ? 1 : 0);
+  (state.category !== '' ? 1 : 0) + (state.brand !== '' ? 1 : 0) + (state.price ? 1 : 0);
 
 export const isPlainList = (state: ProductsState): boolean =>
   state.q === '' &&
   state.category === '' &&
   state.brand === '' &&
+  !state.price &&
+  pageSizeOf(state) === PUBLIC_PRODUCTS_PAGE_SIZE &&
   state.page === 1 &&
   !state.campaign;
 
-export function lastPage(total: number): number {
-  return Math.max(1, Math.ceil(total / PUBLIC_PRODUCTS_PAGE_SIZE));
+export function lastPage(total: number, pageSize: number = PUBLIC_PRODUCTS_PAGE_SIZE): number {
+  return Math.max(1, Math.ceil(total / pageSize));
 }
 
 // ------------------------------------------------------------------------------------------------ parsing

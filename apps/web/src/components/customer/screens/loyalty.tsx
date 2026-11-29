@@ -13,14 +13,10 @@ import {
   type LoyaltyWalletResponse,
 } from '@lucy-spa/contracts';
 import {
-  Badge,
-  Card,
-  CardHeader,
   DataTable,
   DescriptionList,
   Icon,
   InfoTable,
-  ListSection,
   Notice,
   ProgressBar,
   type DataTableColumn,
@@ -47,11 +43,14 @@ import {
   tierRows,
   usedByText,
 } from '../../../lib/customer/loyalty';
+import { bookingHref } from '../../../lib/site-nav';
 import { AccountScreen } from '../account-frame';
+import { AcCard } from '../account-ui';
 import { formatPercent, formatPoints, memberPagingLabels } from '../member-format';
 import { useUrlPage } from '../member-paging';
 import { MemberEmpty, StatusBadge } from '../member-ui';
 import { useCustomer } from '../session';
+import { TierChip, TierIcon } from '../tier-icon';
 import { LoadState, useFetch } from './bookings';
 
 /** The paged blocks of the page: their first read starts with the summary's, not after it (rbp loyalty.tsx:63-92). */
@@ -73,7 +72,7 @@ const POINT_VALUE_VND = '1000';
  * moves by itself: no count-up, no reveal (Owner G1-G8).
  */
 export function CustomerLoyaltyScreen() {
-  const { api, t, locale, base } = useCustomer();
+  const { api, t, locale } = useCustomer();
   const text = customerLoyaltyDictionary(locale);
   const summary = useFetch(
     () => api.get<CustomerLoyaltySummaryResponse>('/api/v1/me/loyalty'),
@@ -108,36 +107,30 @@ export function CustomerLoyaltyScreen() {
   const noPointsYet = wallets.every((wallet) => wallet.balancePoints === 0);
   return (
     <AccountScreen title={text.title} description={text.intro}>
-      <div className="ls-mem-sections">
-        <div className="ls-mem-wallets">
-          {wallets.map((wallet) => (
-            <WalletCard key={wallet.wallet} wallet={wallet} />
-          ))}
-        </div>
-        {noPointsYet ? (
-          <MemberEmpty
-            icon="award"
-            title={text.start.title}
-            actionHref={`${base}/book`}
-            actionLabel={t.home.bookCta}
-          >
-            {fill(text.start.text, { amount: formatVnd(POINT_VALUE_VND, locale) })}
-          </MemberEmpty>
-        ) : null}
-        <TiersSection
-          spa={wallets.find((w) => w.wallet === 'SPA')?.tier ?? 'NONE'}
-          beauty={wallets.find((w) => w.wallet === 'BEAUTY')?.tier ?? 'NONE'}
-        />
-        <HistorySection />
-        <ListSection title={text.more.title}>
-          <div className="ls-mem-subsections">
-            <CombosSection />
-            <ComboUsesSection />
-            <ReferralsSection />
-            <GiftsSection />
-          </div>
-        </ListSection>
+      <div className="ls-ac-grid ls-ac-wallets" data-row="wallets">
+        {wallets.map((wallet) => (
+          <WalletCard key={wallet.wallet} wallet={wallet} />
+        ))}
       </div>
+      {noPointsYet ? (
+        <MemberEmpty
+          icon="award"
+          title={text.start.title}
+          actionHref={bookingHref(locale)}
+          actionLabel={t.home.bookCta}
+        >
+          {fill(text.start.text, { amount: formatVnd(POINT_VALUE_VND, locale) })}
+        </MemberEmpty>
+      ) : null}
+      <TiersSection
+        spa={wallets.find((w) => w.wallet === 'SPA')?.tier ?? 'NONE'}
+        beauty={wallets.find((w) => w.wallet === 'BEAUTY')?.tier ?? 'NONE'}
+      />
+      <HistorySection />
+      <CombosSection />
+      <ComboUsesSection />
+      <ReferralsSection />
+      <GiftsSection />
     </AccountScreen>
   );
 }
@@ -166,12 +159,13 @@ export function WalletCard({ wallet }: { wallet: LoyaltyWalletResponse }) {
       ? ((wallet.balancePoints - from) / (upTo - from)) * 100
       : undefined;
   return (
-    <Card as="section" aria-label={l.wallets[wallet.wallet]} className="ls-mem-wallet">
-      <CardHeader title={l.wallets[wallet.wallet]} />
+    <AcCard
+      title={l.wallets[wallet.wallet]}
+      icon={wallet.wallet === 'SPA' ? 'leaf' : 'droplet'}
+      className="ls-ac-wallet ls-mem-wallet"
+    >
       <p className="ls-mem-wallet-tier">
-        <Badge tone="neutral" icon="award">
-          {l.tiers[wallet.tier]}
-        </Badge>
+        <TierChip tier={wallet.tier}>{l.tiers[wallet.tier]}</TierChip>
       </p>
       <p className="ls-mem-points">
         {fill(t.home.points, { n: formatPoints(wallet.balancePoints, locale) })}
@@ -196,7 +190,7 @@ export function WalletCard({ wallet }: { wallet: LoyaltyWalletResponse }) {
           },
         ]}
       />
-    </Card>
+    </AcCard>
   );
 }
 
@@ -219,7 +213,7 @@ export function TiersSection({
   const text = customerLoyaltyDictionary(locale);
   const l = loyaltyDictionary(locale);
   return (
-    <ListSection title={text.tiers.title}>
+    <AcCard title={text.tiers.title} icon="award" className="ls-ac-tiers">
       <p className="ls-mem-hint">
         {fill(text.tiers.rule, { amount: formatVnd(POINT_VALUE_VND, locale) })}
       </p>
@@ -232,7 +226,10 @@ export function TiersSection({
           ]}
           rows={tierRows().map((row) => [
             <span key="tier" className="ls-mem-tier-cell">
-              <span className="ls-mem-tier-name">{l.tiers[row.tier]}</span>
+              <span className="ls-mem-tier-head">
+                <TierIcon tier={row.tier} />
+                <span className="ls-mem-tier-name">{l.tiers[row.tier]}</span>
+              </span>
               {tierMarks(row.tier, spa, beauty, text.tiers, WALLET_BRANDS).map((mark) => (
                 <span key={mark} className="ls-mem-own">
                   <Icon name="check" size={16} aria-hidden="true" />
@@ -245,29 +242,27 @@ export function TiersSection({
           ])}
         />
       </div>
-    </ListSection>
+    </AcCard>
   );
 }
 
-/** The heading of one block: a page section (h2) or a block inside the "Combo, quà tặng và giới thiệu" section (h3). */
-function Block({ title, level, children }: { title: string; level: 2 | 3; children: ReactNode }) {
-  if (level === 2) return <ListSection title={title}>{children}</ListSection>;
+/** One block of the page (the PNG: a card each): its heading, what it is for, then the table or the quiet line. */
+function Block({ title, icon, children }: { title: string; icon: IconName; children: ReactNode }) {
   return (
-    <section className="ls-mem-subsection">
-      <h3 className="ls-mem-subtitle">{title}</h3>
+    <AcCard title={title} icon={icon}>
       {children}
-    </section>
+    </AcCard>
   );
 }
 
 /** A block of the page: a heading and one server-paged table (20 rows a page). */
-function PagedSection<T extends { id: string }>({
+export function PagedSection<T extends { id: string }>({
   title,
   hint,
   path,
   columns,
   empty,
-  level = 3,
+  icon,
   pageParam,
 }: {
   title: string;
@@ -275,7 +270,7 @@ function PagedSection<T extends { id: string }>({
   path: string;
   columns: DataTableColumn<T>[];
   empty: string;
-  level?: 2 | 3;
+  icon: IconName;
   /** This block's page in the address bar (wig loyalty.tsx:233): Back and a reload keep it. */
   pageParam: string;
 }) {
@@ -288,22 +283,34 @@ function PagedSection<T extends { id: string }>({
   // written during render).
   const [total, setTotal] = useState(0);
   if (list.data && list.data.total !== total) setTotal(list.data.total);
+  // The first read: the block is not yet known to be a table or an empty line, so it is drawn as the empty line's size (heading, hint,
+  // one line saying it is loading). A five-row table placeholder per block made the page 6948 px tall for about 150 ms on a phone and,
+  // on a slow read, five tall blocks collapsing one by one under a reader who had scrolled into them (layout shifts of 0.66 to 0.84).
+  if (!list.data && !list.error && total === 0) {
+    return (
+      <Block title={title} icon={icon}>
+        {hint ? <p className="ls-mem-hint">{hint}</p> : null}
+        <p className="ls-empty-line" role="status">
+          {t.common.loading}
+        </p>
+      </Block>
+    );
+  }
   // Nothing in this block yet: its heading, what it is for and one quiet line, not an empty table in its own box.
   if (list.data && list.data.total === 0) {
     return (
-      <Block title={title} level={level}>
+      <Block title={title} icon={icon}>
         {hint ? <p className="ls-mem-hint">{hint}</p> : null}
         <p className="ls-empty-line">{empty}</p>
       </Block>
     );
   }
   return (
-    <Block title={title} level={level}>
+    <Block title={title} icon={icon}>
       {hint ? <p className="ls-mem-hint">{hint}</p> : null}
       <DataTable
         mode="server"
-        className="ls-mem-rows"
-        phoneRows="compact"
+        className="ls-ac-table ls-mem-rows ls-loy-table"
         caption={fill(t.list.table, { list: title })}
         columns={columns}
         rows={list.data?.items ?? []}
@@ -366,7 +373,7 @@ function HistorySection() {
       pageParam="historyPage"
       columns={columns}
       empty={text.history.empty}
-      level={2}
+      icon="clock"
     />
   );
 }
@@ -438,6 +445,7 @@ function CombosSection() {
   return (
     <PagedSection<CustomerComboResponse>
       title={text.combos.title}
+      icon="sparkles"
       hint={text.combos.hint}
       path="/api/v1/me/loyalty/combos"
       pageParam="combosPage"
@@ -490,6 +498,7 @@ function ComboUsesSection() {
   return (
     <PagedSection<CustomerComboUseResponse>
       title={text.uses.title}
+      icon="clock"
       hint={text.uses.hint}
       path="/api/v1/me/loyalty/combo-uses"
       pageParam="usesPage"
@@ -535,6 +544,7 @@ function ReferralsSection() {
   return (
     <PagedSection<CustomerReferralItemResponse>
       title={text.referrals.title}
+      icon="users"
       hint={fill(text.referrals.hint, {
         n: REFERRAL_AWARD_POINTS,
         spa: walletInline.SPA,
@@ -596,6 +606,7 @@ function GiftsSection() {
   return (
     <PagedSection<CustomerGiftResponse>
       title={text.gifts.title}
+      icon="heart"
       path="/api/v1/me/loyalty/gifts"
       pageParam="giftsPage"
       columns={columns}

@@ -89,3 +89,47 @@ test('a different picture is tried again; a picture that had already failed befo
     if (width) Object.defineProperty(proto, 'naturalWidth', width);
   }
 });
+
+// Owner, 2026-10-28 (bottom tab bar flash): React 19 holds a route change's commit for a new <img> with a src, no onLoad and no loading="lazy" (react-dom 19.3.0 `maySuspendCommit`), and the route's
+// loading.tsx draws its skeleton meanwhile. The customer site passes holdCommit={false}; staff screens keep what they had (no onLoad unless the caller gives one).
+test('FallbackImage and ImageFrame: holdCommit={false} gives the picture an onLoad, the default adds none, a caller onLoad is kept', () => {
+  const handlerOf = (container: Element) => {
+    const image = container.querySelector('img') as Element;
+    const key = Object.keys(image).find((name) => name.startsWith('__reactProps$')) as string;
+    return (image as unknown as Record<string, { onLoad?: unknown }>)[key]?.onLoad;
+  };
+  assert.equal(
+    handlerOf(mount(<ui.FallbackImage src="/a.webp" fallback={null} />).container),
+    undefined,
+  );
+  assert.equal(
+    typeof handlerOf(
+      mount(<ui.FallbackImage src="/a.webp" fallback={null} holdCommit={false} />).container,
+    ),
+    'function',
+  );
+  assert.equal(handlerOf(mount(<ui.ImageFrame src="/a.webp" alt="" />).container), undefined);
+  assert.equal(
+    typeof handlerOf(mount(<ui.ImageFrame src="/a.webp" alt="" holdCommit={false} />).container),
+    'function',
+  );
+  const own = () => undefined;
+  assert.equal(
+    handlerOf(
+      mount(<ui.FallbackImage src="/a.webp" fallback={null} holdCommit={false} onLoad={own} />)
+        .container,
+    ),
+    own,
+  );
+  assert.equal(
+    handlerOf(mount(<ui.FallbackImage src="/a.webp" fallback={null} onLoad={own} />).container),
+    own,
+  );
+  // The attribute never reaches the DOM.
+  assert.equal(
+    mount(<ui.ImageFrame src="/a.webp" alt="" holdCommit={false} />).container.innerHTML.includes(
+      'holdcommit',
+    ),
+    false,
+  );
+});

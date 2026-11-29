@@ -131,21 +131,50 @@ test('footer: the alternate band under a hairline, two columns on a phone and tw
   assert.doesNotMatch(direction, /background:\s*var\(--ls-c-footer-bg\)/, 'no brand-red footer');
 });
 
+// Owner, 2026-10-24. Old: a footer link's hover drew a 1 px hairline that slid in under it (its ::after), the legal row's bare links also took the generic hover underline, and the "Chính sách"
+// button underlined on hover. Requirement that replaced it: no footer link shows a line at hover or press (a colour step only), the keyboard focus is the ring only, the vertical bar between the
+// legal links stays, and no site-wide underline reset is added. New: the hairline rules are gone, the legal row is outside the bare-link rule, the button has no decoration.
+test('footer links: no line on hover or press (no hairline, no bare-link underline); the colour step stays and the policy button and legal row are gone', () => {
+  const foundation = readFileSync(new URL('foundation-v2.css', import.meta.url), 'utf8').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  );
+  const boutique = readFileSync(new URL('customer-boutique.css', import.meta.url), 'utf8').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  );
+  const flat = (s: string) => s.replace(/\s+/g, ' ');
+  // the hairline: no footer rule gives an ::after a 1 px filled bar that scales in
+  assert.doesNotMatch(
+    flat(foundation),
+    /\.ls-site-footer-(list|legal) a[^{]*::after \{[^}]*(block-size:\s*1px|scaleX)/,
+  );
+  assert.doesNotMatch(flat(foundation), /ls-site-footer-legal a\):hover::after/);
+  assert.doesNotMatch(flat(boutique), /ls-site-footer-legal a\)[^{]*::after \{ transform: scaleX/);
+  // the bare-link hover underline, its thickening and its press dim all leave the footer's legal row alone
+  const bare = flat(foundation).match(/a:not\(\[class\]\):not\( :is\([^)]*\) a \)/g) ?? [];
+  assert.equal(bare.length, 3, 'the three bare-link rules');
+  for (const rule of bare) assert.match(rule, /\.ls-site-footer-legal/);
+  // Migration (Owner, 2026-10-31, ninth pasted message): the "Chính sách" button and the legal row of the base (with the bar between its two links) left the footer; the terms and privacy links are two ordinary links of "Thông tin".
+  // What stays: the colour step of every footer link. What must not return: the button, its rules, the legal row's bar.
+  assert.doesNotMatch(flat(boutique), /ls-footer-policy|ls-site-footer-legal li/);
+  assert.match(flat(boutique), /\.ls-site-footer a:hover \{ color: var\(--ls-brand-fill\);/);
+  // no site-wide reset: nothing sets `a { text-decoration: none }` for every link
+  assert.doesNotMatch(
+    flat(foundation + boutique),
+    /(^|[},] ?)a(:hover)? \{[^}]*text-decoration:\s*none/,
+  );
+});
+
 test('footer icons: a 32 px gap leaves 12 px between their 48 px targets (at least 8)', () => {
   const site = readFileSync(new URL('site.css', import.meta.url), 'utf8');
   assert.match(site, /\.ls-footer-icons \{[^}]*gap:\s*var\(--ls-space-7\)/);
 });
 
-test('tab bar, contact button and popup: no shadow, a hairline, a flat accent disc, the dialog radius', () => {
-  const bar = body("[data-ui='v2'] .ls-tab-bar");
-  assert.doesNotMatch(
-    bar,
-    /border/,
-    'the bar box is exactly its tabs; the hairline is a pseudo-element above it',
-  );
-  assert.match(body("[data-ui='v2'] .ls-tab-bar::before"), /top:\s*-1px/);
-  assert.match(bar, /background:\s*var\(--ls-bg-raised\)/);
-  assert.match(css, /outline: 2px solid var\(--ls-brand\)/);
+// Migration (Owner, 2026-10-29, second order): this test also pinned the phone tab bar (its box without a border, the hairline above it, the raised booking disc and its ring). The bar is gone (the entries are the
+// hamburger's panel), so only the contact button and the popup are pinned here, and no rule of this sheet may name the bar.
+test('contact button and popup: no shadow, a flat accent disc, the dialog radius; no tab bar rule', () => {
+  assert.doesNotMatch(css, /ls-tab-bar/);
   assert.match(body("[data-ui='v2'] .ls-contact-toggle"), /box-shadow:\s*none/);
   assert.match(body("[data-ui='v2'] .ls-promo"), /background:\s*var\(--ls-bg-raised\)/);
   const radius = all.find((rule) => rule.selector.includes('.ls-promo-dialog'))?.body ?? '';

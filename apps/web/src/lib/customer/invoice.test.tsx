@@ -75,9 +75,11 @@ test('screens wait for the server; no amount is shown before it answers', () => 
   const list = paint(<CustomerInvoicesScreen />, 'vi');
   assert.ok(list.includes(vi.invoices.title));
   assert.ok(list.includes(vi.common.loading));
-  // The member frame (a title band with its one h1 and a content band), no legacy markup.
-  assert.match(list, /class="ls-band ls-band-page ls-acct-title"/);
-  assert.match(list, /<h1 class="ls-h1-display">Hóa đơn của tôi<\/h1>/);
+  // Migration (Step 5, 15 PNG pair): the member frame is one band with the sidebar and one column. The old assertion named the title band
+  // (ls-acct-title) and the display h1 class; the requirement is unchanged (one frame, one h1 with the page title, no legacy markup).
+  assert.match(list, /class="ls-band ls-band-page ls-ac-wrap"/);
+  assert.equal(list.match(/<h1\b/g)?.length, 1);
+  assert.ok(list.includes(`>${vi.invoices.title}</h1>`));
   assert.doesNotMatch(list, /wf-|cu-/);
   const detail = paint(<CustomerInvoiceDetailScreen id="inv-1" />, 'en');
   assert.ok(detail.includes(en.common.loading));

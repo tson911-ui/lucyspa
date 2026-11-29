@@ -49,6 +49,7 @@ test('change password: session-only identity, CSRF/Origin, strict DTO, rotated c
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

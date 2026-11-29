@@ -51,16 +51,16 @@ export function stepFromFailure(error: unknown): ChatStep {
 }
 
 /**
- * The booking link the API built is absolute (`https://site/vi/account/book?...`); on this site it is opened as a path so the visit stays in
- * the app. A link to anywhere else is refused (null): the widget only ever links to the booking page.
+ * The booking link the API built is absolute (`https://site/vi/account/book?...`, the address it has always built); on this site it is opened as a path so the visit stays in
+ * the app, and the old member-area address is mapped straight to the stand-alone booking page (`/{locale}/booking`, 2026-11-02) so the visit does not pass through the
+ * redirect. A link to anywhere else is refused (null): the widget only ever links to the booking page.
  */
 export function bookingPath(url: string | null, origin: string): string | null {
   if (url === null || !URL.canParse(url)) return null;
   const parsed = new URL(url);
   if (parsed.origin !== origin) return null;
-  return /^\/(vi|en)\/account\/book$/.test(parsed.pathname)
-    ? `${parsed.pathname}${parsed.search}`
-    : null;
+  const match = /^\/(vi|en)\/(?:account\/book|booking)$/.exec(parsed.pathname);
+  return match ? `/${match[1]}/booking${parsed.search}` : null;
 }
 
 /** A loose check: digits, spaces, dots, dashes, brackets and a leading plus; 9 to 15 digits. The server decides what is a real number. */

@@ -1,0 +1,25 @@
+﻿categoryCode,serviceCode,labelVi,file,status
+GOI_DAU,GOI_THUONG,Gội thường,images/goi-dau/GOI_THUONG.webp,matched saved inventory
+GOI_DAU,GOI_CAO_CAP,Gội cặp (dầu cao cấp),images/goi-dau/GOI_CAO_CAP.webp,matched saved inventory
+GOI_DAU,GOI_DUONG_SINH,Gội dưỡng sinh,images/goi-dau/GOI_DUONG_SINH.webp,matched saved inventory
+CHAM_SOC_DA_MAT,RUA_MAT_SACH_SAU,Rửa mặt sạch sâu,images/cham-soc-da/RUA_MAT_SACH_SAU.webp,matched saved inventory
+CHAM_SOC_DA_MAT,TAY_TE_BAO_CHET,Tẩy tế bào chết,images/cham-soc-da/TAY_TE_BAO_CHET.webp,matched saved inventory
+CHAM_SOC_DA_MAT,MAT_NA_DUONG_CHAT,Mặt nạ dưỡng chất,images/cham-soc-da/MAT_NA_DUONG_CHAT.webp,matched saved inventory
+CHAM_SOC_DA_MAT,MASSAGE_MAT_THU_GIAN,Massage mặt thư giãn,images/cham-soc-da/MASSAGE_MAT_THU_GIAN.webp,matched saved inventory
+CHAM_SOC_DA_MAT,CHAM_DA_CO_BAN,Chăm da cơ bản (full),images/cham-soc-da/CHAM_DA_CO_BAN.webp,matched saved inventory
+CHAM_SOC_DA_MAT,LAY_NHAN_MUN,Lấy nhân mụn,images/cham-soc-da/LAY_NHAN_MUN.webp,matched saved inventory
+NAIL,DINH_DA_CHARM,Đính đá / charm,images/nail/DINH_DA_CHARM.webp,matched saved inventory
+NAIL,LOANG_XA_CU,Loang / xà cừ,images/nail/LOANG_XA_CU.webp,matched saved inventory
+NAIL,STICKER_NAIL,Sticker,images/nail/STICKER_NAIL.webp,matched saved inventory
+NAIL,TRANG_GUONG_OMBRE_MAT_MEO,Tráng gương / Ombre / Mắt mèo,images/nail/TRANG_GUONG_OMBRE_MAT_MEO.webp,matched saved inventory
+NAIL,FRENCH_DAU_MONG,French đầu móng,images/nail/FRENCH_DAU_MONG.webp,matched saved inventory
+NAIL,PHA_GEL,Phá gel,images/nail/PHA_GEL.webp,matched saved inventory
+NAIL,CAT_DA_SUA_FORM_MONG,Cắt da & sửa form móng,images/nail/CAT_DA_SUA_FORM_MONG.webp,matched saved inventory
+NAIL,PHA_MONG_UP,Phá móng úp,images/nail/PHA_MONG_UP.webp,matched saved inventory
+NAIL,CUNG_MONG_TAO_CAU,Cứng móng & tạo cầu,images/nail/CUNG_MONG_TAO_CAU.webp,matched saved inventory
+NAIL,COMBO_CAT_DA_SON_GEL,Combo cắt da & sơn gel,images/nail/COMBO_CAT_DA_SON_GEL.webp,matched saved inventory
+NAIL,COMBO_CAT_DA_UP_MONG_SON_GEL,"Combo cắt da, úp móng & sơn gel",images/nail/COMBO_CAT_DA_UP_MONG_SON_GEL.webp,matched saved inventory
+MASSAGE,MASSAGE_CHAN_30,Massage chân 30,images/massage/MASSAGE_CHAN_30.webp,matched saved inventory
+MASSAGE,MASSAGE_CHAN_60,Massage chân 60,images/massage/MASSAGE_CHAN_60.webp,matched saved inventory
+MASSAGE,MASSAGE_CO_VAI_GAY,Massage cổ vai gáy,images/massage/MASSAGE_CO_VAI_GAY.webp,matched saved inventory
+GOI_DAU,,Gội dưỡng sinh rút gọn,images/goi-dau/goi-duong-sinh-rut-gon.webp,CHỜ XÁC NHẬN MÃ THẬT

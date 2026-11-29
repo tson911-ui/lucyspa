@@ -97,8 +97,12 @@ const vi = {
       'Nhập mật khẩu hiện tại để xác nhận. Tài khoản bị xóa ngay, bạn được đăng xuất trên mọi thiết bị và nhận một email xác nhận.',
     confirm: 'Xóa tài khoản vĩnh viễn',
     deleting: 'Đang xóa…',
+    acknowledge:
+      'Tôi đã đọc và hiểu các thông tin nêu trên, đồng ý với việc xóa tài khoản và hiểu rằng hành động này không thể hoàn tác.',
     blockedNow: 'Vừa có việc cần hoàn tất trước khi xóa. Hãy xem danh sách bên dưới.',
     deletedTitle: 'Tài khoản đã được xóa',
+    needHelp: 'Nếu bạn cần hỗ trợ, vui lòng',
+    contactLink: 'liên hệ cửa hàng',
     deletedBody:
       'Bạn đã được đăng xuất. Lucy Spa sẽ gửi email xác nhận đến địa chỉ email trước đây của tài khoản.',
     home: 'Về trang chủ',
@@ -198,9 +202,13 @@ const en: typeof vi = {
     confirmIntro:
       'Enter your current password to confirm. The account is deleted at once, you are signed out on every device and you get a confirmation email.',
     confirm: 'Delete account permanently',
+    acknowledge:
+      'I have read and understood the information above, I agree to delete my account and I understand this cannot be undone.',
     deleting: 'Deleting…',
     blockedNow: 'Something now needs finishing before the deletion. See the list below.',
     deletedTitle: 'Your account was deleted',
+    needHelp: 'If you need help, please',
+    contactLink: 'contact the shop',
     deletedBody:
       'You are signed out. Lucy Spa will send a confirmation to the email address the account used.',
     home: 'Go to the home page',

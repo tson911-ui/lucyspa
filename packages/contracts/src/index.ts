@@ -200,9 +200,11 @@ export type PreferredLocale = 'vi' | 'en';
 /** POST /api/v1/auth/register. Role, kind, status and other fields are rejected. */
 export interface RegisterCustomerRequest {
   fullName: string;
-  /** Calendar date `YYYY-MM-DD`. */
-  dateOfBirth: string;
-  address: string;
+  /**
+   * Calendar date `YYYY-MM-DD`. Optional since 2026-10-30 (Owner: registration no longer asks); if given, it is still validated, and it must come with `address` (both or neither).
+   */
+  dateOfBirth?: string;
+  address?: string;
   email: string;
   phone: string;
   password: string;
@@ -240,10 +242,16 @@ export interface ChallengeResendResponse {
 /**
  * POST /api/v1/auth/login. CUSTOMER uses EMAIL. WORKFORCE uses EMAIL (Owner, or an
  * employee's verified email) or EMPLOYEE_ID. A credential in one realm grants nothing
- * in the other.
+ * in the other. `rememberMe` ("Ghi nhớ đăng nhập", CUSTOMER only, default false) asks for the remember policy's longer idle and absolute lifetimes and a persistent cookie.
  */
 export type LoginRequest =
-  | { realm: 'CUSTOMER'; identifierType: 'EMAIL'; identifier: string; password: string }
+  | {
+      realm: 'CUSTOMER';
+      identifierType: 'EMAIL';
+      identifier: string;
+      password: string;
+      rememberMe?: boolean;
+    }
   | {
       realm: 'WORKFORCE';
       identifierType: 'EMAIL' | 'EMPLOYEE_ID';
@@ -3311,6 +3319,94 @@ export interface PublicSlidesResponse {
 }
 
 // ---------------------------------------------------------------------------------------------
+// The announcement bar above the customer header (Owner, 2026-10-21). MANAGE_WEBSITE_CONTENT, GLOBAL only.
+// ---------------------------------------------------------------------------------------------
+
+/** The limits the form, the API and the database share. The bar is a short line: 80 characters, like a custom fact. */
+export const ANNOUNCEMENT_LIMITS = Object.freeze({
+  text: 80,
+  linkLabel: 40,
+  linkUrl: 500,
+  /** The most announcements that may exist; every one may be switched on. */
+  maxItems: 20,
+  /** The automatic change, in seconds: never faster than a person can read, never so slow the bar looks frozen. */
+  intervalMin: 3,
+  intervalMax: 30,
+  intervalDefault: 6,
+});
+
+/** The fields an admin writes for one announcement. Text and link label are written in both languages; the visitor's language wins, the other one fills in. */
+export interface WebsiteAnnouncementInput {
+  textVi: string | null;
+  textEn: string | null;
+  /** An internal path (`/vi/...`, `/en/...`, `/{locale}/...`) or an `https://` URL; a link needs a label, and a label needs a link. */
+  linkUrl: string | null;
+  linkLabelVi: string | null;
+  linkLabelEn: string | null;
+  isEnabled: boolean;
+}
+
+export interface WebsiteAnnouncementResponse extends WebsiteAnnouncementInput {
+  id: string;
+  /** 1-based place in the bar; dense. */
+  position: number;
+  rowVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** The bar as a whole: switched on or off, and how long each message stays. */
+export interface WebsiteAnnouncementSettings {
+  enabled: boolean;
+  intervalSeconds: number;
+  rowVersion: number;
+}
+
+/** GET /api/v1/website/announcements : the settings and every announcement in the bar's order. */
+export interface WebsiteAnnouncementListResponse {
+  settings: WebsiteAnnouncementSettings;
+  items: WebsiteAnnouncementResponse[];
+  maxItems: number;
+}
+
+/** POST /api/v1/website/announcements/:id/update */
+export interface WebsiteAnnouncementUpdateRequest extends WebsiteAnnouncementInput {
+  expectedVersion: number;
+}
+
+/** POST /api/v1/website/announcements/:id/enabled : show or hide one message without touching its content. */
+export interface WebsiteAnnouncementEnabledRequest {
+  expectedVersion: number;
+  isEnabled: boolean;
+}
+
+/** POST /api/v1/website/announcements/reorder : every id in the new order; the list must be exactly the announcements that exist (else `CONFLICT`). */
+export interface WebsiteAnnouncementReorderRequest {
+  orderedIds: string[];
+}
+
+/** POST /api/v1/website/announcements/settings : the whole bar on or off, and the seconds between two messages. */
+export interface WebsiteAnnouncementSettingsRequest {
+  expectedVersion: number;
+  enabled: boolean;
+  intervalSeconds: number;
+}
+
+/** One message of the bar in the visitor's language. A link exists only with its label. */
+export interface PublicAnnouncement {
+  id: string;
+  text: string;
+  linkLabel: string | null;
+  linkUrl: string | null;
+}
+
+/** GET /api/v1/public/website/announcements?locale=vi|en : the messages to draw, in order; empty when the bar is off or nothing is valid. */
+export interface PublicAnnouncementsResponse {
+  intervalSeconds: number;
+  items: PublicAnnouncement[];
+}
+
+// ---------------------------------------------------------------------------------------------
 // UX/UI Step S3: scheduled seasonal themes (design 20.4). MANAGE_WEBSITE_CONTENT, GLOBAL only.
 // ---------------------------------------------------------------------------------------------
 
@@ -3485,6 +3581,56 @@ export interface PublicWhy {
   title: string;
   cards: PublicWhyCard[];
 }
+
+/**
+ * The account section of the customer site ("Tiện ích tài khoản Lucy Spa", Owner, 2026-10-31 for the admin): ONE content source. Since 2026-11-01 it is drawn on the home page ONLY (the Owner withdrew the
+ * cosmetics list and "both" as places), so it has no place field: a stored `placement` key from the earlier version is never read and never rewritten (an old "COSMETICS" or "BOTH" simply means the home page).
+ */
+
+/**
+ * One accordion row, as the Owner edits it: a title and a text in each language (a visible row needs all four, so nothing is ever borrowed from the other language).
+ * The text is the page text's small markup (`**bold**`, `*italic*`, `[words](link)`, paragraphs and lists; the one link rule of the website).
+ */
+export interface WebsiteAccountPerk {
+  /** A UUID chosen by the form. */
+  id: string;
+  visible: boolean;
+  titleVi: string;
+  titleEn: string;
+  bodyVi: string;
+  bodyEn: string;
+}
+
+export interface WebsiteAccountPerks {
+  /** The whole section on or off. */
+  visible: boolean;
+  titleVi: string;
+  titleEn: string;
+  items: WebsiteAccountPerk[];
+}
+
+/** A row as a visitor gets it: visible and complete in the visitor's language only; `body` is the markup, parsed by the page. */
+export interface PublicAccountPerk {
+  id: string;
+  title: string;
+  body: string;
+}
+
+/** The section in the visitor's language. Absent from `PublicSiteResponse.accountPerks` while off, untitled in that language or without a complete row. */
+export interface PublicAccountPerks {
+  title: string;
+  items: PublicAccountPerk[];
+}
+
+/**
+ * The frequently asked questions of the cosmetics list ("Câu hỏi thường gặp", Owner, 2026-11-01): the same accordion rows as the account section and edited the same way (one title, rows with a text in each language,
+ * order, on / off per row and per section), but its own content, always drawn on the cosmetics list only, after the products. A row's `title` is the question and its `body` the answer (the page text's small
+ * markup). It is not the services FAQ (built from the catalogue and the shop profile) and not the account section.
+ */
+export type WebsiteCosmeticsFaq = WebsiteAccountPerks;
+
+/** The cosmetics questions in the visitor's language; absent from `PublicSiteResponse.cosmeticsFaq` while off, untitled in that language or without a complete row. */
+export type PublicCosmeticsFaq = PublicAccountPerks;
 export type ShopFactKind = 'HOURS' | 'ADDRESS' | 'HOTLINE' | 'CUSTOM';
 
 /**
@@ -3633,6 +3779,10 @@ export interface PublicSiteResponse {
   featuredGroups: PublicFeaturedGroup[];
   /** The optional "why choose us" section (hidden by default: the Owner writes it); null when hidden or empty. */
   why: PublicWhy | null;
+  /** The account section (accordion rows) the Owner manages; null while it is off, has no title in the visitor's language or has no complete row. */
+  accountPerks: PublicAccountPerks | null;
+  /** The cosmetics list's own questions (Owner, 2026-11-01); null while off, untitled in the visitor's language or without a complete row. */
+  cosmeticsFaq: PublicCosmeticsFaq | null;
   /** The sentence under the home headline in the visitor language; null when the Owner set none (the site then uses its own text). */
   intro: string | null;
   address: string;
@@ -3693,6 +3843,10 @@ export interface WebsiteShopInfoInput {
   whyCards: WebsiteWhyCard[];
   /** The footer's brand-column blocks, ordered; empty by default (the footer then shows only the logo). */
   footerBlocks: WebsiteFooterBlock[];
+  /** The account section: its title, where it is drawn, and its accordion rows (Owner, 2026-10-31). */
+  accountPerks: WebsiteAccountPerks;
+  /** The cosmetics list's questions: a title, and accordion rows (Owner, 2026-11-01). */
+  cosmeticsFaq: WebsiteCosmeticsFaq;
 }
 
 export interface WebsiteShopInfoUpdateRequest extends WebsiteShopInfoInput {

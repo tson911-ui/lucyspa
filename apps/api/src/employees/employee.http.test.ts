@@ -54,6 +54,7 @@ async function application(
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: now,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

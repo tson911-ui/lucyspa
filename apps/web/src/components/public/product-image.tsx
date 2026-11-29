@@ -2,6 +2,7 @@
 
 import type { PublicSlideImage } from '@lucy-spa/contracts';
 import { Icon, useImageFailure } from '@lucy-spa/ui';
+import { PageImg } from './page-img';
 
 /**
  * One picture of the public catalog: the narrowest rendition is the fallback `src`, all renditions are the `srcSet`, and the
@@ -26,8 +27,7 @@ export function ProductImage({
   if (!first) return null;
   if (failed) return <Icon name="droplet" size={placeholderSize} aria-hidden="true" />;
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- the media route already serves sized WebP renditions
-    <img
+    <PageImg
       ref={ref}
       onError={onError}
       src={first.url}

@@ -11,11 +11,15 @@ import {
   Button,
   DataTable,
   EmptyState,
+  FlipTracker,
   Icon,
   ListToolbar,
+  Pagination,
   RowActions,
+  PillSelect,
   Select,
   buttonClass,
+  flipSignature,
   useUrlState,
   type DataTableColumn,
   type DataTablePaging,
@@ -30,6 +34,7 @@ import { fill } from '../../lib/fill';
 import { getNotificationDictionary, type NotificationDictionary } from '../../i18n/notifications';
 import type { Locale } from '../../i18n/locales';
 import type { ApiClient } from '../../lib/api/client';
+import { CTA_SHEEN } from '../../lib/cta';
 import { NAV_TRANSITION } from '../../lib/nav-transition';
 import { normalizePage } from '../../lib/workforce/list-view';
 import {
@@ -42,6 +47,7 @@ import {
   type InboxFilters,
 } from '../../lib/notifications';
 import { Notice, PageHeader } from '../workforce/ui';
+import { reloadAfterChange } from './inbox-change';
 import { CHANGED, timestampParts, useUnreadCount } from './unread';
 
 // The list words come from the notification dictionary (the same words as the staff lists), so the member inbox does not load
@@ -320,6 +326,134 @@ export function NotificationTable({
   );
 }
 
+/** The round icon of a member's notification by what it is about (an invoice or payment, an order, anything else). */
+function feedIcon(type: NotificationItem['type']): 'receipt' | 'package' | 'bell' {
+  if (type.startsWith('INVOICE') || type.startsWith('PAYOS')) return 'receipt';
+  if (type.startsWith('ONLINE_ORDER') || type.startsWith('PRODUCT_ORDER')) return 'package';
+  return 'bell';
+}
+
+/**
+ * A member's inbox as a feed (the 19 PNG): an icon for the kind, an unread dot, the message (a link when it has a page), the day and time, and the row menu
+ * ("đánh dấu đã đọc"). The same rows, links, menu and pager as the table the staff read; only the drawing differs. The unread/archived words are for screen readers.
+ */
+export function NotificationFeed({
+  items,
+  locale,
+  hrefFor,
+  pendingId,
+  loading = false,
+  empty,
+  onRead,
+  onArchive,
+  paging,
+}: {
+  items: readonly NotificationItem[];
+  locale: Locale;
+  hrefFor: (item: NotificationItem) => string | null;
+  pendingId: string | null;
+  loading?: boolean | undefined;
+  empty?: ReactNode;
+  onRead: (id: string) => void;
+  onArchive?: ((id: string) => void) | undefined;
+  paging: {
+    page: number;
+    pageSize: number;
+    onPageChange: (page: number) => void;
+    labels: PaginationLabels;
+  };
+}) {
+  const t = getNotificationDictionary(locale);
+  if (items.length === 0) {
+    return loading ? (
+      <p className="ls-ac-quiet" role="status">
+        {t.loading}
+      </p>
+    ) : (
+      <>{empty}</>
+    );
+  }
+  const pages = Math.max(1, Math.ceil(items.length / paging.pageSize));
+  const page = Math.min(Math.max(1, paging.page), pages);
+  const shown = items.slice((page - 1) * paging.pageSize, page * paging.pageSize);
+  return (
+    <>
+      {/* A filter, an archive or a page changes which rows are shown: the rows that stay glide, new ones rise in (a layout move, nothing is cloned; customer frame only). */}
+      <FlipTracker
+        signature={flipSignature(
+          shown.map((item) => item.id),
+          String(page),
+        )}
+      />
+      <ul className="ls-ac-feed" aria-label={t.title}>
+        {shown.map((item) => {
+          const message = notificationMessage(item, locale);
+          const href = hrefFor(item);
+          const { date, time } = timestampParts(item, locale);
+          const state = [item.readAt ? null : t.unread, item.archivedAt ? t.archivedBadge : null]
+            .filter(Boolean)
+            .map((word) => `, ${word}`)
+            .join('');
+          const menu = notificationMenu(item, t, {
+            pendingId,
+            onRead: () => onRead(item.id),
+            ...(onArchive ? { onArchive: () => onArchive(item.id) } : {}),
+          });
+          return (
+            <li
+              key={item.id}
+              className="ls-ac-feed-item"
+              data-unread={item.readAt ? undefined : 'true'}
+              data-flip-key={item.id}
+            >
+              <span className="ls-ac-card-icon" aria-hidden="true">
+                <Icon name={feedIcon(item.type)} size={20} />
+              </span>
+              <span className="ls-ac-dot" aria-hidden="true" />
+              <span className="ls-ac-feed-text">
+                {href ? (
+                  <Link
+                    href={href}
+                    aria-label={`${t.openDetail}: ${message}${state}`}
+                    transitionTypes={NAV_TRANSITION}
+                  >
+                    {message}
+                  </Link>
+                ) : (
+                  <span>
+                    {message}
+                    {state ? <VisuallyHidden>{state}</VisuallyHidden> : null}
+                  </span>
+                )}
+                <time dateTime={item.actionAt}>
+                  {date}, {time}
+                </time>
+              </span>
+              <span className="ls-ac-feed-menu">
+                {menu.length > 0 ? (
+                  <RowActions
+                    menuLabel={fill(t.actionsFor, { code: item.source.code })}
+                    items={menu}
+                  />
+                ) : null}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {pages > 1 ? (
+        <Pagination
+          page={page}
+          pageSize={paging.pageSize}
+          total={items.length}
+          onPageChange={paging.onPageChange}
+          labels={paging.labels}
+        />
+      ) : null}
+    </>
+  );
+}
+
 export function NotificationInbox({
   api,
   account,
@@ -394,8 +528,9 @@ export function NotificationInbox({
     };
   }, [load]);
 
-  async function mutate(key: string, work: () => Promise<void>) {
-    if (mutating.current) return;
+  /** True when the change was made; a failure leaves `error` set (and a caller must not clear it by reloading). */
+  async function mutate(key: string, work: () => Promise<void>): Promise<boolean> {
+    if (mutating.current) return false;
     mutating.current = true;
     generation.current += 1;
     setPending(key);
@@ -404,8 +539,10 @@ export function NotificationInbox({
       await work();
       setError(false);
       window.dispatchEvent(new Event(CHANGED));
+      return true;
     } catch {
       setError(true);
+      return false;
     } finally {
       mutating.current = false;
       setPending(null);
@@ -441,7 +578,7 @@ export function NotificationInbox({
             }
           : old,
       );
-    }).then(() => load());
+    }).then((done) => reloadAfterChange(done, load));
   // One paging model (the table's 20-row pager): the next server batch is fetched in the background while fewer rows than
   // the page after the current one are loaded, so "next" is always there when more exists and a shared ?npage= link restores.
   const nextCursor = page?.nextCursor ?? null;
@@ -483,7 +620,7 @@ export function NotificationInbox({
 
   const markAll = filters.archived ? null : (
     <Button
-      variant={frame ? 'neutral' : 'secondary'}
+      variant={audience === 'customer' ? 'primary' : frame ? 'neutral' : 'secondary'}
       icon="check-circle"
       loading={pending === 'all'}
       disabled={busy || loading || unread === 0}
@@ -501,66 +638,118 @@ export function NotificationInbox({
           {markAll}
         </PageHeader>
       )}
-      <ListToolbar
-        labels={toolbarLabels(t)}
-        activeFilters={activeFilters}
-        onReset={resetFilters}
-        reload={{ label: t.refresh, onClick: () => void load(), busy: loading || busy }}
-        search={
-          categories.length > 0 ? (
-            <Select
-              id="notification-category"
-              aria-label={t.category}
-              value={filters.category}
-              disabled={busy}
-              // No count inside a filter label (Owner count rule); the unread total lives in the bell and the dashboard.
-              options={[
-                { value: 'ALL', label: t.allCategories },
-                ...categories.map((category) => ({
-                  value: category,
-                  label: t.categories[category],
-                })),
-              ]}
-              onChange={(event) => updateUrl({ ncat: event.target.value })}
-            />
-          ) : undefined
-        }
-        filters={
-          <>
-            <Select
-              id="notification-view"
-              aria-label={t.view}
-              value={filters.archived ? 'archived' : filters.unreadOnly ? 'unread' : 'inbox'}
-              disabled={busy}
-              options={[
-                { value: 'inbox', label: t.showInbox },
-                { value: 'unread', label: t.unreadOnly },
-                { value: 'archived', label: t.showArchived },
-              ]}
-              onChange={(event) => updateUrl({ nview: event.target.value })}
-            />
-          </>
-        }
-      />
+      {audience === 'customer' ? (
+        <div className="ls-ac-inbox-bar">
+          <PillSelect
+            id="notification-view"
+            label={t.view}
+            value={filters.archived ? 'archived' : filters.unreadOnly ? 'unread' : 'inbox'}
+            showChosen
+            closeOnChoose
+            disabled={busy}
+            options={[
+              { value: 'inbox', label: t.showInbox },
+              { value: 'unread', label: t.unreadOnly },
+              { value: 'archived', label: t.showArchived },
+            ]}
+            onChange={(view) => updateUrl({ nview: view })}
+          />
+          <Button
+            variant={audience === 'customer' ? 'primary' : 'secondary'}
+            className={audience === 'customer' ? CTA_SHEEN : undefined}
+            icon="refresh"
+            loading={loading || busy}
+            onClick={() => void load()}
+          >
+            {t.refresh}
+          </Button>
+          {markAll}
+        </div>
+      ) : (
+        <ListToolbar
+          labels={toolbarLabels(t)}
+          activeFilters={activeFilters}
+          onReset={resetFilters}
+          reload={{ label: t.refresh, onClick: () => void load(), busy: loading || busy }}
+          search={
+            categories.length > 0 ? (
+              <Select
+                id="notification-category"
+                aria-label={t.category}
+                value={filters.category}
+                disabled={busy}
+                // No count inside a filter label (Owner count rule); the unread total lives in the bell and the dashboard.
+                options={[
+                  { value: 'ALL', label: t.allCategories },
+                  ...categories.map((category) => ({
+                    value: category,
+                    label: t.categories[category],
+                  })),
+                ]}
+                onChange={(event) => updateUrl({ ncat: event.target.value })}
+              />
+            ) : undefined
+          }
+          filters={
+            <>
+              <Select
+                id="notification-view"
+                aria-label={t.view}
+                value={filters.archived ? 'archived' : filters.unreadOnly ? 'unread' : 'inbox'}
+                disabled={busy}
+                options={[
+                  { value: 'inbox', label: t.showInbox },
+                  { value: 'unread', label: t.unreadOnly },
+                  { value: 'archived', label: t.showArchived },
+                ]}
+                onChange={(event) => updateUrl({ nview: event.target.value })}
+              />
+            </>
+          }
+        />
+      )}
       {error ? <Notice tone="error">{t.error}</Notice> : null}
-      <NotificationTable
-        items={items}
-        locale={locale}
-        hrefFor={(item) => notificationHref(item, account, base)}
-        pendingId={pending}
-        loading={loading && items.length === 0}
-        empty={page ? emptyState : undefined}
-        onRead={(id) => void read(id)}
-        onArchive={(id) => void archive(id)}
-        audience={audience}
-        paging={{
-          page: url.npage,
-          pageSize: INBOX_PAGE_SIZE,
-          onPageChange: (next) => updateUrl({ npage: next }),
-          labels: pagingLabels(t),
-        }}
-      />
+      {audience === 'customer' ? (
+        <NotificationFeed
+          items={items}
+          locale={locale}
+          hrefFor={(item) => notificationHref(item, account, base)}
+          pendingId={pending}
+          loading={loading && items.length === 0}
+          empty={page ? emptyState : undefined}
+          onRead={(id) => void read(id)}
+          onArchive={(id) => void archive(id)}
+          paging={{
+            page: url.npage,
+            pageSize: INBOX_PAGE_SIZE,
+            onPageChange: (next) => updateUrl({ npage: next }),
+            labels: pagingLabels(t),
+          }}
+        />
+      ) : (
+        <NotificationTable
+          items={items}
+          locale={locale}
+          hrefFor={(item) => notificationHref(item, account, base)}
+          pendingId={pending}
+          loading={loading && items.length === 0}
+          empty={page ? emptyState : undefined}
+          onRead={(id) => void read(id)}
+          onArchive={(id) => void archive(id)}
+          audience={audience}
+          paging={{
+            page: url.npage,
+            pageSize: INBOX_PAGE_SIZE,
+            onPageChange: (next) => updateUrl({ npage: next }),
+            labels: pagingLabels(t),
+          }}
+        />
+      )}
     </>
   );
-  return frame ? <>{frame({ actions: markAll, children: content })}</> : content;
+  return frame ? (
+    <>{frame({ actions: audience === 'customer' ? null : markAll, children: content })}</>
+  ) : (
+    content
+  );
 }

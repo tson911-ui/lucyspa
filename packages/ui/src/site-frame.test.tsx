@@ -60,8 +60,10 @@ test('the menu is plain links: no sliding highlight element, nothing is placed, 
   }
 });
 
-test('an open dialog hides the phone tab bar (the seasonal frame would otherwise stack it over the dialog buttons)', () => {
-  assert.match(css, /\.ls-site:has\(\.ls-backdrop\) \.ls-tab-bar \{\s*visibility: hidden;/);
+// Migration (Owner, 2026-10-29, second order): an open dialog used to hide the phone tab bar (the seasonal frame would otherwise stack it over the dialog's buttons). With no bar there is nothing to hide: the
+// rule is gone and no rule may bring the bar back.
+test('no rule hides or places a phone tab bar behind a dialog any more', () => {
+  assert.doesNotMatch(css, /ls-tab-bar/);
 });
 
 test('RouteEnter never animates the first page of a tab, and does on every later route when motion is allowed', () => {
@@ -124,20 +126,6 @@ test('SiteSubNav is a named landmark of route links whose strip scrolls, never t
   assert.match(css, /\.ls-subnav a \{[^}]*flex: none;[^}]*white-space: nowrap;/);
 });
 
-test('TabBar shows at most five destinations and marks the current one', () => {
-  const items = ['home', 'services', 'book', 'bookings', 'account', 'extra'].map((key, index) => ({
-    key,
-    label: `Mục ${key}`,
-    href: `/vi/${key}`,
-    icon: 'home' as const,
-    current: index === 2,
-  }));
-  const html = renderToStaticMarkup(<ui.TabBar label="Menu điện thoại" items={items} />);
-  assert.equal(html.match(/<a /g)?.length, 5);
-  assert.doesNotMatch(html, /Mục extra/);
-  assert.match(html, /aria-current="page"[^>]*><svg[\s\S]*?<span>Mục book<\/span>/);
-});
-
 test('Steps marks the current step, the finished ones and offers a short label for phones', () => {
   const html = renderToStaticMarkup(
     <ui.Steps
@@ -154,7 +142,11 @@ test('Steps marks the current step, the finished ones and offers a short label f
   assert.match(html, /<ol class="ls-steps" aria-label="Các bước đặt lịch">/);
   assert.equal(html.match(/aria-current="step"/g)?.length, 1);
   assert.equal(html.match(/data-done="true"/g)?.length, 1);
-  assert.match(html, /1\. Chọn dịch vụ/);
+  // Step 3 (booking PNGs): a numbered circle (a check once done) and the name beside it, no "1." in the text; the short label is the phone's.
+  assert.equal(html.match(/class="ls-steps-num"/g)?.length, 4);
+  assert.match(html, /<span class="ls-steps-num" aria-hidden="true"><svg/);
+  assert.match(html, /<span class="ls-steps-long">Chọn dịch vụ</);
+  assert.doesNotMatch(html, /1\. Chọn dịch vụ/);
   assert.match(html, /class="ls-steps-short">Giờ</);
 });
 
@@ -414,28 +406,6 @@ test('reveal gate: reduced motion, data saver, low memory and a missing observer
   assert.equal(startsVisible({ top: 1700, bottom: 2000 }, 800, 1500), false);
 });
 
-test('TabBar marks the call-to-action tab', () => {
-  const html = renderToStaticMarkup(
-    <ui.TabBar
-      label="Menu điện thoại"
-      items={[
-        { key: 'home', label: 'Trang chủ', href: '/vi', icon: 'home', current: false },
-        {
-          key: 'book',
-          label: 'Đặt lịch ngay',
-          href: '/vi/account/book',
-          icon: 'calendar-check',
-          current: false,
-          emphasis: true,
-        },
-      ]}
-    />,
-  );
-  assert.match(html, /href="\/vi\/account\/book" data-emphasis="true"/);
-  assert.equal(html.match(/data-emphasis/g)?.length, 1);
-  assert.match(css, /\.ls-tab-bar a\[data-emphasis='true'\]/);
-});
-
 test('MotionGate marks the document full only where scroll effects are allowed, and cleans up', async () => {
   const globals = globalThis as Record<string, unknown>;
   const win = window as unknown as Record<string, unknown>;
@@ -687,14 +657,13 @@ test('every public control shares one hover and press style: smooth colours, the
   // Session 10 (A4): in the v2 frame a hover is a colour step only, so the shared lift and zoom are zeroed there.
   const v2 = readFileSync(new URL('components-v2.css', import.meta.url), 'utf8');
   assert.match(v2, /\[data-ui='v2'\] \{\s*--ls-ctl-lift: 0px;\s*--ls-ctl-zoom: 1;\s*\}/);
-  // The one shared list: buttons (CTAs, outline, ghost, icon, slider arrows), header tools, pills, menu entries, tab bar.
+  // The one shared list: buttons (CTAs, outline, ghost, icon, slider arrows), header tools, pills, menu entries.
   for (const selector of [
     '.ls-site .ls-btn',
     '.ls-site .ls-site-tool',
     '.ls-site .ls-pills a',
     '.ls-site .ls-site-nav a',
     '.ls-site .ls-subnav a',
-    '.ls-site .ls-tab-bar a',
   ]) {
     assert.ok(
       block.includes(`${selector},`) || block.includes(`${selector} {`),
@@ -751,61 +720,70 @@ test('public form fields are boxed at the 8 px radius (v2), only the search fiel
   );
 });
 
-test('SiteHeader: every page gets the same bar (one sentinel, the logo and menu grouped, no overlay switch)', () => {
+// Migration (Owner, 2026-10-21, the new header, DESIGN.md 18.4): the old assertions pinned (a) one scroll sentinel, the logo and menu grouped at the start and an end wrapper holding the tools and
+// the button, (b) a header that is clear at the top and becomes shrinking frosted glass after 48 px. The requirement that replaced them: one white bar in three zones (menu, wordmark, end tools),
+// sticky, never hidden, no scrolled state, no height change. The assertions below pin the new structure and the new surface.
+// Migration (Owner, 2026-11-02): the header has no "Đặt lịch" button any more, so the end zone is the language and the tools (the account and the cart) and `cta` is not a prop.
+test('SiteHeader: every page gets the same white bar in three zones (menu, wordmark, language + tools), with no scroll sentinel and no scrolled state', () => {
   const html = renderToStaticMarkup(
-    <ui.SiteHeader brand="Lucy Spa" nav={<nav>Menu</nav>} tools="tools" cta="cta" />,
+    <ui.SiteHeader
+      brand="Lucy Spa"
+      nav={<nav>Menu</nav>}
+      lang={<span>EN | VI</span>}
+      tools="tools"
+    />,
   );
-  assert.doesNotMatch(html, /data-overlay/);
-  assert.match(html, /<div class="ls-site-sentinel" aria-hidden="true"><\/div>/);
-  // Session 10 (R7, D2): the customer bar is the shared HeaderBar with the customer slot classes.
+  // The state is set by the inline first-paint script and the controller, never in the server's markup (the top state): no scrolled attribute is rendered. The two layers of the surface are (Owner, 2026-10-29).
+  assert.doesNotMatch(html, /data-overlay|ls-site-sentinel|data-scrolled/);
   assert.match(
     html,
-    /<header class="ls-headerbar ls-site-header"><div class="ls-headerbar-row ls-container ls-site-header-row">/,
+    /<span class="ls-site-header-surface" aria-hidden="true"><span data-layer="flat"><\/span><span data-layer="glass"><\/span><\/span><\/header>/,
   );
   assert.match(
     html,
-    /<div class="ls-headerbar-brand ls-site-lead"><div class="ls-site-brand">Lucy Spa<\/div><nav>Menu<\/nav><\/div><div class="ls-headerbar-end"><div class="ls-site-tools">tools<\/div><div class="ls-site-cta">cta<\/div><\/div>/,
+    /<header class="ls-headerbar ls-site-header" data-popover-edge="true"><div class="ls-headerbar-row ls-container ls-site-header-row">/,
   );
-  // The end wrapper adds no box on the customer row (foundation-v2.css), so tools and the call to action stay row siblings.
-  const foundation = readFileSync(new URL('foundation-v2.css', import.meta.url), 'utf8');
+  // The order is the reading order: the menu, the wordmark, then the end zone (language, the call to action, the tools).
   assert.match(
-    foundation,
-    /\[data-ui='v2'\] \.ls-site-header \.ls-headerbar-end \{\s*display: contents;/,
+    html,
+    /<div class="ls-site-start"><nav>Menu<\/nav><\/div><div class="ls-site-brand">Lucy Spa<\/div><div class="ls-site-endzone"><span>EN \| VI<\/span><div class="ls-site-tools">tools<\/div><\/div>/,
   );
 });
 
-test('header: clear at the top; shrinking frosted glass after about 48 px; the box and the page never move', () => {
-  // The sentinel (1 px wide, no scroll listener) is the scroll threshold, from a token.
-  assert.match(css, /\.ls-site-sentinel \{[^}]*height: var\(--ls-header-shrink-at\);/);
-  // The header box keeps one height; it ignores the pointer, its row takes it back.
+test('header: one solid white bar, sticky, never hidden, one height; the layout puts the wordmark in the exact middle of the whole bar', () => {
+  // The base kit: sticky below a top inset, one fixed height, no scrolled state, no transform, filter or transition on the box.
   assert.match(
     css,
-    /\.ls-site-header \{[^}]*height: var\(--ls-site-header-h\);[^}]*pointer-events: none;/,
+    /\.ls-site-header \{[^}]*position: sticky;[^}]*height: var\(--ls-site-header-h\);/,
   );
-  assert.match(css, /\.ls-site-header-row \{[^}]*pointer-events: auto;/);
-  // At the top nothing is drawn; the surface is a pseudo-element (a filter or transform on the header itself would
-  // capture the fixed bell and account panels) that fades in and slides up by the shrink distance.
-  assert.match(css, /\.ls-site-header::before \{[^}]*opacity: 0;/);
-  assert.match(
-    css,
-    /\.ls-site-header\[data-scrolled='true'\]::before \{\s*opacity: 1;\s*translate: 0 calc\(var\(--ls-header-shrink\) \* -1\);/,
-  );
-  assert.doesNotMatch(css, /\.ls-site-header \{[^}]*(backdrop-filter|transform|translate|filter):/);
-  // Frosted where the browser can blur; solid where it cannot.
-  assert.match(css, /\.ls-site-header::before \{[^}]*background: var\(--ls-bg-surface\);/);
-  assert.match(
-    css,
-    /@supports \(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\) \{\s*\.ls-site-header::before \{\s*background: color-mix\(in srgb, var\(--ls-bg-surface\) var\(--ls-header-glass-mix\), transparent\);[\s\S]*?backdrop-filter: blur\(var\(--ls-header-blur\)\);/,
-  );
-  assert.match(css, /\.ls-site-header-row \{[^}]*transition: translate var\(--ls-dur-header\)/);
   assert.doesNotMatch(
     css,
-    /\.ls-site-header[^{]*\{[^}]*transition:[^;]*\b(height|padding|min-height|width)\b/,
+    /\.ls-site-header \{[^}]*(backdrop-filter|transform|translate|filter|transition):/,
   );
-  assert.doesNotMatch(css, /data-overlay/);
-  // The seasonal wordmark accent would be clipped by the compact bar: it fades out with the shrink.
-  assert.match(css, /\.ls-site-header\[data-scrolled='true'\] \.ls-art-logo-art \{\s*opacity: 0;/);
-  // All of it rides the motion tokens, which are 0 under reduced motion (it just switches).
+  assert.doesNotMatch(css, /data-scrolled|ls-site-sentinel/);
+  // The surface is the header's ::before: white, with a bottom hairline, always drawn (no opacity switch).
+  assert.match(
+    css,
+    /\.ls-site-header::before \{[^}]*background: var\(--ls-bg-surface\);[^}]*border-bottom: 1px solid var\(--ls-border\);/,
+  );
+  assert.doesNotMatch(css, /\.ls-site-header::before \{[^}]*opacity: 0;/);
+  // The customer sheet: three columns, two equal flexible sides around the wordmark, so a wider side never pushes the wordmark off the middle.
+  const boutique = readFileSync(new URL('customer-boutique.css', import.meta.url), 'utf8');
+  assert.match(
+    boutique,
+    /\.ls-site-header \.ls-site-header-row \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) auto minmax\(0, 1fr\);/,
+  );
+  assert.match(
+    boutique,
+    /\.ls-site-header \.ls-site-brand \{[^}]*grid-column: 2;[^}]*justify-self: center;/,
+  );
+  // Migration (Owner, 2026-10-29, the header surface): the base kit above is unchanged (white `::before`, no scrolled state); the CUSTOMER sheet now draws its surface as two layers shown by `data-scrolled`
+  // (flat at the top, white glass once scrolled), so it names the attribute where the staff-shared base never does.
+  assert.match(
+    boutique.replace(/\s+/g, ' '),
+    /\.ls-site-header\[data-scrolled='true'\] \.ls-site-header-surface/,
+  );
+  // All of it rides the motion tokens, which are 0 under reduced motion.
   const reduced =
     /@media \(prefers-reduced-motion: reduce\) \{\s*:root \{([^}]*)\}/.exec(tokens)?.[1] ?? '';
   for (const name of [

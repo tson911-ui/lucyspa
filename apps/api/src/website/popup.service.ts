@@ -1,4 +1,5 @@
 import type {
+  PublicAnnouncementsResponse,
   PublicPageIndexResponse,
   PublicPageResponse,
   PublicPopupResponse,
@@ -51,6 +52,7 @@ import { publicPage, publicPageIndex } from './page.core.js';
 import { publicServiceDetail, publicServices } from './public-catalog.core.js';
 import { activeSeason } from './season.core.js';
 import { publicSite } from './shop-info.core.js';
+import { publicAnnouncements } from './announcement.core.js';
 import { visibleSlides } from './slide.core.js';
 
 /** How long a public cosmetics read is remembered by the API (P6-7). */
@@ -175,6 +177,11 @@ export class PublicWebsiteService {
   /** The slides that are visible now, in slider order and in the visitor's language (possibly none). */
   slides(locale: PublicLocale): Promise<PublicSlide[]> {
     return this.read(async (tx) => visibleSlides(tx, await this.throttle.now(tx), locale));
+  }
+
+  /** The announcement bar's messages in the visitor's language: empty when the bar is off or nothing is valid. */
+  announcements(locale: PublicLocale): Promise<PublicAnnouncementsResponse> {
+    return this.read((tx) => publicAnnouncements(tx, locale));
   }
 
   /** The shop profile (tagline, address, hotline, hours, hero image) in the visitor's language. */

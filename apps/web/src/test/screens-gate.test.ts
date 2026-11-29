@@ -65,8 +65,10 @@ test('the helper documents the gate and CLAUDE.md forbids unopened screenshots',
   assert.match(source, /EXIT_FAILED_GATE = 3/);
   assert.match(source, /BROWSER ERROR PAGE/);
   assert.match(source, /EMPTY PAGE/);
+  // The Owner's 2026-10-20 CLAUDE.md states the same rule in new words ("Open EVERY claimed screenshot and say what was reviewed"); the old wording
+  // ("Never report screenshots without opening each one") is gone from the file. Same requirement, same strictness: the gate rule must stay written down.
   assert.match(
     readFileSync(join(repo, 'CLAUDE.md'), 'utf8'),
-    /Never report screenshots without opening each one/,
+    /Open EVERY claimed screenshot and say what was reviewed/,
   );
 });

@@ -76,6 +76,9 @@ export type PageIssueKind =
   | 'seoTitleTooLong'
   | 'seoDescriptionTooLong'
   | 'roleTaken'
+  /** The English title and the English text come together or not at all (Owner, 2026-10-31): the page is served in English only when it has both. */
+  | 'englishPairTitle'
+  | 'englishPairBody'
   | RichTextProblem;
 
 export interface PageIssue {
@@ -113,6 +116,11 @@ export function pageIssue(form: PageForm): PageIssue | null {
   if (vi) return vi;
   const en = bodyIssue('bodyEn', form.bodyEn);
   if (en) return en;
+  // A half English page would show a Vietnamese title over an English text (or the reverse): both or neither.
+  if (form.titleEn.trim() === '' && form.bodyEn.trim() !== '')
+    return { field: 'titleEn', kind: 'englishPairTitle' };
+  if (form.titleEn.trim() !== '' && form.bodyEn.trim() === '')
+    return { field: 'bodyEn', kind: 'englishPairBody' };
   for (const field of ['seoTitleVi', 'seoTitleEn'] as const) {
     if (length(form[field]) > WEBSITE_PAGE_LIMITS.seoTitle)
       return { field, kind: 'seoTitleTooLong' };
@@ -178,13 +186,17 @@ export function serverPageIssue(error: unknown): PageIssue | null {
       kind:
         field === 'slug'
           ? 'slugFormat'
-          : field === 'bodyVi' || field === 'bodyEn'
-            ? 'empty'
-            : field.startsWith('seoTitle')
-              ? 'seoTitleTooLong'
-              : field.startsWith('seoDescription')
-                ? 'seoDescriptionTooLong'
-                : 'titleRequired',
+          : field === 'titleEn'
+            ? 'englishPairTitle'
+            : field === 'bodyEn'
+              ? 'englishPairBody'
+              : field === 'bodyVi'
+                ? 'empty'
+                : field.startsWith('seoTitle')
+                  ? 'seoTitleTooLong'
+                  : field.startsWith('seoDescription')
+                    ? 'seoDescriptionTooLong'
+                    : 'titleRequired',
     };
   }
   return null;

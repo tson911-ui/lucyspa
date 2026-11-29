@@ -1,4 +1,4 @@
-import { CustomerHomeScreen } from '../../../../../components/customer/screens/bookings';
+import { CustomerHomeScreen } from '../../../../../components/customer/screens/account-home';
 
 export default function Page() {
   return <CustomerHomeScreen />;

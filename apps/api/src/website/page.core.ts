@@ -18,7 +18,7 @@ import type { Prisma } from '@lucy-spa/database';
 import { AuthError } from '../auth/auth.error.js';
 import { appendAdminAudit, type AdminContext } from '../authorization/admin-command.js';
 import { requireWebsiteContent } from './media.core.js';
-import { pick, textField, type PublicLocale } from './popup.core.js';
+import { textField, type PublicLocale } from './popup.core.js';
 
 /**
  * Session 7b: the information pages (about, policies, terms, privacy). `MANAGE_WEBSITE_CONTENT` is GLOBAL_ONLY, decided inside
@@ -95,13 +95,18 @@ export function parsePageFields(input: WebsitePageInput): PageFields {
   if (bodyVi === null) throw new AuthError('VALIDATION_FAILED', 'bodyVi');
   if (typeof input.isPublished !== 'boolean')
     throw new AuthError('VALIDATION_FAILED', 'isPublished');
+  const titleEn = textField(input.titleEn, 'titleEn', WEBSITE_PAGE_LIMITS.title);
+  const bodyEn = bodyField(input.bodyEn, 'bodyEn');
+  // An English page is a whole page (Owner, 2026-10-31): the English title and the English text come together or not at all, so a visitor never gets a Vietnamese title over an English text (or the reverse).
+  if (titleEn === null && bodyEn !== null) throw new AuthError('VALIDATION_FAILED', 'titleEn');
+  if (titleEn !== null && bodyEn === null) throw new AuthError('VALIDATION_FAILED', 'bodyEn');
   return {
     slug,
     role: input.role,
     titleVi,
-    titleEn: textField(input.titleEn, 'titleEn', WEBSITE_PAGE_LIMITS.title),
+    titleEn,
     bodyVi,
-    bodyEn: bodyField(input.bodyEn, 'bodyEn'),
+    bodyEn,
     seoTitleVi: textField(input.seoTitleVi, 'seoTitleVi', WEBSITE_PAGE_LIMITS.seoTitle),
     seoTitleEn: textField(input.seoTitleEn, 'seoTitleEn', WEBSITE_PAGE_LIMITS.seoTitle),
     seoDescriptionVi: textField(
@@ -303,25 +308,34 @@ export async function setPagePublished(
 
 // ------------------------------------------------------------------ public
 
-/** The language a visitor is served: English only when the page has English text, otherwise the Vietnamese text. */
-const servedLanguage = (row: Pick<PageRow, 'bodyEn'>, locale: PublicLocale): PublicLocale =>
-  locale === 'en' && row.bodyEn !== null ? 'en' : 'vi';
+/**
+ * The language a visitor is served: English only when the page has an English title AND an English text (Owner, 2026-10-31: a page the site draws in English is English
+ * throughout, the title, the path above it, the contents and the body), otherwise the Vietnamese title and text, and `language` says so.
+ */
+const servedLanguage = (
+  row: Pick<PageRow, 'titleEn' | 'bodyEn'>,
+  locale: PublicLocale,
+): PublicLocale => (locale === 'en' && row.titleEn !== null && row.bodyEn !== null ? 'en' : 'vi');
 
-/** The footer's links: published policy, terms and privacy pages, in the visitor's language, by title. */
+/** The site's links to the published policy, terms and privacy pages, each titled in the language it is served in (`language` says which). */
 export async function publicPageLinks(
   tx: Prisma.TransactionClient,
   locale: PublicLocale,
 ): Promise<PublicPageLink[]> {
   const rows = await tx.websitePage.findMany({
     where: { isPublished: true, role: { in: ['POLICY', 'TERMS', 'PRIVACY'] } },
-    select: { slug: true, role: true, titleVi: true, titleEn: true },
+    select: { slug: true, role: true, titleVi: true, titleEn: true, bodyEn: true },
     orderBy: [{ titleVi: 'asc' }, { id: 'asc' }],
   });
-  return rows.map((row) => ({
-    slug: row.slug,
-    role: row.role,
-    title: pick(row.titleVi, row.titleEn, locale) ?? row.titleVi,
-  }));
+  return rows.map((row) => {
+    const language = servedLanguage(row, locale);
+    return {
+      slug: row.slug,
+      role: row.role,
+      title: language === 'en' ? (row.titleEn ?? row.titleVi) : row.titleVi,
+      language,
+    };
+  });
 }
 
 /** One published page. A draft, an unpublished page and an unknown address are all the same 404. */
@@ -356,14 +370,14 @@ export async function publicPageIndex(
 ): Promise<PublicPageIndexResponse> {
   const rows = await tx.websitePage.findMany({
     where: { isPublished: true },
-    select: { slug: true, updatedAt: true, bodyEn: true },
+    select: { slug: true, updatedAt: true, titleEn: true, bodyEn: true },
     orderBy: [{ slug: 'asc' }],
   });
   return {
     items: rows.map((row) => ({
       slug: row.slug,
       updatedAt: row.updatedAt.toISOString(),
-      englishAvailable: row.bodyEn !== null,
+      englishAvailable: row.titleEn !== null && row.bodyEn !== null,
     })),
   };
 }

@@ -34,7 +34,36 @@ test('registration normalizes every required PRD field through the Step 3 identi
   assert.equal(candidate.normalizationVersion, 1);
   assert.equal(candidate.password, valid.password);
   assert.equal(candidate.locale, 'vi');
-  assert.equal(candidate.dateOfBirth.toISOString(), '1990-02-28T00:00:00.000Z');
+  assert.equal(candidate.dateOfBirth?.toISOString(), '1990-02-28T00:00:00.000Z');
+});
+
+// Owner, 2026-10-30 (fourth message of the day): the registration form no longer asks for a birthday or an address. The API takes none (stored as NULL, nothing invented); a pair that is given is validated as before;
+// one without the other is a field error naming the missing one (a profile holds the pair).
+test('the birthday and the address are optional: absent or blank means none, both or neither, a given pair is still validated', () => {
+  const bare: RegistrationInput = { ...valid, dateOfBirth: undefined, address: undefined };
+  const none = normalizeRegistration(bare);
+  assert.equal(none.dateOfBirth, null);
+  assert.equal(none.address, null);
+  assert.equal(none.fullName, 'Nguyễn Thị Linh');
+  assert.equal(none.phoneCanonical, '+84912345678');
+  const blank = normalizeRegistration({ ...bare, dateOfBirth: '  ', address: '' });
+  assert.equal(blank.dateOfBirth, null);
+  assert.equal(blank.address, null);
+  assert.equal(
+    field(() => normalizeRegistration({ ...bare, dateOfBirth: '1990-02-28' })),
+    'address',
+  );
+  assert.equal(
+    field(() => normalizeRegistration({ ...bare, address: '12 Lê Lợi' })),
+    'dateOfBirth',
+  );
+  assert.equal(
+    field(() =>
+      normalizeRegistration({ ...bare, dateOfBirth: '1990-02-31', address: '12 Lê Lợi' }),
+    ),
+    'dateOfBirth',
+  );
+  assert.equal(normalizeRegistration(valid).address, '12 Lê Lợi, Quận 1, TP. Hồ Chí Minh');
 });
 
 test('the optional referrer phone (P5-5): canonical, blank or own number means none, only a malformed one is an error', () => {

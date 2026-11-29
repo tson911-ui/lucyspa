@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type {
   FooterSocialNetwork,
+  WebsiteAccountPerk,
+  WebsiteAccountPerks,
+  WebsiteCosmeticsFaq,
   WebsiteFooterBlock,
   WebsiteShopInfoResponse,
 } from '@lucy-spa/contracts';
@@ -12,6 +15,7 @@ import {
   isSiteLink,
   newBlockId,
   newFooterBlock,
+  perkProblems,
   shopInfoChanged,
   shopInfoInputOf,
   shopInfoRequest,
@@ -43,6 +47,22 @@ const response: WebsiteShopInfoResponse = {
   whyTitleEn: null,
   whyCards: [],
   footerBlocks: [],
+  accountPerks: {
+    visible: true,
+    titleVi: 'Tiện ích tài khoản',
+    titleEn: 'Account features',
+    items: [
+      {
+        id: '3c0f9c1e-6a47-4d52-9a1b-2f8e7d4c0a01',
+        visible: true,
+        titleVi: 'Quản lý lịch hẹn',
+        titleEn: 'Manage appointments',
+        bodyVi: 'Xem lịch hẹn.',
+        bodyEn: 'See your appointments.',
+      },
+    ],
+  },
+  cosmeticsFaq: { visible: false, titleVi: '', titleEn: '', items: [] },
   groupOptions: [],
   rowVersion: 3,
   updatedAt: '2026-10-03T00:00:00.000Z',
@@ -83,6 +103,8 @@ test('the form mirrors the stored profile and sends null for what is empty', () 
     whyTitleEn: null,
     whyCards: [],
     footerBlocks: [],
+    accountPerks: response.accountPerks,
+    cosmeticsFaq: response.cosmeticsFaq,
   });
   assert.deepEqual(shopInfoRequest(result.body, 3), { ...result.body, expectedVersion: 3 });
 });
@@ -354,8 +376,8 @@ const customFact = (patch: object = {}) => ({
   kind: 'CUSTOM' as const,
   visible: true,
   icon: 'sparkles' as const,
-  textVi: 'Miễn phí gửi xe',
-  textEn: 'Free parking',
+  textVi: 'Thông tin bổ sung',
+  textEn: 'Additional information',
   ...patch,
 });
 
@@ -370,11 +392,11 @@ test('facts strip: a custom line needs both languages within 80 characters; buil
   const sent = shopInfoInputOf({
     ...base,
     factsVisible: false,
-    facts: [customFact({ textVi: '  Miễn  phí  gửi xe ' }), ...base.facts],
+    facts: [customFact({ textVi: '  Thông  tin  bổ sung ' }), ...base.facts],
   });
   assert.ok('body' in sent);
   assert.equal(sent.body.factsVisible, false);
-  assert.equal(sent.body.facts[0]?.textVi, 'Miễn phí gửi xe');
+  assert.equal(sent.body.facts[0]?.textVi, 'Thông tin bổ sung');
   assert.equal(sent.body.facts.length, 4);
 });
 
@@ -428,4 +450,169 @@ test('changes in the lists count as unsaved changes, and only real ones', () => 
   assert.equal(shopInfoChanged(base, { ...base, facts: [...base.facts].reverse() }), true);
   assert.equal(shopInfoChanged(base, { ...base, whyVisible: true }), true);
   assert.equal(shopInfoChanged(base, { ...base, whyTitleVi: '  ' }), false);
+});
+
+// New (Owner, 2026-10-31, ninth pasted message): the account section is managed with the shop profile.
+const perk = (patch: Partial<WebsiteAccountPerk> = {}): WebsiteAccountPerk => ({
+  id: newBlockId(),
+  visible: true,
+  titleVi: 'Cần hỗ trợ?',
+  titleEn: 'Need help?',
+  bodyVi: 'Liên hệ với chúng tôi. [Liên hệ](/{locale}/contact)',
+  bodyEn: 'Contact us. [Contact](/{locale}/contact)',
+  ...patch,
+});
+const perksOf = (items: WebsiteAccountPerk[], patch: Partial<WebsiteAccountPerks> = {}) => ({
+  ...base.accountPerks,
+  items,
+  ...patch,
+});
+
+test('account section: a shown row needs both languages and valid text; a hidden row may be a draft; the section on needs both titles', () => {
+  assert.equal(problem({}), null);
+  assert.equal(problem({ accountPerks: perksOf([perk()]) }), null);
+  // a shown row missing a language, a title or a text is refused (named "accountPerks"), and perkProblems says which field
+  const noEnglish = perk({ titleEn: '', bodyEn: '' });
+  assert.deepEqual(perkProblems(noEnglish), ['titleEn', 'bodyEn']);
+  assert.equal(problem({ accountPerks: perksOf([noEnglish]) }), 'accountPerks');
+  // hidden: the same half-written row is kept as a draft
+  assert.equal(problem({ accountPerks: perksOf([{ ...noEnglish, visible: false }]) }), null);
+  // what a row holds must still be allowed: too long, raw HTML, a heading, a bad link
+  assert.equal(
+    problem({ accountPerks: perksOf([perk({ bodyVi: 'x'.repeat(601) })]) }),
+    'accountPerks',
+  );
+  assert.equal(
+    problem({ accountPerks: perksOf([perk({ bodyVi: 'Có <b>HTML</b>' })]) }),
+    'accountPerks',
+  );
+  assert.equal(
+    problem({ accountPerks: perksOf([perk({ bodyEn: '## Heading' })]) }),
+    'accountPerks',
+  );
+  assert.equal(
+    problem({ accountPerks: perksOf([perk({ bodyEn: '[x](javascript:alert(1))' })]) }),
+    'accountPerks',
+  );
+  assert.equal(
+    problem({ accountPerks: perksOf([{ ...perk({ bodyEn: '## Heading' }), visible: false }]) }),
+    'accountPerks',
+  );
+  // the section on: both titles; off: a draft without titles is fine
+  assert.equal(problem({ accountPerks: perksOf([perk()], { titleEn: '' }) }), 'accountPerks');
+  assert.equal(problem({ accountPerks: perksOf([perk()], { titleEn: '', visible: false }) }), null);
+  assert.equal(
+    problem({ accountPerks: perksOf([perk()], { titleVi: 'x'.repeat(81) }) }),
+    'accountPerks',
+  );
+  // at most twelve rows
+  const many = Array.from({ length: 13 }, () => perk());
+  assert.equal(problem({ accountPerks: perksOf(many) }), 'accountPerks');
+  assert.equal(problem({ accountPerks: perksOf(many.slice(0, 12)) }), null);
+});
+
+// Migration (Owner, 2026-11-01, second message): the account section has no place any more (the home page's alone, the cosmetics list has its own questions and banner); the old assertions pinned HOME / COSMETICS / BOTH and `perksForPage`. The requirement that replaced them: the home page draws the section whatever an old stored place said, the cosmetics list never draws it, and a `placement` key is not read.
+test('account section: a row is saved as typed after cleaning, in the order kept, with no place; changes count as unsaved', () => {
+  const rows = [perk({ titleVi: '  Một   ', bodyVi: '  Dòng.  ' }), perk({ titleVi: 'Hai' })];
+  const result = shopInfoInputOf({
+    ...base,
+    accountPerks: perksOf(rows),
+  });
+  assert.ok('body' in result);
+  if (!('body' in result)) return;
+  assert.equal('placement' in result.body.accountPerks, false);
+  assert.deepEqual(
+    result.body.accountPerks.items.map((row) => [row.titleVi, row.bodyVi]),
+    [
+      ['Một', 'Dòng.'],
+      ['Hai', rows[1]!.bodyVi],
+    ],
+  );
+  assert.equal(
+    shopInfoChanged(base, { ...base, accountPerks: perksOf([], { visible: false }) }),
+    true,
+  );
+  assert.equal(
+    shopInfoChanged(base, {
+      ...base,
+      accountPerks: { ...base.accountPerks, items: [...base.accountPerks.items].reverse() },
+    }),
+    false,
+    'one row: the same order',
+  );
+  assert.equal(
+    shopInfoChanged(base, {
+      ...base,
+      accountPerks: { ...base.accountPerks, titleVi: 'Tiêu đề khác' },
+    }),
+    true,
+  );
+  // a server refusal naming the field is shown under the section
+  assert.equal(
+    shopInfoServerProblem({ code: 'VALIDATION_FAILED', field: 'accountPerks' }),
+    'accountPerks',
+  );
+  // the copy of the form is deep: editing a row of the copy never changes the loaded record
+  const copy = formOfShopInfo(response);
+  copy.accountPerks.items[0]!.titleVi = 'Đã sửa';
+  assert.equal(response.accountPerks.items[0]!.titleVi, 'Quản lý lịch hẹn');
+});
+
+// New (Owner, 2026-11-01): the cosmetics list's questions are the same kind of section, without a place and with their own field name.
+const faqOf = (items: WebsiteAccountPerk[], patch: Partial<WebsiteCosmeticsFaq> = {}) => ({
+  ...base.cosmeticsFaq,
+  items,
+  ...patch,
+});
+
+test('cosmetics questions: the same rules as the account section, named cosmeticsFaq, with no place', () => {
+  assert.equal(
+    problem({
+      cosmeticsFaq: faqOf([perk()], {
+        visible: true,
+        titleVi: 'Câu hỏi thường gặp',
+        titleEn: 'FAQ',
+      }),
+    }),
+    null,
+  );
+  // on without a title in both languages, or with a shown question missing a language, is refused
+  assert.equal(problem({ cosmeticsFaq: faqOf([perk()], { visible: true }) }), 'cosmeticsFaq');
+  assert.equal(
+    problem({
+      cosmeticsFaq: faqOf([perk({ bodyEn: '' })], {
+        visible: true,
+        titleVi: 'Câu hỏi',
+        titleEn: 'FAQ',
+      }),
+    }),
+    'cosmeticsFaq',
+  );
+  // a hidden row may be a draft (a shown one never may, whatever the section does)
+  assert.equal(problem({ cosmeticsFaq: faqOf([perk({ bodyEn: '', visible: false })]) }), null);
+  // the request carries the section, cleaned, and no place
+  const result = shopInfoInputOf({
+    ...base,
+    cosmeticsFaq: faqOf([perk({ titleVi: '  Giao hàng  thế nào?  ' })], {
+      visible: true,
+      titleVi: ' Câu hỏi ',
+      titleEn: 'FAQ',
+    }),
+  });
+  assert.ok(!('problem' in result));
+  if ('body' in result) {
+    assert.equal(result.body.cosmeticsFaq.items[0]?.titleVi, 'Giao hàng thế nào?');
+    assert.equal(result.body.cosmeticsFaq.titleVi, 'Câu hỏi');
+    assert.equal('placement' in result.body.cosmeticsFaq, false);
+  }
+  // a change is noticed, a server refusal naming the field is shown under the section, the copy is deep
+  assert.equal(shopInfoChanged(base, { ...base, cosmeticsFaq: faqOf([perk()]) }), true);
+  assert.equal(
+    shopInfoServerProblem({ code: 'VALIDATION_FAILED', field: 'cosmeticsFaq' }),
+    'cosmeticsFaq',
+  );
+  const withRow = formOfShopInfo({ ...response, cosmeticsFaq: faqOf([perk()]) });
+  const copy = formOfShopInfo({ ...response, cosmeticsFaq: withRow.cosmeticsFaq });
+  copy.cosmeticsFaq.items[0]!.titleVi = 'Đã sửa';
+  assert.notEqual(withRow.cosmeticsFaq.items[0]!.titleVi, 'Đã sửa');
 });

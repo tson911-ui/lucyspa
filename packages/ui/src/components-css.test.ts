@@ -117,6 +117,8 @@ test('classes used by the components exist in the stylesheet', () => {
       's10-public.css',
       's10-member.css',
       's10-account.css',
+      // The customer boutique redesign (DESIGN.md 18), loaded after the session 10 sheets.
+      'customer-boutique.css',
       's10-pos.css',
       's10-admin-a.css',
       's10-admin-b.css',
@@ -320,13 +322,7 @@ test('one layer scale: content < sticky table header < chrome < popovers < drawe
   }
   assert.match(rule('.ls-table thead th'), /z-index:\s*var\(--ls-z-sticky\)/);
   // A chrome bar is a stacking context that holds its own menus (account, bell): it must sit above the sticky table header.
-  for (const selector of [
-    '.ls-topbar',
-    '.ls-sidebar-slot',
-    '.ls-site-header',
-    '.ls-tab-bar',
-    '.ls-action-bar',
-  ]) {
+  for (const selector of ['.ls-topbar', '.ls-sidebar-slot', '.ls-site-header', '.ls-action-bar']) {
     assert.match(rule(selector), /z-index:\s*var\(--ls-z-chrome\)/, selector);
   }
   assert.match(rule('.ls-popover'), /z-index:\s*var\(--ls-z-popover\)/);

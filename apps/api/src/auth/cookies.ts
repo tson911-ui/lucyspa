@@ -16,9 +16,22 @@ export function sessionCookie(header: string | undefined, name: string): string 
     : undefined;
 }
 
-export function setSessionCookie(response: Response, config: AuthEnvironment, token: string): void {
+/**
+ * The session cookie. Without `maxAgeSeconds` it is a browser-session cookie (gone when the browser closes), as it always was; a remembered customer sign-in ("Ghi nhớ đăng nhập")
+ * passes the session's remaining absolute lifetime so the browser keeps the cookie that long and no longer (the row expires on the server at the same moment).
+ */
+export function setSessionCookie(
+  response: Response,
+  config: AuthEnvironment,
+  token: string,
+  maxAgeSeconds?: number,
+): void {
   if (capabilityDigest(token) === null) throw new Error('Invalid session capability');
-  response.append('Set-Cookie', `${config.cookieName}=${token}; ${attributes(config)}`);
+  const lifetime =
+    maxAgeSeconds !== undefined && Number.isInteger(maxAgeSeconds) && maxAgeSeconds > 0
+      ? `; Max-Age=${String(maxAgeSeconds)}`
+      : '';
+  response.append('Set-Cookie', `${config.cookieName}=${token}; ${attributes(config)}${lifetime}`);
 }
 
 export function clearSessionCookie(response: Response, config: AuthEnvironment): void {

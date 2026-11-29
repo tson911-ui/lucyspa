@@ -12,7 +12,7 @@ import { findScroller } from './scroller';
 import {
   clampDurationMs,
   parseCssDurationMs,
-  parseCssPx,
+  parseCssLengthPx,
   resolveMotionState,
   type MotionState,
   type MotionToken,
@@ -42,8 +42,8 @@ export interface MotionKit {
   compact: boolean;
   /** A duration token in seconds, clamped in the compact scope. */
   duration(token: MotionToken): number;
-  /** The reveal distance in px (`--ls-reveal-shift`, 0 under reduced motion). */
-  shift(): number;
+  /** A distance token in px (default `--ls-reveal-shift`; spacing tokens are rem, read against the root font size, so it grows with the text size). 0 when unset or under reduced motion. */
+  shift(token?: string): number;
   /** The stagger step in seconds for a sibling position (`--ls-stagger`). */
   stagger(position: number): number;
   /** ScrollTrigger's scroller for this element: the phone shell's scroller, or the window. */
@@ -55,6 +55,11 @@ export interface MotionKit {
 export interface RunOptions {
   /** Called once when the build will never run (motion is off, GSAP did not load, or motion turned off first): show the final state. */
   onUnavailable?: (() => void) | undefined;
+  /**
+   * For a scope that belongs to a layout, not to one page (the sign-in / register card changes its URL with `history.pushState` while its own timeline runs): a pathname change does not revert the context
+   * (`killMotionOnRouteChange` skips it). Leaving the scope, turning motion off and the context's own cleanup still revert it.
+   */
+  persist?: boolean | undefined;
 }
 
 // --------------------------------------------------------------------------------------------------------------- state
@@ -122,22 +127,31 @@ const defaultLoader: Loader = {
 
 let loader: Loader = defaultLoader;
 let loading: Promise<GsapModules | null> | null = null;
+/** The modules once they have loaded: a panel that opens after that gets its tween in the same frame (before paint), never a frame late. */
+let loaded: GsapModules | null = null;
 
 /** Test seam: replaces the dynamic import and the first-paint wait. Pass nothing to restore. */
 export function configureMotion(next?: Partial<Loader>): void {
   loader = { ...defaultLoader, ...next };
   loading = null;
+  loaded = null;
 }
 
 function loadGsap(): Promise<GsapModules | null> {
   if (MOTION_KILLED) return Promise.resolve(null);
   loading ??= new Promise<GsapModules | null>((resolve) => {
     loader.afterFirstPaint(() => {
-      loader.load().then(resolve, () => {
-        // The network lost the chunk: the page keeps its final state, and a later visit tries again.
-        loading = null;
-        resolve(null);
-      });
+      loader.load().then(
+        (modules) => {
+          loaded = modules;
+          resolve(modules);
+        },
+        () => {
+          // The network lost the chunk: the page keeps its final state, and a later visit tries again.
+          loading = null;
+          resolve(null);
+        },
+      );
     });
   });
   return loading;
@@ -161,6 +175,8 @@ declare global {
     /** Set by the test driver only (scripts/uxui-capture.py): every tween created through the kit is recorded in __lsMotionLog. */
     __lsMotionProbe?: boolean;
     __lsMotionLog?: ProbeEntry[];
+    /** Set with the probe: how many GSAP contexts are alive right now (a page that leaks one per visit shows up as a count that only grows). */
+    __lsMotionLive?: () => number;
   }
 }
 
@@ -316,7 +332,9 @@ function guarded(core: GsapCore, compact: boolean): GsapCore {
             return call.call(host, target, property, vars);
           };
         }
-        return value;
+        // Every other method runs on the real object, never on this proxy: GSAP unlinks a timeline from its parent by identity, so `kill()` with the proxy as `this` left the timeline in the global
+        // list (found 2026-10-26: a menu reopened in the middle of its closing froze, because the killed timeline kept the ticker's list out of order).
+        return (...args: unknown[]) => chain(call.apply(host, args));
       },
     });
   return tweens(core);
@@ -341,7 +359,11 @@ function makeKit(modules: GsapModules, scope: Element): MotionKit {
     compact,
     duration: (token) =>
       clampDurationMs(parseCssDurationMs(read(`--ls-dur-${token}`)), compact) / 1000,
-    shift: () => parseCssPx(read('--ls-reveal-shift')),
+    shift: (token = '--ls-reveal-shift') =>
+      parseCssLengthPx(
+        read(token),
+        Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
+      ),
     stagger: (position) =>
       (parseCssDurationMs(read('--ls-stagger')) * Math.max(0, position)) / 1000,
     scroller: () => findScroller(scope) ?? window,
@@ -380,6 +402,7 @@ export function runMotion(
   }
   const unsubscribe = subscribeState(() => {
     if (motionState() === 'full' || stopped) return;
+    if (context) liveContexts.delete(context);
     context?.revert();
     context = null;
     giveUp();
@@ -391,7 +414,10 @@ export function runMotion(
       return;
     }
     context = modules.gsap.context(() => build(makeKit(modules, scope)), scope);
-    liveContexts.add(context);
+    if (!options.persist) liveContexts.add(context);
+    if (typeof window !== 'undefined' && window.__lsMotionProbe) {
+      window.__lsMotionLive = () => liveContexts.size;
+    }
     if (!routeListening && typeof window !== 'undefined') {
       routeListening = true;
       window.addEventListener('ls:route', killMotionOnRouteChange);
@@ -403,6 +429,162 @@ export function runMotion(
     if (context) liveContexts.delete(context);
     context?.revert();
     context = null;
+  };
+}
+
+// ------------------------------------------------------------------------------------------------------ back and forward
+
+/** When the visitor last moved through the history (Back or Forward): a page that mounts right after is being RESTORED, its scroll position comes back and what was on screen must still be on screen. */
+let traversedAt = Number.NEGATIVE_INFINITY;
+if (typeof window !== 'undefined') {
+  window.addEventListener('popstate', () => {
+    traversedAt = performance.now();
+  });
+}
+
+/**
+ * Whether this page was just reached through Back or Forward, or by reloading: the router (or the browser) restores the scroll position about when the page mounts, so a block that is below the fold at that
+ * moment may be on screen a moment later. A reveal never puts a block back then (traced 2026-10-26: a list reached with Back showed its first row as a blank hole for 100 ms before it faded in). The listener
+ * sits here, in the module every customer page loads first, so it is never installed after the event.
+ */
+export function justTraversed(windowMs = 3000): boolean {
+  if (typeof window === 'undefined') return false;
+  if (performance.now() - traversedAt < windowMs) return true;
+  const entry = performance.getEntriesByType('navigation')[0] as
+    PerformanceNavigationTiming | undefined;
+  return (
+    entry !== undefined &&
+    (entry.type === 'back_forward' || entry.type === 'reload') &&
+    performance.now() < windowMs + 2000
+  );
+}
+
+// ------------------------------------------------------------------------------------------------------ warm and presence
+
+/**
+ * Starts loading GSAP while the browser is idle (the customer pages call it once): a menu or a group that is used later finds it loaded and tweens in the same frame, before paint. It never delays the
+ * first paint (the loader itself waits for it) and does nothing while motion is off.
+ */
+export function warmMotion(): void {
+  if (typeof window === 'undefined' || MOTION_KILLED || motionState() !== 'full') return;
+  const start = () => void loadGsap();
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(start, { timeout: 2000 });
+  } else {
+    window.setTimeout(start, 600);
+  }
+}
+
+/** One surface of a panel and the state it comes from and goes back to. */
+export interface PresenceTarget {
+  element: HTMLElement;
+  from: { opacity?: number; x?: number; y?: number; scale?: number };
+}
+
+export interface PresenceOptions {
+  /** The frames that fade (and may rise and scale): a menu's panel; a dialog's backdrop and card. */
+  targets: readonly PresenceTarget[];
+  /** Rows inside the surface that follow the frame a moment later (the entries of a menu): a short rise and fade, one stagger step apart. */
+  items?: readonly HTMLElement[] | undefined;
+  /** Seconds of the opening and of the closing (the closing is the shorter). */
+  inSeconds: number;
+  outSeconds: number;
+  /** How far an entry rises, in px. */
+  itemShift?: number | undefined;
+  /** The stagger step in seconds (read once, with the other tokens, outside the click that opens the panel). */
+  stepSeconds?: number | undefined;
+}
+
+/** A panel's coming and going, driven by GSAP and reversible: whatever state it is in, the next call goes on from there. */
+export interface Presence {
+  show(): void;
+  /** Closes, then calls `done` once, unless `show` was called again first. */
+  hide(done: () => void): void;
+  /** Stops and puts the inline styles back; with `keepFinal` it only stops, so a closed panel stays at its closed look until the caller removes it (restoring first showed it whole for one frame). */
+  kill(keepFinal?: boolean): void;
+}
+
+/**
+ * Presence for a floating panel or a modal surface (menus, dropdowns, selects, dialogs): the frame fades and settles from a small offset, the entries follow one stagger step apart, and closing is the shorter
+ * mirror. Every call kills the running tween and starts the next one from the values the elements have at that moment, so opening in the middle of a closing (or the reverse) never jumps. Returns null
+ * when GSAP has not loaded yet or motion is off: the caller then shows or hides at once (its stylesheet's own entry animation, which is zero under reduced motion, still plays). Transform and opacity only.
+ */
+export function presenceReady(): boolean {
+  return loaded !== null && motionState() === 'full';
+}
+
+export function createPresence(options: PresenceOptions): Presence | null {
+  const modules = loaded;
+  if (!modules || motionState() !== 'full' || options.targets.length === 0) return null;
+  const g = guarded(modules.gsap, false);
+  const items = [...(options.items ?? [])];
+  const itemShift = options.itemShift ?? 4;
+  const step = options.stepSeconds ?? 0;
+  const everything = [...options.targets.map((target) => target.element), ...items];
+  const rest = () => {
+    g.set(everything, { clearProps: 'opacity,transform' });
+  };
+  for (const { element, from } of options.targets) {
+    g.set(element, {
+      opacity: from.opacity ?? 1,
+      x: from.x ?? 0,
+      y: from.y ?? 0,
+      scale: from.scale ?? 1,
+    });
+  }
+  if (items.length > 0) g.set(items, { opacity: 0, y: itemShift });
+  let current: ReturnType<GsapCore['timeline']> | null = null;
+  return {
+    show() {
+      current?.kill();
+      const timeline = g.timeline({ onComplete: rest });
+      for (const { element } of options.targets) {
+        timeline.to(
+          element,
+          { opacity: 1, x: 0, y: 0, scale: 1, duration: options.inSeconds, ease: 'power3.out' },
+          0,
+        );
+      }
+      items.forEach((element, index) => {
+        timeline.to(
+          element,
+          { opacity: 1, y: 0, duration: options.inSeconds, ease: 'power3.out' },
+          options.inSeconds * 0.3 + step * Math.min(index, 5),
+        );
+      });
+      current = timeline;
+    },
+    hide(done) {
+      current?.kill();
+      const timeline = g.timeline({ onComplete: done });
+      for (const { element, from } of options.targets) {
+        timeline.to(
+          element,
+          {
+            opacity: from.opacity ?? 1,
+            x: from.x ?? 0,
+            y: from.y ?? 0,
+            scale: from.scale ?? 1,
+            duration: options.outSeconds,
+            ease: 'power1.in',
+          },
+          0,
+        );
+      }
+      for (const element of items) {
+        timeline.to(
+          element,
+          { opacity: 0, y: itemShift, duration: options.outSeconds * 0.6, ease: 'power1.in' },
+          0,
+        );
+      }
+      current = timeline;
+    },
+    kill(keepFinal = false) {
+      current?.kill();
+      current = null;
+      if (!keepFinal) rest();
+    },
   };
 }
 

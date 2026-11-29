@@ -2,6 +2,7 @@ import {
   inlineText,
   pageSections,
   parseRichText,
+  type PublicPageLink,
   type PublicPageResponse,
   type RichBlock,
 } from '@lucy-spa/contracts';
@@ -9,6 +10,9 @@ import { Accordion, InfoPage, Notice, PublicMain } from '@lucy-spa/ui';
 import type { Locale } from '../../i18n/locales';
 import { getSiteText } from '../../i18n/site';
 import { fill } from '../../lib/fill';
+import { Breadcrumb } from './breadcrumb';
+import { InfoTocSpy } from './info-toc-spy';
+import { PolicyTabs } from './policy-tabs';
 import { RichBlocks } from './rich-text';
 
 /**
@@ -48,14 +52,29 @@ function updatedDay(iso: string, locale: Locale): string {
 }
 
 /**
- * A published information page (about, a policy, the terms): the C16 `InfoPage` layout, one h1 (the page title) with one sentence under
+ * A published information page (about, a policy, the terms): the C16 `InfoPage` layout (v2, Step 6: the path "Trang chủ > the page" above the title,
+ * the text on one white card, the table of contents a second white card that marks the section being read), one h1 (the page title) with one sentence under
  * it (the page's own description, else the day it was last updated: B17, the title band never holds the h1 alone), the text in an article
  * column and, from two sections, a table of contents beside it from 1024 px; below that width the same list is a "Trong trang này"
  * disclosure after the opening words, before the first section. The text is whatever the Owner wrote and the API checked; if it cannot be read here it is said so, under
  * the page's h1, rather than drawn half (it never happens for a saved page).
  */
-export function InfoPageView({ locale, page }: { locale: Locale; page: PublicPageResponse }) {
+export function InfoPageView({
+  locale,
+  page,
+  policies,
+}: {
+  locale: Locale;
+  page: PublicPageResponse;
+  /**
+   * The published policy, terms and privacy pages (the shop profile's `pages`): a policy page is drawn with them as tabs (Owner, 2026-10-31). Absent, or a page that is not one of them (an about page),
+   * and the page is drawn alone as before.
+   */
+  policies?: readonly PublicPageLink[] | undefined;
+}) {
   const text = getSiteText(locale);
+  // The page's own language: Vietnamese text shown to an English visitor says so everywhere it is drawn (a notice, the path above the title, the table of contents, the tabs).
+  const foreign = page.language === locale ? undefined : page.language;
   const parsed = parseRichText(page.body);
   if (!parsed.ok) {
     return (
@@ -83,7 +102,7 @@ export function InfoPageView({ locale, page }: { locale: Locale; page: PublicPag
               id: 'info-toc',
               title: text.infoPage.toc,
               content: (
-                <ol className="ls-info-toc-list">
+                <ol className="ls-info-toc-list" lang={foreign}>
                   {sections.map((section) => (
                     <li key={section.id}>
                       <a href={`#${section.id}`}>{section.heading}</a>
@@ -96,13 +115,35 @@ export function InfoPageView({ locale, page }: { locale: Locale; page: PublicPag
         />
       </div>
     ) : null;
+  const tabLinks =
+    policies && policies.some((link) => link.slug === page.slug) ? policies : undefined;
   return (
     <InfoPage
       title={page.title}
       lead={lead}
+      back={
+        <Breadcrumb
+          label={text.breadcrumb}
+          crumbs={[
+            { label: text.nav.home, href: `/${locale}` },
+            { label: page.title, lang: foreign },
+          ]}
+        />
+      }
       tocLabel={text.infoPage.toc}
       // Vietnamese text shown to an English visitor says so, for readers and search engines.
-      language={page.language === locale ? undefined : page.language}
+      language={foreign}
+      notice={foreign ? <Notice tone="info">{text.infoPage.otherLanguage}</Notice> : undefined}
+      tabs={
+        tabLinks ? (
+          <PolicyTabs
+            label={text.footer.policies}
+            locale={locale}
+            links={tabLinks}
+            currentSlug={page.slug}
+          />
+        ) : undefined
+      }
       intro={
         intro.length > 0 || phoneToc ? (
           <>
@@ -110,6 +151,7 @@ export function InfoPageView({ locale, page }: { locale: Locale; page: PublicPag
               <RichBlocks blocks={intro} locale={locale} newTabLabel={newTabLabel} />
             ) : null}
             {phoneToc}
+            {sections.length >= 2 ? <InfoTocSpy /> : null}
           </>
         ) : undefined
       }

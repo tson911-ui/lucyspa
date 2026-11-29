@@ -1,0 +1,309 @@
+{
+  "schemaVersion": 1,
+  "assetType": "AI_ILLUSTRATION",
+  "serviceCodeAuthority": "D:/lucy-spa/.local/v2/step7/inventory.json (saved audit; not live API)",
+  "rules": [
+    "Match exact service.code. Do not match by array order or fuzzy display name.",
+    "Do not overwrite service names, prices, durations, routes or existing owner images.",
+    "Do not use interior images; none are included.",
+    "GOI_CAO_CAP means paired premium shampoo/conditioner, NOT two customers.",
+    "Massage photographs: all four images use faceless framing. Other categories remain unchanged by owner decision.",
+    "GOI_DAU now has four image choices per owner screenshot. The shortened head-spa image has pendingServiceCode=null until exact live code is verified. Never assign HERBAL_STILL_LIFE to any service."
+  ],
+  "services": {
+    "GOI_THUONG": {
+      "categoryCode": "GOI_DAU",
+      "labelVi": "Gội thường",
+      "altVi": "Ảnh minh họa dịch vụ Gội thường",
+      "file": "images/goi-dau/GOI_THUONG.webp",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "0a7d9621883b0802b1bb25a0029f58d1881bab0a728d6422d2297356bb4658b0",
+      "composition": "Góc từ trên, bọt gội và bàn tay trên tóc."
+    },
+    "GOI_CAO_CAP": {
+      "categoryCode": "GOI_DAU",
+      "labelVi": "Gội cặp (dầu cao cấp)",
+      "altVi": "Ảnh minh họa dịch vụ Gội cặp (dầu cao cấp)",
+      "file": "images/goi-dau/GOI_CAO_CAP.webp",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "56d593763059ecf17483f7e26c37e0eea9a9bcc8cd06f63275e953f5617c874d",
+      "composition": "Góc ngang, chăm sóc thân tóc và cặp chai dầu gội/xả."
+    },
+    "GOI_DUONG_SINH": {
+      "categoryCode": "GOI_DAU",
+      "labelVi": "Gội dưỡng sinh",
+      "altVi": "Ảnh minh họa dịch vụ Gội dưỡng sinh",
+      "file": "images/goi-dau/GOI_DUONG_SINH.webp",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "1fac78c2b1c9c7a1a2deb62223e62d6745ea70fbf6aa1dc62b18f970daecfe51",
+      "composition": "Góc chéo, dòng nước thảo mộc đổ từ bát đồng."
+    },
+    "RUA_MAT_SACH_SAU": {
+      "categoryCode": "CHAM_SOC_DA_MAT",
+      "labelVi": "Rửa mặt sạch sâu",
+      "altVi": "Ảnh minh họa dịch vụ Rửa mặt sạch sâu",
+      "file": "images/cham-soc-da/RUA_MAT_SACH_SAU.webp",
+      "width": 508,
+      "height": 337,
+      "sha256": "77877db042f65749740b075a3436751600d7cb0a265df39dba309342c45533c7"
+    },
+    "TAY_TE_BAO_CHET": {
+      "categoryCode": "CHAM_SOC_DA_MAT",
+      "labelVi": "Tẩy tế bào chết",
+      "altVi": "Ảnh minh họa dịch vụ Tẩy tế bào chết",
+      "file": "images/cham-soc-da/TAY_TE_BAO_CHET.webp",
+      "width": 508,
+      "height": 337,
+      "sha256": "6038ea4167fcbe24702f678bf0a0d9819d0843e5c4eabfe2131eaff1b7721409"
+    },
+    "MAT_NA_DUONG_CHAT": {
+      "categoryCode": "CHAM_SOC_DA_MAT",
+      "labelVi": "Mặt nạ dưỡng chất",
+      "altVi": "Ảnh minh họa dịch vụ Mặt nạ dưỡng chất",
+      "file": "images/cham-soc-da/MAT_NA_DUONG_CHAT.webp",
+      "width": 508,
+      "height": 337,
+      "sha256": "7063fa4878dd132355f4f8d75f0949533997eaaa06124f5283825d51bce0b64a"
+    },
+    "MASSAGE_MAT_THU_GIAN": {
+      "categoryCode": "CHAM_SOC_DA_MAT",
+      "labelVi": "Massage mặt thư giãn",
+      "altVi": "Ảnh minh họa dịch vụ Massage mặt thư giãn",
+      "file": "images/cham-soc-da/MASSAGE_MAT_THU_GIAN.webp",
+      "width": 508,
+      "height": 338,
+      "sha256": "ed7467f6a609e8c57b0dd677047afe3af69ff11c41e1edc86bafd19d1aa3d167"
+    },
+    "CHAM_DA_CO_BAN": {
+      "categoryCode": "CHAM_SOC_DA_MAT",
+      "labelVi": "Chăm da cơ bản (full)",
+      "altVi": "Ảnh minh họa dịch vụ Chăm da cơ bản (full)",
+      "file": "images/cham-soc-da/CHAM_DA_CO_BAN.webp",
+      "width": 508,
+      "height": 338,
+      "sha256": "1a9b1946910840d9d1f457a74160f75ceb981d73c9cd481c8fd39292ed85875c"
+    },
+    "LAY_NHAN_MUN": {
+      "categoryCode": "CHAM_SOC_DA_MAT",
+      "labelVi": "Lấy nhân mụn",
+      "altVi": "Ảnh minh họa dịch vụ Lấy nhân mụn",
+      "file": "images/cham-soc-da/LAY_NHAN_MUN.webp",
+      "width": 508,
+      "height": 338,
+      "sha256": "18a3796fa6444f0eeea6c956b90583afefc2ed2b7c3b22541f59dc5031dc46eb"
+    },
+    "DINH_DA_CHARM": {
+      "categoryCode": "NAIL",
+      "labelVi": "Đính đá / charm",
+      "altVi": "Ảnh minh họa dịch vụ Đính đá / charm",
+      "file": "images/nail/DINH_DA_CHARM.webp",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "0e18872244a7a10dde2ad8a5ffaee0e9916941183b2149e57da1bc12df0074ff",
+      "framing": "Góc cận từ trên: ba viên đá nằm trên phần móng sơn hồng, có viền sơn rõ quanh cụm đá; không đặt đá trên da."
+    },
+    "LOANG_XA_CU": {
+      "categoryCode": "NAIL",
+      "labelVi": "Loang / xà cừ",
+      "altVi": "Ảnh minh họa dịch vụ Loang / xà cừ",
+      "file": "images/nail/LOANG_XA_CU.webp",
+      "width": 508,
+      "height": 252,
+      "sha256": "f59c1b7ddbda34d5b07671b78d924172b749a2ca89710c45f4388172c80c0056"
+    },
+    "STICKER_NAIL": {
+      "categoryCode": "NAIL",
+      "labelVi": "Sticker",
+      "altVi": "Ảnh minh họa dịch vụ Sticker",
+      "file": "images/nail/STICKER_NAIL.webp",
+      "width": 508,
+      "height": 252,
+      "sha256": "bdec6605e126ce5ed1c88403363cc50f186dc0f3734a1869f0baff5d79020a4d"
+    },
+    "TRANG_GUONG_OMBRE_MAT_MEO": {
+      "categoryCode": "NAIL",
+      "labelVi": "Tráng gương / Ombre / Mắt mèo",
+      "altVi": "Ảnh minh họa dịch vụ Tráng gương / Ombre / Mắt mèo",
+      "file": "images/nail/TRANG_GUONG_OMBRE_MAT_MEO.webp",
+      "width": 508,
+      "height": 252,
+      "sha256": "e3b89678df36582082645994375466fba62bb0f7fa84e01054b3312d38390bb0"
+    },
+    "FRENCH_DAU_MONG": {
+      "categoryCode": "NAIL",
+      "labelVi": "French đầu móng",
+      "altVi": "Ảnh minh họa dịch vụ French đầu móng",
+      "file": "images/nail/FRENCH_DAU_MONG.webp",
+      "width": 508,
+      "height": 252,
+      "sha256": "6ae00ab0cd875852ceb3d15d9b8ed24d9b024383bb90da517030de8de4ef6fa3"
+    },
+    "PHA_GEL": {
+      "categoryCode": "NAIL",
+      "labelVi": "Phá gel",
+      "altVi": "Ảnh minh họa dịch vụ Phá gel",
+      "file": "images/nail/PHA_GEL.webp",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "21396b864bbfc4bfaac88734fdc17e02eb6143b4c57632b2c2c8e6debb04e1cd",
+      "framing": "Ảnh Chủ tiệm chọn: hai bàn tay trên khăn, giấy bạc dạng ống dài bọc đầu móng, góc chếch; giữ nguyên bố cục ảnh đính kèm cd222d1f.",
+      "ownerSelected": true
+    },
+    "CAT_DA_SUA_FORM_MONG": {
+      "categoryCode": "NAIL",
+      "labelVi": "Cắt da & sửa form móng",
+      "altVi": "Ảnh minh họa dịch vụ Cắt da & sửa form móng",
+      "file": "images/nail/CAT_DA_SUA_FORM_MONG.webp",
+      "width": 508,
+      "height": 252,
+      "sha256": "fec97e5bf872dc444486670adbf27f09a5873ccbc64711f462f50db980d84c09"
+    },
+    "PHA_MONG_UP": {
+      "categoryCode": "NAIL",
+      "labelVi": "Phá móng úp",
+      "altVi": "Ảnh minh họa dịch vụ Phá móng úp",
+      "file": "images/nail/PHA_MONG_UP.webp",
+      "width": 508,
+      "height": 252,
+      "sha256": "27f7053a1f78a43193390246a81a07e04350704dad130749f1355bdbf8db2f8a"
+    },
+    "CUNG_MONG_TAO_CAU": {
+      "categoryCode": "NAIL",
+      "labelVi": "Cứng móng & tạo cầu",
+      "altVi": "Ảnh minh họa dịch vụ Cứng móng & tạo cầu",
+      "file": "images/nail/CUNG_MONG_TAO_CAU.webp",
+      "width": 508,
+      "height": 252,
+      "sha256": "243df37c963938c9eb544e67e92f21d5e01deae035a4874a401c4878366e4c83"
+    },
+    "COMBO_CAT_DA_SON_GEL": {
+      "categoryCode": "NAIL",
+      "labelVi": "Combo cắt da & sơn gel",
+      "altVi": "Ảnh minh họa dịch vụ Combo cắt da & sơn gel",
+      "file": "images/nail/COMBO_CAT_DA_SON_GEL.webp",
+      "width": 508,
+      "height": 252,
+      "sha256": "5a24193224f979c2b10545623a4fb873905e328abd899580da6cd8319dba4486"
+    },
+    "COMBO_CAT_DA_UP_MONG_SON_GEL": {
+      "categoryCode": "NAIL",
+      "labelVi": "Combo cắt da, úp móng & sơn gel",
+      "altVi": "Ảnh minh họa dịch vụ Combo cắt da, úp móng & sơn gel",
+      "file": "images/nail/COMBO_CAT_DA_UP_MONG_SON_GEL.webp",
+      "width": 508,
+      "height": 252,
+      "sha256": "2e8704f69e5c2866ce0cf5757d7dfc5ffb2530c7f8681ae57e29d2451ba7bb04"
+    },
+    "MASSAGE_CHAN_30": {
+      "categoryCode": "MASSAGE",
+      "labelVi": "Massage chân 30",
+      "altVi": "Ảnh minh họa dịch vụ Massage chân 30",
+      "file": "images/massage/MASSAGE_CHAN_30.webp",
+      "width": 756,
+      "height": 500,
+      "sha256": "a621a8f2c11b0141c9eb6209ea2dd0f86f2c638a8914480fc5ac192e2486c92b",
+      "framing": "Không thấy mặt khách hoặc kỹ thuật viên; chỉ thao tác và vùng chăm sóc."
+    },
+    "MASSAGE_CHAN_60": {
+      "categoryCode": "MASSAGE",
+      "labelVi": "Massage chân 60",
+      "altVi": "Ảnh minh họa dịch vụ Massage chân 60",
+      "file": "images/massage/MASSAGE_CHAN_60.webp",
+      "width": 756,
+      "height": 500,
+      "sha256": "37674733e35e2701c3b6c8dc35891530282a43b0d375d7135a04433110161a09",
+      "framing": "Không thấy mặt khách hoặc kỹ thuật viên; chỉ thao tác và vùng chăm sóc."
+    },
+    "MASSAGE_CO_VAI_GAY": {
+      "categoryCode": "MASSAGE",
+      "labelVi": "Massage cổ vai gáy",
+      "altVi": "Ảnh minh họa dịch vụ Massage cổ vai gáy",
+      "file": "images/massage/MASSAGE_CO_VAI_GAY.webp",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "1b1d91582d10c57cccd0fb47f80c0c2dd950e51100dcf296453eac4a03f6597f",
+      "framing": "Cận cảnh chếch sau: thao tác day bóp cổ và vai; không thấy mặt khách hoặc kỹ thuật viên."
+    }
+  },
+  "categories": {
+    "GOI_DAU": {
+      "use": "category hero / overview category tile",
+      "altVi": "Ảnh minh họa nhóm goi-dau",
+      "file": "images/category-banners/CATEGORY_GOI_DAU.webp",
+      "width": 2172,
+      "height": 724,
+      "sha256": "db8883bebb86472a4fcf087f75ae28ee97ea492c094bb2634cdeccc7a48f0188",
+      "composition": "Banner ngang rộng 3:1, khách phía trái, khoảng thoáng bên phải.",
+      "display": {
+        "objectFit": "cover",
+        "objectPosition": "24% center",
+        "reason": "Banner rộng 3:1; ô dọc cần giữ khách và tay gội ở phía trái, không căn giữa ảnh."
+      }
+    },
+    "CHAM_SOC_DA_MAT": {
+      "use": "category hero / overview category tile",
+      "altVi": "Ảnh minh họa nhóm cham-soc-da",
+      "file": "images/cham-soc-da/CATEGORY_CHAM_SOC_DA_MAT.webp",
+      "width": 508,
+      "height": 337,
+      "sha256": "0c6f1bf4959e41d6ea139f3aaef8e37312482c7841b775c02d80baff7dcfdb47"
+    },
+    "NAIL": {
+      "use": "category hero / overview category tile",
+      "altVi": "Ảnh minh họa nhóm nail",
+      "file": "images/nail/CATEGORY_NAIL.webp",
+      "width": 508,
+      "height": 252,
+      "sha256": "657aedc33a6f70461eaf4d2c849db623ec5893d674534d2b75fa44f696c1dcb1"
+    },
+    "MASSAGE": {
+      "use": "category hero / overview category tile",
+      "altVi": "Ảnh minh họa nhóm massage",
+      "file": "images/massage/CATEGORY_MASSAGE.webp",
+      "width": 756,
+      "height": 500,
+      "sha256": "a2ae0abcd468bb41999d7f6916e2dbe6f055e9e83a1c583236c3273dd02af7cf",
+      "framing": "Không thấy mặt khách hoặc kỹ thuật viên; chỉ thao tác và vùng chăm sóc."
+    }
+  },
+  "supporting": {
+    "SCALP_MASSAGE": {
+      "use": "Gội đầu: ảnh bổ sung massage da đầu",
+      "file": "images/editorial/SCALP_MASSAGE.webp",
+      "width": 508,
+      "height": 508,
+      "sha256": "a651e8c38857767ed5d2b36e220eba72b5bb30229dcf668d87e1ff5d5ce7e7dd"
+    },
+    "HERBAL_STILL_LIFE": {
+      "use": "Gội đầu: thảo mộc và khăn",
+      "file": "images/editorial/HERBAL_STILL_LIFE.webp",
+      "width": 508,
+      "height": 508,
+      "sha256": "c1c62f8a80beffb1e7f63e619139563f1f8b7e4234635cd0b0423f550fdee8d2"
+    },
+    "FOOTER_CTA_BACKGROUND": {
+      "use": "Dải ảnh khăn, lá, chai sứ cuối trang — không phải ảnh cơ sở thực tế",
+      "file": "images/shared/FOOTER_CTA_BACKGROUND.png",
+      "width": 2172,
+      "height": 724,
+      "sha256": "b2de63831b8e900009cac3caeeffcdf2c058d56864c1f5a1cc6ea5353d705cf1"
+    }
+  },
+  "pendingServiceCode": [
+    {
+      "categoryCode": "GOI_DAU",
+      "labelVi": "Gội dưỡng sinh rút gọn",
+      "serviceCode": null,
+      "priceSeenInOwnerScreenshotVnd": 100000,
+      "reason": "Ảnh Chủ tiệm có gói này; bản kiểm kê dự án cũ chỉ có 3 gói gội, chưa xác nhận được mã thật. Không tự tạo mã hoặc route.",
+      "file": "images/goi-dau/goi-duong-sinh-rut-gon.webp",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "8c18429e8017c69c37d09407e009c12915deb50275e2f6484d20b85146f04938",
+      "composition": "Cận chếch sau, thao tác massage da đầu, không bọt."
+    }
+  ]
+}

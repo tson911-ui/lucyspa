@@ -25,7 +25,7 @@ export function ScrollRow({
   /** The row's items: `li` elements. */
   children: ReactNode;
 }) {
-  const { track, edge, measure, move } = useScrollEdges<HTMLUListElement>();
+  const { track, edge, move } = useScrollEdges<HTMLUListElement>();
 
   return (
     <div className="ls-snap-row" data-variant={variant}>
@@ -35,7 +35,6 @@ export function ScrollRow({
         aria-label={label}
         // A row that scrolls is reachable by keyboard (arrow keys scroll it) even when no item inside takes focus (WCAG 2.1.1).
         tabIndex={0}
-        onScroll={measure}
       >
         {children}
       </ul>

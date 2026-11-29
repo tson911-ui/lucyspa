@@ -68,6 +68,8 @@ const form: ShopInfoForm = {
   whyTitleEn: '',
   whyCards: [],
   footerBlocks: [],
+  accountPerks: { visible: false, titleVi: '', titleEn: '', items: [] },
+  cosmeticsFaq: { visible: false, titleVi: '', titleEn: '', items: [] },
 };
 const noop = () => undefined;
 

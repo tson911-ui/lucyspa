@@ -10,6 +10,7 @@ const paths = {
   'chevron-left': 'M15 6l-6 6 6 6',
   'chevron-right': 'M9 6l6 6-6 6',
   'arrow-left': 'M19 12H5M11 6l-6 6 6 6',
+  'arrow-right': 'M5 12h14M13 6l6 6-6 6',
   'arrow-up': 'M12 19V5M6 11l6-6 6 6',
   'arrow-down': 'M12 5v14M6 13l6 6 6-6',
   search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',
@@ -74,6 +75,9 @@ const paths = {
     'M21 11.5a8.4 8.4 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.4 8.4 0 01-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 01-.9-3.8 8.5 8.5 0 014.7-7.6A8.4 8.4 0 0112.5 3H13a8.5 8.5 0 018 8v.5z',
   phone:
     'M6.5 4h3l1.5 4-2 1.5a11 11 0 005.5 5.5L16 13l4 1.5v3a2 2 0 01-2 2A14 14 0 014.5 6a2 2 0 012-2z',
+  // The leading icons of the sign-in and registration fields (04 to 10 PNG pairs).
+  mail: 'M4 6h16v12H4zM4 7l8 6 8-6',
+  lock: 'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',
   // "Why choose us" cards of the public home page (the Owner picks one per card; line style like the rest)
   heart: 'M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z',
   leaf: 'M20 4C10 4 5 9 5 15a5 5 0 005 5c6 0 10-6 10-16zM5 20c2-5 5-8 9-10',
@@ -85,8 +89,18 @@ const paths = {
   smile: 'M12 3a9 9 0 100 18 9 9 0 000-18zM8.5 14a4.5 4.5 0 007 0M9 9.5v.01M15 9.5v.01',
   // Online shop (Phase 6 P6-19): the cart in the header and the delivery line
   cart: 'M3 4h2.5l2.2 10.2a1 1 0 001 .8h8.6a1 1 0 001-.8L20 8H6.3M9.5 19.5v.01M17 19.5v.01',
+  // The shopping bag of the PNG pair's header (the cart link of the customer header draws it).
+  'shopping-bag': 'M6 8h12l1 12H5L6 8zM9 8a3 3 0 016 0',
   truck:
     'M3 6h11v10H3zM14 9h4l3 3.5V16h-7M7 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z',
+  // Boutique redesign Step 4 (cart, checkout, order and ticket PNG pairs): a parcel, a printer, a card, a document.
+  package: 'M12 3l8 4v10l-8 4-8-4V7l8-4zM4 7l8 4 8-4M12 11v10',
+  printer:
+    'M7 9V4h10v5M7 17H5a1 1 0 01-1-1v-6a1 1 0 011-1h14a1 1 0 011 1v6a1 1 0 01-1 1h-2M7 14h10v6H7z',
+  'credit-card': 'M3 6h18v12H3zM3 10h18M7 15h3',
+  'file-text': 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+  // The enlarge button over a product picture (v2): two opposite corners.
+  maximize: 'M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7',
   // Homepage slider (Step 13)
   pause: 'M9 5v14M15 5v14',
   play: 'M8 5l11 7-11 7V5z',

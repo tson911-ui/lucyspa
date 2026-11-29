@@ -1,10 +1,13 @@
 import {
   FOOTER_SOCIAL_NETWORKS,
+  parseRichText,
   SHOP_FACT_ICONS,
   WEBSITE_PAGE_ROLES,
   WHY_ICONS,
   type FooterSocialNetwork,
+  type PublicAccountPerks,
   type PublicCampaign,
+  type PublicCosmeticsFaq,
   type PublicFact,
   type PublicFeaturedGroup,
   type PublicFooterBlock,
@@ -164,6 +167,51 @@ function parseWhy(value: unknown): PublicWhy | null | undefined {
   return cards.length > 0 && value['title'] !== '' ? { title: value['title'], cards } : null;
 }
 
+/**
+ * The account section the Owner manages (accordion rows), drawn on the home page only (Owner, 2026-11-01; a `placement` key an older API sent is ignored). Absent or null while it is off (and from an API that predates it): the site then draws none. A row whose text is not the page markup (only paragraphs and
+ * lists) is left out, never the section; a section with no row left is none. Nothing here borrows the other language: the API sent the visitor's own.
+ */
+function parseAccountPerks(value: unknown): PublicAccountPerks | null {
+  return isRecord(value) ? parseAccordionSection(value) : null;
+}
+
+/**
+ * The cosmetics list's own questions (Owner, 2026-11-01): the same rows as the account section, no place. Absent or null while off, and from an API that predates it. A row whose text is not the page markup is left
+ * out, never the section.
+ */
+function parseCosmeticsFaq(value: unknown): PublicCosmeticsFaq | null {
+  return isRecord(value) ? parseAccordionSection(value) : null;
+}
+
+/** A title and the rows that can be drawn (a title, a text that is the page markup of paragraphs and lists), or null when there is no title or no such row. */
+function parseAccordionSection(value: Record<string, unknown>): PublicCosmeticsFaq | null {
+  if (!isString(value['title']) || value['title'].trim() === '' || !Array.isArray(value['items'])) {
+    return null;
+  }
+  const items: PublicCosmeticsFaq['items'] = [];
+  for (const item of value['items'] as unknown[]) {
+    if (
+      !isRecord(item) ||
+      !isString(item['id']) ||
+      !isString(item['title']) ||
+      item['title'].trim() === '' ||
+      !isString(item['body']) ||
+      item['body'].trim() === ''
+    ) {
+      continue;
+    }
+    const parsed = parseRichText(item['body']);
+    if (
+      !parsed.ok ||
+      parsed.blocks.some((b) => b.type !== 'p' && b.type !== 'ul' && b.type !== 'ol')
+    ) {
+      continue;
+    }
+    items.push({ id: item['id'], title: item['title'], body: item['body'] });
+  }
+  return items.length > 0 ? { title: value['title'], items } : null;
+}
+
 /** A store or social link is drawn as a real link: https with a host, whatever the server says. */
 const isHttpsLink = (value: unknown): value is string =>
   isString(value) && /^https:\/\/[^\s<>"'\\/]\S*$/.test(value) && !/[<>"'\\]/.test(value);
@@ -299,6 +347,8 @@ export function parsePublicSite(value: unknown): PublicSiteResponse | null {
     facts,
     featuredGroups,
     why,
+    accountPerks: parseAccountPerks(value['accountPerks']),
+    cosmeticsFaq: parseCosmeticsFaq(value['cosmeticsFaq']),
     intro: value['intro'] ?? null,
     address: value['address'],
     hotline: value['hotline'],
@@ -329,7 +379,15 @@ function parsePageLinks(value: unknown): PublicPageLink[] {
     item['title'].trim() !== '' &&
     isString(item['role']) &&
     (WEBSITE_PAGE_ROLES as readonly string[]).includes(item['role'])
-      ? [{ slug: item['slug'], title: item['title'], role: item['role'] as PublicPageLink['role'] }]
+      ? [
+          {
+            slug: item['slug'],
+            title: item['title'],
+            role: item['role'] as PublicPageLink['role'],
+            // The language the title is written in; an API that predates the field wrote the Vietnamese title for every visitor without English text, so no `language` reads as Vietnamese.
+            language: item['language'] === 'en' ? 'en' : 'vi',
+          },
+        ]
       : [],
   );
 }
@@ -628,9 +686,14 @@ export function serviceGroupHref(locale: Locale, code: string): string {
   return `/${locale}/services?group=${encodeURIComponent(code)}`;
 }
 
-/** The booking entry for a service: the member booking page with the service preselected (handled there). */
+/** The booking page's query for a service: the service preselected (handled there). */
+export function bookServiceSearch(code: string): string {
+  return `?service=${encodeURIComponent(code)}`;
+}
+
+/** The booking entry for a service: the stand-alone booking page (`/{locale}/booking`) with the service preselected (handled there). */
 export function bookServiceHref(locale: Locale, code: string): string {
-  return `/${locale}/account/book?service=${encodeURIComponent(code)}`;
+  return `/${locale}/booking${bookServiceSearch(code)}`;
 }
 
 /** A group filter value from the address bar: a known group code, or '' for all. */

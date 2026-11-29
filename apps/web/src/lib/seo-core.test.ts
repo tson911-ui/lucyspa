@@ -26,6 +26,8 @@ const site: PublicSiteResponse = {
   ],
   featuredGroups: [],
   why: null,
+  accountPerks: null,
+  cosmeticsFaq: null,
   address: '04 Nguyễn Quang Bích, Đà Nẵng',
   hotline: '0934 936 101',
   hotlineTel: '+84934936101',

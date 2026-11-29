@@ -48,6 +48,7 @@ test('visit completion HTTP: strict bodies, CSRF/Origin and safe conflict respon
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

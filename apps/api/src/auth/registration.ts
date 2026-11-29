@@ -9,8 +9,9 @@ export const REGISTRATION_LIMITS = Object.freeze({
 
 export interface RegistrationInput {
   fullName: string;
-  dateOfBirth: string;
-  address: string;
+  /** Optional since 2026-10-30 (Owner: the form no longer asks); both or neither. */
+  dateOfBirth?: string | undefined;
+  address?: string | undefined;
   email: string;
   phone: string;
   password: string;
@@ -21,8 +22,9 @@ export interface RegistrationInput {
 
 export interface RegistrationCandidate {
   fullName: string;
-  dateOfBirth: Date;
-  address: string;
+  /** Null when the registration did not carry a birthday and an address (nothing is invented). */
+  dateOfBirth: Date | null;
+  address: string | null;
   emailCanonical: string;
   emailDelivery: string;
   phoneCanonical: string;
@@ -75,11 +77,31 @@ export function parseDateOfBirth(value: string, now = new Date()): Date {
   return date;
 }
 
+/**
+ * The birthday and the address are optional since 2026-10-30 (Owner: the registration form no longer asks for them). Absent or blank means none (stored as NULL, never a placeholder); both or neither: a profile holds the pair
+ * (`customer_profiles_erased_together`), so one without the other is a field error naming the one that is missing. A value that is given is validated as before.
+ */
+function optionalBirthAndAddress(input: RegistrationInput): {
+  dateOfBirth: Date | null;
+  address: string | null;
+} {
+  const given = (value: unknown): value is string =>
+    typeof value === 'string' && value.trim() !== '';
+  const hasBirth = given(input.dateOfBirth);
+  const hasAddress = given(input.address);
+  if (!hasBirth && !hasAddress) return { dateOfBirth: null, address: null };
+  if (!hasBirth) throw new AuthError('VALIDATION_FAILED', 'dateOfBirth');
+  if (!hasAddress) throw new AuthError('VALIDATION_FAILED', 'address');
+  return {
+    dateOfBirth: parseDateOfBirth(input.dateOfBirth as string),
+    address: text(input.address as string, 'address', REGISTRATION_LIMITS.addressMaxCodePoints),
+  };
+}
+
 /** Server-owned normalization; only safe field identifiers are ever reported. */
 export function normalizeRegistration(input: RegistrationInput): RegistrationCandidate {
   const fullName = text(input.fullName, 'fullName', REGISTRATION_LIMITS.fullNameMaxCodePoints);
-  const dateOfBirth = parseDateOfBirth(input.dateOfBirth);
-  const address = text(input.address, 'address', REGISTRATION_LIMITS.addressMaxCodePoints);
+  const { dateOfBirth, address } = optionalBirthAndAddress(input);
   let email: ReturnType<typeof normalizeEmail>;
   let phone: ReturnType<typeof normalizePhone>;
   let password: string;

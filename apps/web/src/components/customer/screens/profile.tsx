@@ -4,9 +4,6 @@ import type { CustomerProfileResponse } from '@lucy-spa/contracts';
 import {
   Button,
   buttonClass,
-  Card,
-  CardHeader,
-  DescriptionList,
   Field,
   FormDialog,
   FormGrid,
@@ -15,9 +12,10 @@ import {
   PasswordInput,
   TextInput,
   type FormOverlayLabels,
+  useExitHold,
 } from '@lucy-spa/ui';
 import Link from 'next/link';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { fill } from '../../../i18n/customer';
 import {
   customerProfileDictionary,
@@ -40,8 +38,11 @@ import {
   saveCustomerName,
   verifyEmailChange,
 } from '../../../lib/customer/profile';
+import { CTA_SHEEN } from '../../../lib/cta';
 import { NAV_TRANSITION } from '../../../lib/nav-transition';
 import { announceSessionChange } from '../../../lib/site-session';
+import { AcCard, AcFacts } from '../account-ui';
+import { BreakableEmail } from '../breakable-email';
 import { StatusBadge } from '../member-ui';
 import { AccountScreen } from '../account-frame';
 import { useCustomer } from '../session';
@@ -78,17 +79,18 @@ export function CustomerProfileScreen() {
   const text = customerProfileDictionary(locale);
   const profile = useFetch(() => loadCustomerProfile(api), 'profile');
   const [overlay, setOverlay] = useState<Overlay>(null);
+  const heldOverlay = useExitHold(overlay);
   const [done, setDone] = useState<string | null>(null);
   if (!profile.data) {
     return (
-      <AccountScreen title={t.home.hubProfile} description={t.home.profileIntro} narrow>
+      <AccountScreen title={t.home.hubProfile} description={t.home.profileIntro}>
         <LoadState error={profile.error} retry={profile.retry} />
       </AccountScreen>
     );
   }
   const data = profile.data;
   return (
-    <AccountScreen title={t.home.hubProfile} description={t.home.profileIntro} narrow>
+    <AccountScreen title={t.home.hubProfile} description={t.home.profileIntro}>
       {done ? <Notice tone="success">{done}</Notice> : null}
       <ProfileView
         profile={data}
@@ -102,8 +104,9 @@ export function CustomerProfileScreen() {
           setOverlay('email');
         }}
       />
-      {overlay === 'name' ? (
+      {heldOverlay === 'name' ? (
         <NameDialog
+          open={overlay === 'name'}
           profile={data}
           text={text}
           onClose={() => setOverlay(null)}
@@ -117,8 +120,9 @@ export function CustomerProfileScreen() {
           }}
         />
       ) : null}
-      {overlay === 'email' ? (
+      {heldOverlay === 'email' ? (
         <EmailDialog
+          open={overlay === 'email'}
           profile={data}
           text={text}
           onClose={() => setOverlay(null)}
@@ -147,22 +151,23 @@ export function ProfileView({
   onChangeEmail: () => void;
 }) {
   const { t, base } = useCustomer();
-  const heading = useId();
-  const emailHeading = useId();
-  const deleteHeading = useId();
   return (
     <>
-      <Card as="section" aria-labelledby={heading}>
-        <CardHeader
-          id={heading}
-          title={text.personalTitle}
-          actions={
-            <Button variant="secondary" onClick={onEditName} aria-label={text.editTitle}>
-              {text.edit}
-            </Button>
-          }
-        />
-        <DescriptionList
+      <AcCard
+        title={text.personalTitle}
+        icon="user"
+        actions={
+          <Button
+            variant="primary"
+            className={CTA_SHEEN}
+            onClick={onEditName}
+            aria-label={text.editTitle}
+          >
+            {text.edit}
+          </Button>
+        }
+      >
+        <AcFacts
           items={[
             { label: t.home.name, value: profile.fullName },
             { label: text.phone, value: phoneText(profile.phone) },
@@ -173,25 +178,24 @@ export function ProfileView({
             },
           ]}
         />
-        <p className="ls-hint">{text.managedNote}</p>
-      </Card>
-      <Card as="section" aria-labelledby={emailHeading}>
-        <CardHeader
-          id={emailHeading}
-          title={text.emailTitle}
-          actions={
-            <Button variant="secondary" onClick={onChangeEmail}>
-              {text.changeEmail}
-            </Button>
-          }
-        />
-        <DescriptionList
+        <p className="ls-ac-quiet">{text.managedNote}</p>
+      </AcCard>
+      <AcCard
+        title={text.emailTitle}
+        icon="mail"
+        actions={
+          <Button variant="primary" className={CTA_SHEEN} onClick={onChangeEmail}>
+            {text.changeEmail}
+          </Button>
+        }
+      >
+        <AcFacts
           items={[
             {
               label: text.emailLabel,
               value: (
                 <>
-                  {profile.email.address}{' '}
+                  <BreakableEmail address={profile.email.address} />{' '}
                   <StatusBadge tone={profile.email.verified ? 'success' : 'warning'}>
                     {profile.email.verified ? text.emailVerified : text.emailUnverified}
                   </StatusBadge>
@@ -200,36 +204,40 @@ export function ProfileView({
             },
           ]}
         />
-      </Card>
-      {/* Session 10 A2: the last group, its only control the destructive outline link (never the primary, never filled). */}
-      <Card as="section" aria-labelledby={deleteHeading}>
-        <CardHeader
-          id={deleteHeading}
-          title={text.deleteTitle}
-          description={text.deleteIntro}
-          actions={
-            <Link
-              href={`${base}/profile/delete`}
-              className={buttonClass('danger-outline')}
-              transitionTypes={NAV_TRANSITION}
-            >
-              <Icon name="trash" />
-              <span className="ls-btn-label">{text.deleteAction}</span>
-            </Link>
-          }
-        />
-      </Card>
+      </AcCard>
+      {/* Session 10 A2: the last group, its only control a link to the deletion page. Its look was the destructive outline (never the primary, never filled); the Owner replaced it on 2026-10-26 with the
+          customer site's standard button (burgundy, white words), the group's warning and the page's own steps of confirmation being unchanged. */}
+      <AcCard
+        title={text.deleteTitle}
+        icon="trash"
+        tone="danger"
+        actions={
+          <Link
+            href={`${base}/profile/delete`}
+            className={buttonClass('primary', 'md', CTA_SHEEN)}
+            transitionTypes={NAV_TRANSITION}
+          >
+            <Icon name="trash" />
+            <span className="ls-btn-label">{text.deleteAction}</span>
+          </Link>
+        }
+      >
+        <p className="ls-ac-quiet">{text.deleteIntro}</p>
+      </AcCard>
     </>
   );
 }
 
 function NameDialog({
+  open,
   profile,
   text,
   onClose,
   onSaved,
   onRefreshed,
 }: {
+  /** False while the dialog leaves: it stays in the page for its exit (`useExitHold`). */
+  open: boolean;
   profile: CustomerProfileResponse;
   text: CustomerProfileDictionary;
   onClose: () => void;
@@ -270,6 +278,7 @@ function NameDialog({
 
   return (
     <FormDialog
+      open={open}
       title={text.editTitle}
       labels={overlayLabels(text, t.common, text.save, text.saving)}
       busy={pending}
@@ -321,11 +330,13 @@ type EmailStep = { kind: 'form' } | { kind: 'code'; flowToken: string; email: st
  * The password lives in this form's state and is cleared after every request.
  */
 function EmailDialog({
+  open,
   profile,
   text,
   onClose,
   onChanged,
 }: {
+  open: boolean;
   profile: CustomerProfileResponse;
   text: CustomerProfileDictionary;
   onClose: () => void;
@@ -419,6 +430,7 @@ function EmailDialog({
 
   return (
     <FormDialog
+      open={open}
       title={text.changeEmailTitle}
       description={text.changeEmailIntro}
       labels={overlayLabels(

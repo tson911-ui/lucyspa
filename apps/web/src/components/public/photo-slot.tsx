@@ -1,6 +1,7 @@
 import type { PublicSiteResponse } from '@lucy-spa/contracts';
 import { Icon } from '@lucy-spa/ui';
 import type { CSSProperties } from 'react';
+import { PageImg } from './page-img';
 
 /**
  * A place for one of the shop's own photos (DESIGN.md 8.9 image frame): the 18 px frame at its final ratio. With the picture the shop chose
@@ -12,10 +13,13 @@ export function PhotoSlot({
   className,
   image,
   priority = false,
+  bare = false,
   style,
 }: {
   className?: string;
   image?: PublicSiteResponse['heroImage'];
+  /** No image icon in the empty frame: a flat tinted block (the home page, where an icon reads as a broken picture). */
+  bare?: boolean;
   /** The picture is the page's largest paint (a detail page's photo): fetched first, never lazy. */
   priority?: boolean;
   style?: CSSProperties;
@@ -25,14 +29,13 @@ export function PhotoSlot({
   if (!image || !widest) {
     return (
       <div className={classes} style={style} data-empty="true" aria-hidden="true">
-        <Icon name="image" size={24} />
+        {bare ? null : <Icon name="image" size={24} />}
       </div>
     );
   }
   return (
     <figure className={classes} style={style}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- the media route already serves sized WebP renditions */}
-      <img
+      <PageImg
         className="ls-slot-img"
         src={widest.url}
         srcSet={image.sources.map((source) => `${source.url} ${source.width}w`).join(', ')}

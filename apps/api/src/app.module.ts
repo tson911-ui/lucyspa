@@ -151,6 +151,8 @@ import { ShopInfoService } from './website/shop-info.service.js';
 import { PopupService, PublicWebsiteService } from './website/popup.service.js';
 import { SeasonController } from './website/season.controller.js';
 import { SeasonService } from './website/season.service.js';
+import { AnnouncementController } from './website/announcement.controller.js';
+import { AnnouncementService } from './website/announcement.service.js';
 import { SlideController } from './website/slide.controller.js';
 import { SlideService } from './website/slide.service.js';
 import { HealthController } from './health/health.controller.js';
@@ -243,6 +245,7 @@ export class AppModule {
         PopupController,
         PageController,
         SlideController,
+        AnnouncementController,
         SeasonController,
         ShopInfoController,
         PublicWebsiteController,
@@ -341,6 +344,7 @@ export class AppModule {
         PopupService,
         PageService,
         SlideService,
+        AnnouncementService,
         SeasonService,
         ShopInfoService,
         PublicWebsiteService,

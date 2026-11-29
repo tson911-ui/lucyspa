@@ -44,6 +44,8 @@ const site: PublicSiteResponse = {
   ],
   featuredGroups: [],
   why: null,
+  accountPerks: null,
+  cosmeticsFaq: null,
   address: '04 Nguyễn Quang Bích, Đà Nẵng',
   hotline: '0934 936 101',
   hotlineTel: '+84934936101',
@@ -339,7 +341,7 @@ test('home helpers: first three services, hours headline, links', () => {
     'https://maps.example.com/x',
   );
   assert.equal(serviceHref('vi', 'GOI_THUONG'), '/vi/services/GOI_THUONG');
-  assert.equal(bookServiceHref('en', 'GOI_THUONG'), '/en/account/book?service=GOI_THUONG');
+  assert.equal(bookServiceHref('en', 'GOI_THUONG'), '/en/booking?service=GOI_THUONG');
 });
 
 test('the group filter accepts only a group that exists', () => {
@@ -365,8 +367,8 @@ test('facts, featured groups and the why section: parsed strictly, absent means 
   assert.equal(old?.why, null);
   // An empty list is an Owner decision (strip hidden), not a missing field.
   assert.deepEqual(parsePublicSite({ ...site, facts: [] })?.facts, []);
-  const custom = { kind: 'CUSTOM', icon: 'sparkles', text: 'Miễn phí gửi xe' };
-  assert.equal(parsePublicSite({ ...site, facts: [custom] })?.facts[0]?.text, 'Miễn phí gửi xe');
+  const custom = { kind: 'CUSTOM', icon: 'sparkles', text: 'Thông tin bổ sung' };
+  assert.equal(parsePublicSite({ ...site, facts: [custom] })?.facts[0]?.text, 'Thông tin bổ sung');
   assert.equal(parsePublicSite({ ...site, facts: [{ ...custom, text: null }] }), null);
   assert.equal(parsePublicSite({ ...site, facts: [{ ...custom, icon: 'skull' }] }), null);
   assert.equal(
@@ -429,4 +431,79 @@ test('card prices: a per-nail price is one short "from" line, other prices are u
     cardPrice(service({ priceMinVnd: '80000', priceMaxVnd: '80000' }), 'vi'),
     '80.000 ₫',
   );
+});
+
+// New (Owner, 2026-10-31, ninth pasted message): the account section the Owner manages. What the API sends is checked again before a page trusts it.
+test('account section: kept when well formed; a row whose text is not page markup is left out alone; anything else is none', () => {
+  const row = (id: string, title: string, body: string) => ({ id, title, body });
+  const perks = {
+    title: 'Tiện ích tài khoản',
+    items: [
+      row('a', 'Một', 'Nội dung một. [Liên hệ](/{locale}/contact)'),
+      row('b', 'Hỏng', 'Có <script>alert(1)</script>'),
+      row('c', 'Đầu mục', '## Một tiêu đề'),
+      row('d', '  ', 'Không có tiêu đề'),
+      row('e', 'Không nội dung', ''),
+      { id: 'f', title: 'Thiếu thân' },
+      row('g', 'Hai', '- một\n- hai'),
+    ],
+  };
+  const parsed = parsePublicSite({ ...site, accountPerks: perks });
+  assert.deepEqual(
+    parsed?.accountPerks?.items.map((item) => item.id),
+    ['a', 'g'],
+  );
+  assert.equal('placement' in (parsed?.accountPerks ?? {}), false);
+  // Migration (Owner, 2026-11-01, second message): the account section has no place any more (the home page's alone, the cosmetics list has its own questions and banner); the old assertions pinned HOME / COSMETICS / BOTH and `perksForPage`. The requirement that replaced them: the home page draws the section whatever an old stored place said, the cosmetics list never draws it, and a `placement` key is not read. An older API's place key is ignored: the section is read the same.
+  assert.equal(
+    parsePublicSite({ ...site, accountPerks: { ...perks, placement: 'COSMETICS' } })?.accountPerks
+      ?.items.length,
+    2,
+  );
+  assert.equal(parsed?.accountPerks?.title, 'Tiện ích tài khoản');
+  // none: absent (an API that predates it), null, an empty title, no row left
+  for (const accountPerks of [
+    undefined,
+    null,
+    { ...perks, title: ' ' },
+    { ...perks, items: [row('b', 'Hỏng', '<b>x</b>')] },
+    { ...perks, items: 'rows' },
+    'x',
+  ]) {
+    assert.equal(parsePublicSite({ ...site, accountPerks })?.accountPerks, null);
+  }
+});
+
+// New (Owner, 2026-11-01): the cosmetics list's own questions, the same rows without a place.
+test('cosmetics questions: kept when well formed (no place needed); a bad row is left out alone; anything else is none', () => {
+  const row = (id: string, title: string, body: string) => ({ id, title, body });
+  const faq = {
+    title: 'Câu hỏi thường gặp',
+    items: [
+      row('a', 'Giao hàng thế nào?', 'Xem [chính sách](/{locale}/chinh-sach-giao-hang).'),
+      row('b', 'Hỏng', 'Có <script>x</script>'),
+      row('c', 'Hai', '- một\n- hai'),
+    ],
+  };
+  const parsed = parsePublicSite({ ...site, cosmeticsFaq: faq });
+  assert.deepEqual(
+    parsed?.cosmeticsFaq?.items.map((item) => item.id),
+    ['a', 'c'],
+  );
+  assert.equal(parsed?.cosmeticsFaq?.title, 'Câu hỏi thường gặp');
+  assert.equal('placement' in (parsed?.cosmeticsFaq ?? {}), false);
+  for (const cosmeticsFaq of [
+    undefined,
+    null,
+    { ...faq, title: ' ' },
+    { ...faq, items: [row('b', 'Hỏng', '<b>x</b>')] },
+    { ...faq, items: 'rows' },
+    'x',
+  ]) {
+    assert.equal(parsePublicSite({ ...site, cosmeticsFaq })?.cosmeticsFaq, null);
+  }
+  // the two fields are separate: the questions never fill the account section and the account section never fills the questions.
+  // Migration (Owner, 2026-11-01, second message): the old line asserted that rows sent as the account section were refused because they had no place; the two sections are the same shape now, so the separation is asserted by field.
+  assert.equal(parsePublicSite({ ...site, cosmeticsFaq: faq })?.accountPerks ?? null, null);
+  assert.equal(parsePublicSite({ ...site, accountPerks: faq })?.cosmeticsFaq ?? null, null);
 });

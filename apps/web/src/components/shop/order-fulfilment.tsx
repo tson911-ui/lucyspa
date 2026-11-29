@@ -10,6 +10,7 @@ import {
   Notice,
   Stack,
   type DescriptionItem,
+  useExitHold,
 } from '@lucy-spa/ui';
 import { useState } from 'react';
 import type { Locale } from '../../i18n/locales';
@@ -52,6 +53,7 @@ export function OrderFulfilment({
   const newTab = getSiteText(locale).infoPage.newTab;
   const view = fulfilmentView(order);
   const [asking, setAsking] = useState(false);
+  const heldAsking = useExitHold(asking);
   const [confirmed, setConfirmed] = useState(false);
 
   if (!view.any && !view.windows) return null;
@@ -152,8 +154,9 @@ export function OrderFulfilment({
           </Stack>
         </Card>
       ) : null}
-      {asking ? (
+      {heldAsking ? (
         <ConfirmDialog
+          open={asking}
           title={text.receivedTitle}
           description={text.receivedBody}
           tone="neutral"

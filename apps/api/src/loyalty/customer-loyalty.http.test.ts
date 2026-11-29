@@ -49,6 +49,7 @@ test('customer loyalty HTTP (P5-10): read only, session identity, no browser-cho
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'CUSTOMER',
       status: 'ACTIVE',

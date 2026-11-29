@@ -4,6 +4,7 @@ import { Button } from './button';
 import { cx } from './cx';
 import { Icon } from './icons';
 import { Select } from './form';
+import { PillSelect } from './pill-select';
 import {
   PAGE_SIZES,
   clampPage,
@@ -68,6 +69,7 @@ export function Pagination({
   pageSizes = PAGE_SIZES,
   labels,
   className,
+  pillSize = false,
 }: {
   page: number;
   pageSize: number;
@@ -78,6 +80,8 @@ export function Pagination({
   pageSizes?: readonly number[] | undefined;
   labels: PaginationLabels;
   className?: string | undefined;
+  /** The customer site's page-size control (the approved filter style, `PillSelect`) instead of the native select; staff screens keep the select. */
+  pillSize?: boolean | undefined;
 }) {
   const pages = totalPages(total, pageSize);
   const current = clampPage(page, pages);
@@ -94,7 +98,21 @@ export function Pagination({
           total: count(total, labels.locale),
         })}
       </p>
-      {showSize ? (
+      {showSize && pillSize ? (
+        <PillSelect
+          className="ls-pagination-size"
+          label={labels.pageSize}
+          value={String(pageSize)}
+          showChosen
+          closeOnChoose
+          align="end"
+          options={choices.map((size) => ({
+            value: String(size),
+            label: fillTemplate(labels.pageSizeOption, { size }),
+          }))}
+          onChange={(value) => onPageSizeChange(Number(value))}
+        />
+      ) : showSize ? (
         <Select
           className="ls-pagination-size"
           aria-label={labels.pageSize}

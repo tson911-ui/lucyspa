@@ -21,7 +21,12 @@ const nextConfig: NextConfig = {
     return [{ source: '/api/:path*', destination: `${apiOrigin}/api/:path*` }];
   },
   async redirects() {
-    return [{ source: '/', destination: '/vi', permanent: false }];
+    return [
+      { source: '/', destination: '/vi', permanent: false },
+      // The booking page left the member area (Owner, 2026-11-02): it is `/{locale}/booking`. The old address answers at once with a redirect (the query and the language are kept by the
+      // router), so a saved link, a bookmark or the API's own booking link (chat) never passes through the account shell or its "checking" frame, and the redirect adds no history entry.
+      { source: '/:locale(vi|en)/account/book', destination: '/:locale/booking', permanent: false },
+    ];
   },
   async headers() {
     return [

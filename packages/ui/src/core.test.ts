@@ -84,6 +84,54 @@ test('a popover opens below when it fits, above when it does not, and stays on s
   assert.equal(placePanel(right, panel, viewport, 'start').left, 192, 'clamped to the right edge');
 });
 
+// New (Owner, 2026-10-24, 200 % text): a panel taller than the room above and below its trigger hung below the screen, out of reach. It now slides up until its foot is on the screen.
+test('a popover that fits neither above nor below slides up to end on the screen, never above the top margin', () => {
+  const viewport = { width: 400, height: 600 };
+  const trigger = { top: 200, bottom: 240, left: 10, right: 50 };
+  const tall = { width: 200, height: 560 };
+  assert.equal(
+    placePanel(trigger, tall, viewport, 'start').top,
+    32,
+    'foot on the screen: 600 - 8 - 560',
+  );
+  assert.equal(
+    placePanel(trigger, { width: 200, height: 700 }, viewport, 'start').top,
+    8,
+    'taller than the screen: the top margin',
+  );
+});
+
+// New (Owner, 2026-10-26): the customer header is 72 px high around a 44 px button, so "4 px under the button" ran 10 px into the header.
+test('a popover whose anchor sits in a taller bar opens below the bar (the floor), never above it, and keeps its right edge on the anchor', () => {
+  const viewport = { width: 1440, height: 900 };
+  const panel = { width: 192, height: 150 };
+  const button = { top: 58, bottom: 102, left: 1269, right: 1313 };
+  // bar bottom 116, no gap (Owner, third round)
+  assert.deepEqual(placePanel(button, panel, viewport, 'end', undefined, undefined, 116), {
+    top: 116,
+    left: 1121,
+  });
+  assert.equal(
+    placePanel(button, panel, viewport, 'end').top,
+    106,
+    'without a floor: under the button',
+  );
+  // a short window never lifts a header panel above the header either (third round): the panel is capped to the room under the bar instead (`--ls-popover-room`), so the foot rule never needs to run
+  const short = { width: 1440, height: 260 };
+  assert.equal(
+    placePanel(button, panel, short, 'end', undefined, undefined, 116).top,
+    116,
+    'under a bar the floor wins over the foot rule',
+  );
+  assert.equal(
+    placePanel(button, panel, short, 'end').top,
+    102,
+    'with no bar the foot on the screen still wins',
+  );
+  // the floor never raises the panel when the button is already lower
+  assert.equal(placePanel(button, panel, viewport, 'end', undefined, undefined, 90).top, 106);
+});
+
 // ---- Forms -----------------------------------------------------------------------------------
 test('money is an integer VND: digits only, grouped with dots, empty is null', () => {
   assert.equal(parseMoney('1.234.567 ₫'), 1234567);

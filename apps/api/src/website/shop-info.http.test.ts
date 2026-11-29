@@ -50,6 +50,7 @@ test('shop info HTTP: strict admin body, CSRF/Origin, anonymous cached public si
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',
@@ -136,6 +137,8 @@ test('shop info HTTP: strict admin body, CSRF/Origin, anonymous cached public si
     whyTitleEn: null,
     whyCards: [],
     footerBlocks: [],
+    accountPerks: { visible: false, titleVi: '', titleEn: '', items: [] },
+    cosmeticsFaq: { visible: false, titleVi: '', titleEn: '', items: [] },
     expectedVersion: 1,
   };
   try {

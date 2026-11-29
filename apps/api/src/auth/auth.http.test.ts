@@ -75,6 +75,7 @@ test('HTTP authentication context and global CSRF contract', async (t) => {
       absoluteExpiresAt: new Date(Date.now() + 900_000),
       revokedAt: null,
       reauthenticatedAt: null,
+      remembered: false,
       user: null,
     };
     records.set(token, record);

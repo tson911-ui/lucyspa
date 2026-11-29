@@ -4,19 +4,16 @@
 /* ---- Placeholders (8.9 image frame; product-noimage plan) --------------------------------------------------------------------------- */
 /* A missing photo is one step from what it sits on (Owner surface rule, 2026-10-18): inside a white card it is grey 3 (#ececef: darker than
    the page grey, so the card keeps its outline where the photo will go); a tile or frame that sits straight on the grey page is white
-   (`.ls-home-cat`, the hero frame, the product gallery). Hover and pressed go one grey step further each. */
+   (the product gallery, the service hero). Hover and pressed go one grey step further each. */
 [data-ui='v2'] {
   --ls-s10-ph: var(--ls-gray-3);
   --ls-s10-ph-hover: var(--ls-gray-4);
   --ls-s10-ph-pressed: var(--ls-gray-5);
-  /* Brand logos are marks: drawn in ink on the light page (R16). */
-  --ls-s10-logo-filter: brightness(0);
   /* The L mark's hover colour: one step darker (never an underline). */
   --ls-s10-logo-hover: var(--ls-brand-fill-hover);
 }
 
-[data-ui='v2']
-  :is(.ls-home-cat, .ls-home-hero, .ls-prod-gallery, .ls-prod-hero-picture, .ls-svd-hero) {
+[data-ui='v2'] :is(.ls-prod-gallery, .ls-prod-hero-picture, .ls-svd-hero) {
   --ls-s10-ph: var(--ls-bg-surface);
   --ls-s10-ph-hover: var(--ls-gray-3);
   --ls-s10-ph-pressed: var(--ls-gray-4);
@@ -30,13 +27,6 @@
   text-decoration: none;
 }
 
-[data-ui='v2'] .ls-logo-mark {
-  display: block;
-  height: var(--ls-space-8);
-  width: auto;
-  aspect-ratio: 2350 / 2222;
-}
-
 @media (hover: hover) and (pointer: fine) {
   [data-ui='v2'] a.ls-logo-link:hover {
     color: var(--ls-s10-logo-hover);
@@ -48,76 +38,6 @@
   place-items: center;
   background: var(--ls-s10-ph);
   color: var(--ls-text-subtle);
-}
-
-/* ---- Home: hero (R13, 9.1 item 1) --------------------------------------------------------------------------------------------------- */
-/* With the shop's photo: the full-width photo under the flat scrim, the words at the bottom (pages-v2.css). Without it: the words beside the
-   frame the photo will fill (from 1024 px; under them on a phone and a tablet). The opening sequence runs through `useMotion`
-   (home-hero.tsx), so the CSS keyframes of the earlier pass no longer apply. */
-[data-ui='v2'] .ls-home-hero-inner {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  gap: var(--ls-space-7);
-  align-items: center;
-  padding-block: var(--ls-space-9);
-}
-
-[data-ui='v2'] .ls-home-hero-copy {
-  padding-block: 0;
-}
-
-[data-ui='v2'] .ls-home-hero-copy .ls-hero-title {
-  text-wrap: balance;
-}
-
-@media (min-width: 1024px) {
-  [data-ui='v2'] .ls-home-hero-inner {
-    padding-block: var(--ls-space-10);
-  }
-
-  [data-ui='v2'] .ls-home-hero[data-media='flat'] .ls-home-hero-inner {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--ls-space-10);
-  }
-}
-
-[data-ui='v2'] .ls-home-hero-img,
-[data-ui='v2'] .ls-home-hero-copy > * {
-  animation: none;
-}
-
-[data-ui='v2'] [data-media='photo'] .ls-btn-on-photo:active {
-  background: color-mix(in srgb, var(--ls-on-photo) 16%, transparent);
-}
-
-/* ---- Home: brand band (R16, DESIGN.md 17.2) ----------------------------------------------------------------------------------------- */
-/* A strip on the page: logos in ink at one height, evenly spaced, no boxes, no colour. The marquee shows no pause button
-   to a pointer (Owner, 2026-10-18): the pause checkbox is visually hidden until a keyboard user focuses it; the strip also pauses on hover
-   and focus. Its still form under reduced motion and the off switch stays as pages-v2.css draws it. */
-[data-ui='v2'] .ls-brand-band {
-  padding-block: var(--ls-space-6);
-  background: var(--ls-bg-page);
-  color: var(--ls-text);
-}
-
-[data-ui='v2'] .ls-brand-logo {
-  height: var(--ls-space-7);
-  filter: var(--ls-s10-logo-filter);
-}
-
-[data-ui='v2'] .ls-brand-link:focus-visible {
-  outline-color: var(--ls-focus);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  [data-ui='v2'] .ls-brand-link:hover {
-    border-block-end-color: var(--ls-text);
-  }
-}
-
-[data-ui='v2'] .ls-brand-link:active {
-  border-block-end-color: var(--ls-text-muted);
 }
 
 /* ---- Home: trust band (B3; rebalanced 2026-10-18) ---------------------------------------------------------------------------------------- */
@@ -149,11 +69,6 @@
   white-space: nowrap;
 }
 
-[data-ui='v2'] .ls-home-fact-figure a:active {
-  text-decoration-line: underline;
-  text-decoration-thickness: 2px;
-}
-
 /* ---- Home: price list rows (B5) ----------------------------------------------------------------------------------------------------- */
 /* The column's words sit 12 px in, so a row's hover tint (one grey step, never black, never the accent) stays inside the column's box
    instead of an outline drawn past it. */
@@ -181,12 +96,6 @@
 }
 
 /* ---- Home: category rows (R15; one row of equal tiles per group, Owner 2026-10-18) -------------------------------------------------- */
-/* Each group (Dịch vụ, Mỹ phẩm) is ONE row of tiles of one size (4:3), the current tile width: one across on a phone, two from 640 px,
-   three from 1024 px, with the next tile peeking. The row scrolls sideways inside itself (ScrollRow) with the round arrows under it. */
-[data-ui='v2'] .ls-home-cat {
-  background: var(--ls-s10-ph);
-  overflow-wrap: break-word;
-}
 
 [data-ui='v2'] .ls-snap-row[data-variant='tiles'] {
   margin-top: 0;
@@ -206,45 +115,6 @@
   [data-ui='v2'] .ls-snap-tile {
     flex-basis: calc((100% - 2 * var(--ls-space-4)) / 3);
   }
-}
-
-/* Hover is never the accent (R11): a flat tile goes one grey step; a photo tile keeps its scrim (the white name stays readable) and the
-   photo moves 2 %. Pressed: the tile presses in. */
-[data-ui='v2'] .ls-home-cat {
-  transition: scale var(--ls-dur-fast) var(--ls-ease-out);
-}
-
-[data-ui='v2'] .ls-home-cat-img {
-  transition: scale var(--ls-dur-base) var(--ls-ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  [data-ui='v2'] .ls-home-cat:hover {
-    background: var(--ls-s10-ph-hover);
-    color: var(--ls-text);
-  }
-
-  [data-ui='v2'] .ls-home-cat[data-media='photo']:hover {
-    background: var(--ls-s10-ph);
-    color: var(--ls-on-photo);
-  }
-
-  [data-ui='v2'] .ls-home-cat[data-media='photo']:hover::after {
-    background: var(--ls-scrim);
-    opacity: 1;
-  }
-
-  [data-ui='v2'] .ls-home-cat[data-media='photo']:hover .ls-home-cat-img {
-    scale: 1.02;
-  }
-}
-
-[data-ui='v2'] .ls-home-cat:active {
-  scale: var(--ls-press-scale);
-}
-
-[data-ui='v2'] .ls-home-cat:not([data-media='photo']):active {
-  background: var(--ls-s10-ph-pressed);
 }
 
 /* ---- Home: the running offer -------------------------------------------------------------------------------------------------------- */
@@ -306,12 +176,6 @@
 @media (hover: hover) and (pointer: fine) {
   [data-ui='v2'] .ls-svc-card:hover .ls-svc-media img {
     scale: 1.02;
-  }
-
-  [data-ui='v2'] :is(.ls-pcard, .ls-svc-card):hover :is(.ls-pcard-name, .ls-svc-card-name) a {
-    text-decoration-line: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: var(--ls-space-1);
   }
 }
 
@@ -837,59 +701,6 @@
   overflow-wrap: break-word;
 }
 
-/* ---- Cart and checkout: the phone's pay bar (plans customer/cart, customer/checkout) ------------------------------------------------ */
-/* Below 1024 px the total and the one filled button stay at the bottom of the scrolling page, above the tab bar: the kit's sticky action
-   bar, in the flow, so it keeps its own room at the end of the content and covers nothing; the summary card's copy of the button is
-   hidden there, so one filled button is in view. No entrance motion. At a large text size the bar wraps and stops sticking. */
-[data-ui='v2'] .ls-pay-bar {
-  display: none;
-}
-
-@media (max-width: 1023.98px) {
-  [data-ui='v2'] .ls-pay-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--ls-space-2) var(--ls-space-4);
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--ls-space-3) 0 calc(var(--ls-space-3) + var(--ls-safe-bottom));
-    animation: none;
-  }
-
-  [data-ui='v2'] .ls-pay-inline {
-    display: none;
-  }
-}
-
-html[data-text-large] [data-ui='v2'] .ls-pay-bar {
-  position: relative;
-  bottom: auto;
-}
-
-[data-ui='v2'] .ls-pay-bar-total {
-  display: grid;
-  margin: 0;
-}
-
-[data-ui='v2'] .ls-pay-bar-label {
-  color: var(--ls-text-muted);
-  font-size: var(--ls-type-label);
-  line-height: var(--ls-lh-label);
-}
-
-[data-ui='v2'] .ls-pay-bar-total strong {
-  font-size: var(--ls-type-price);
-  font-weight: var(--ls-weight-title);
-  line-height: var(--ls-lh-price);
-  white-space: nowrap;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-
-[data-ui='v2'] .ls-pay-bar-action {
-  flex: 1 1 12rem;
-  min-width: 0;
-}
-
 /* ---- Checkout --------------------------------------------------------------------------------------------------------------------- */
 [data-ui='v2'] .ls-pay-method {
   display: flex;
@@ -1195,7 +1006,7 @@ html[data-text-large] [data-ui='v2'] .ls-pay-bar {
 }
 
 [data-ui='v2'] :is(.ls-pcard-media, .ls-svc-media) {
-  border-radius: 0;
+  border-radius: var(--ls-card-pic-radius);
 }
 
 [data-ui='v2'] .ls-pcard-body {

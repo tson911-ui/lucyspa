@@ -1,0 +1,61 @@
+<div class="vw" id="vw">
+  <p class="vw-note">
+    CHƯA DUYỆT. Bản xem phương án v2, không phải ứng dụng và không phải hợp đồng. Ảnh AI và mọi dữ
+    liệu (giá, điểm, hóa đơn) là minh họa. Không gọi API, không tạo lịch, đơn hay thanh toán.
+  </p>
+  <div class="vw-bar" id="vwbar" role="toolbar" aria-label="Điều khiển bản xem">
+    <div class="vw-grp" role="group" aria-label="Trang">
+      <span class="vw-lab">Trang</span>
+      <button class="vw-btn" data-act="vpage" data-v="home">Trang chủ</button>
+      <button class="vw-btn" data-act="vpage" data-v="services">Danh sách dịch vụ</button>
+      <button class="vw-btn" data-act="vpage" data-v="product">Chi tiết mỹ phẩm</button>
+      <button class="vw-btn" data-act="vpage" data-v="account">Tài khoản</button>
+    </div>
+    <div class="vw-grp vw-w" role="group" aria-label="Độ rộng khung">
+      <span class="vw-lab">Độ rộng</span>
+      <button class="vw-btn" data-act="vw" data-v="auto">Vừa khung</button>
+      <button class="vw-btn" data-act="vw" data-v="1440">1440</button>
+      <button class="vw-btn" data-act="vw" data-v="768">768</button>
+      <button class="vw-btn" data-act="vw" data-v="390">390</button>
+      <button class="vw-btn" data-act="vw" data-v="360">360</button>
+    </div>
+    <div class="vw-grp" role="group" aria-label="Chuyển động">
+      <button class="vw-btn" id="fxbtn" data-act="vfx" aria-pressed="false">Tắt hiệu ứng</button>
+    </div>
+    <a class="vw-link" href="review.html" target="_blank" rel="noopener"
+      >Ảnh chụp, video, bảng thay đổi</a
+    >
+    <a class="vw-link" href="v1/index.html" target="_blank" rel="noopener"
+      >Bản trước (7 trang, đã được v2 thay thế)</a
+    >
+  </div>
+  <div class="stage" id="stage">
+    <div class="stage-in" id="zoomer">
+      <div class="dev" id="dev"><div class="sh" id="sh"></div></div>
+    </div>
+  </div>
+
+  <dialog id="dlg-book" aria-labelledby="dlg-book-t">
+    <div class="dlg">
+      <h2 id="dlg-book-t">Đặt lịch</h2>
+      <p id="dlg-book-p"></p>
+      <div class="acts">
+        <button class="btn ghost sheen" data-act="dlg-close" autofocus>Đóng</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="dlg-lb" class="lb" aria-label="Xem ảnh lớn">
+    <div class="fr">
+      <div class="ph" id="lb-ph"></div>
+      <div class="bar">
+        <span class="cap" id="lb-cap" aria-live="polite"></span>
+        <div class="nav">
+          <button class="iconbtn" data-act="lb-prev" aria-label="Ảnh trước"></button>
+          <button class="iconbtn" data-act="lb-next" aria-label="Ảnh sau"></button>
+          <button class="iconbtn" data-act="dlg-close" aria-label="Đóng ảnh lớn"></button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+  <div class="toasts" aria-live="polite" role="status"><div class="toast" id="toast"></div></div>
+</div>

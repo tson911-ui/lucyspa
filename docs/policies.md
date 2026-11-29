@@ -155,7 +155,8 @@ Lucy Spa chỉ thu thập thông tin cần cho việc đặt lịch, bán hàng 
 
 **1. Thông tin thu thập**
 
-- Khi đăng ký: họ tên, số điện thoại, email, ngày sinh.
+- Khi đăng ký: họ tên, số điện thoại, email; số điện thoại người giới thiệu nếu khách nhập.
+- Ngày sinh: chỉ khi đã được ghi nhận trong hồ sơ tài khoản, dùng để gửi quà sinh nhật; đăng ký tài khoản không bắt buộc ngày sinh.
 - Khi mua hàng online: tên và số điện thoại người nhận, địa chỉ giao hàng.
 - Khi sử dụng dịch vụ: lịch hẹn, dịch vụ đã làm, hóa đơn, điểm thưởng, ghi chú của kỹ thuật viên về tình trạng da và tóc để chăm sóc phù hợp.
 - Lucy Spa không lưu số thẻ hay thông tin đăng nhập ngân hàng.
@@ -190,7 +191,7 @@ Lucy Spa chỉ chia sẻ phần thông tin cần thiết cho:
 
 **6. Cookie**
 
-Website dùng cookie để giữ đăng nhập, giỏ hàng, ngôn ngữ và chế độ sáng/tối.
+Website dùng cookie để giữ đăng nhập, giỏ hàng và ngôn ngữ.
 
 **7. Liên hệ về dữ liệu cá nhân**
 
@@ -264,7 +265,7 @@ Mỗi hóa đơn thanh toán bằng tài khoản thành viên được cộng đ
 
 **4. Quà sinh nhật và giới thiệu bạn bè**
 
-- Thành viên nhận quà sinh nhật theo ngày sinh đã đăng ký. Ngày sinh không tự sửa được; nhập sai vui lòng liên hệ tiệm.
+- Thành viên nhận quà sinh nhật theo ngày sinh đã được ghi nhận trong hồ sơ. Ngày sinh không tự sửa được; nhập sai vui lòng liên hệ tiệm.
 - Giới thiệu người chưa từng làm dịch vụ tại Lucy Spa: người giới thiệu được thưởng điểm theo hóa đơn đầu tiên của người được giới thiệu. Số điện thoại giới thiệu nhập khi đăng ký hoặc tại quầy.
 
 **5. Điều chỉnh và lạm dụng**

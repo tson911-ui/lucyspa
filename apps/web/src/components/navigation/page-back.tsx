@@ -59,6 +59,7 @@ export function PageBack({
   publicHome = null,
   menuRoot = false,
   label,
+  text,
 }: {
   /** The area's home: `/vi/workforce` or `/vi/account`. */
   root: string;
@@ -68,6 +69,8 @@ export function PageBack({
   menuRoot?: boolean | undefined;
   /** The accessible name of the chevron, e.g. "Quay lại". */
   label: string;
+  /** The parent's name shown beside the arrow ("← Lịch hẹn", the account PNGs); without it the button is the arrow alone. */
+  text?: string | undefined;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -97,13 +100,18 @@ export function PageBack({
       {/* The standard back chevron, icon only, with its name for assistive technology (C40). */}
       <Link
         href={parentHref}
-        className={buttonClass('ghost', 'md', 'ls-back ls-btn-icon')}
+        className={buttonClass(
+          'ghost',
+          'md',
+          text ? 'ls-back ls-back-text' : 'ls-back ls-btn-icon',
+        )}
         onClick={onClick}
         transitionTypes={NAV_TRANSITION}
         aria-label={label}
         title={label}
       >
-        <Icon name="chevron-left" />
+        <Icon name={text ? 'arrow-left' : 'chevron-left'} />
+        {text ? <span aria-hidden="true">{text}</span> : null}
       </Link>
     </div>
   );

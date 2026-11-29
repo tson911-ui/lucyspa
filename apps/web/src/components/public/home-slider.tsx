@@ -20,16 +20,10 @@ const RouterLink: PromoLink = ({ href, className, onClick, children }) => (
   </Link>
 );
 
-/** The service list itself (any language prefix or none, with or without a trailing slash), not a group or a service page. */
-export function isServiceList(href: string, locale: Locale): boolean {
-  const path = href.replace(/^https?:\/\/[^/]+/, '').replace(/\/$/, '');
-  return path === '/services' || path === `/${locale}/services`;
-}
-
 /**
  * The homepage slider (design 16.6), mounted by the public home page only. The page reads the slides that are
  * visible now on the server (anonymous, cached 60 s) and hands them over, so the hero is complete in the first
- * paint and nothing moves when it arrives. With no slide it draws the fallback (nothing by default).
+ * paint and nothing moves when it arrives. It sits in its own band of the home page. With no slide it draws the fallback (nothing by default).
  */
 export function HomeSlider({
   locale,
@@ -42,15 +36,8 @@ export function HomeSlider({
   fallback?: ReactNode;
 }) {
   const text = getDictionary(locale);
-  // The slider sits in the price-list band, whose own link already opens the service list: a slide button to that same list would be a
-  // second "Xem dịch vụ" in one band (brief B4), so only that one button is left out. The slide and its words stay as the Owner set them.
-  const items = useMemo(
-    () =>
-      sliderSlidesOf([...slides]).map((slide) =>
-        slide.cta && isServiceList(slide.cta.href, locale) ? { ...slide, cta: null } : slide,
-      ),
-    [slides, locale],
-  );
+  // The slides are shown as the Owner set them, buttons included: the slider has its own band (DESIGN.md 18.2), with no services link beside it.
+  const items = useMemo(() => sliderSlidesOf([...slides]), [slides]);
   const labels: SliderLabels = {
     region: text.sliderLabel,
     previous: text.sliderPrevious,

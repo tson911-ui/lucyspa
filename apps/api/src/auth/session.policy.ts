@@ -12,6 +12,7 @@ export const sessionSelect = {
   absoluteExpiresAt: true,
   revokedAt: true,
   reauthenticatedAt: true,
+  remembered: true,
   user: {
     select: {
       kind: true,
@@ -31,7 +32,17 @@ export type SessionPrincipal = Omit<SessionRecord, 'revokedAt' | 'user'> & {
 
 export interface SessionPolicy {
   readonly idleTtlSeconds: number;
+  /** The idle lifetime of a remembered sign-in ("Ghi nhớ đăng nhập"); the session's own flag chooses between the two. */
+  readonly rememberIdleTtlSeconds: number;
   readonly csrfKeys: ReadonlyMap<number, Uint8Array>;
+}
+
+/** The idle lifetime of one session: the ordinary one, or the remember policy's for a session whose row says it was remembered. */
+export function idleTtlFor(
+  session: { readonly remembered: boolean },
+  policy: Pick<SessionPolicy, 'idleTtlSeconds' | 'rememberIdleTtlSeconds'>,
+): number {
+  return session.remembered ? policy.rememberIdleTtlSeconds : policy.idleTtlSeconds;
 }
 
 export function hasActiveCredential(user: SessionRecord['user']): boolean {
@@ -63,7 +74,7 @@ export function authorizationChanged(
     record.absoluteExpiresAt > now &&
     policy.csrfKeys.has(record.csrfKeyVersion) &&
     hasActiveCredential(record.user) &&
-    record.lastActivityAt.getTime() + policy.idleTtlSeconds * 1_000 > now.getTime() &&
+    record.lastActivityAt.getTime() + idleTtlFor(record, policy) * 1_000 > now.getTime() &&
     record.credentialVersion === record.user?.credentialVersion &&
     record.authzVersion !== record.user?.authzVersion
   );
@@ -107,7 +118,7 @@ export function sessionPrincipal(
     if (
       !hasActiveCredential(record.user) ||
       record.userId === null ||
-      record.lastActivityAt.getTime() + policy.idleTtlSeconds * 1_000 <= now.getTime() ||
+      record.lastActivityAt.getTime() + idleTtlFor(record, policy) * 1_000 <= now.getTime() ||
       record.credentialVersion !== record.user?.credentialVersion ||
       record.authzVersion !== record.user?.authzVersion
     ) {
@@ -134,6 +145,7 @@ export function sessionPrincipal(
     lastActivityAt: record.lastActivityAt,
     absoluteExpiresAt: record.absoluteExpiresAt,
     reauthenticatedAt: record.reauthenticatedAt,
+    remembered: record.remembered,
     userKind: record.user?.kind ?? null,
   };
 }
@@ -156,12 +168,15 @@ export function activityWriteIntervalSeconds(policy: Pick<SessionPolicy, 'idleTt
 export function activityWriteDue(
   principal: SessionPrincipal,
   now: Date,
-  policy: Pick<SessionPolicy, 'idleTtlSeconds'>,
+  policy: Pick<SessionPolicy, 'idleTtlSeconds' | 'rememberIdleTtlSeconds'>,
 ): boolean {
   if (principal.kind !== 'AUTHENTICATED' || now >= principal.absoluteExpiresAt) return false;
   const since = now.getTime() - principal.lastActivityAt.getTime();
+  // The session's own idle lifetime (a remembered sign-in has the longer one); the write interval follows it.
+  const idleTtlSeconds = idleTtlFor(principal, policy);
   return (
-    since < policy.idleTtlSeconds * 1_000 && since >= activityWriteIntervalSeconds(policy) * 1_000
+    since < idleTtlSeconds * 1_000 &&
+    since >= activityWriteIntervalSeconds({ idleTtlSeconds }) * 1_000
   );
 }
 

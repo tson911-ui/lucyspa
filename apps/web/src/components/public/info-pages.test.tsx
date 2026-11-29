@@ -24,6 +24,8 @@ const site: PublicSiteResponse = {
   facts: [],
   featuredGroups: [],
   why: null,
+  accountPerks: null,
+  cosmeticsFaq: null,
   address: '04 Nguyễn Quang Bích, Đà Nẵng',
   hotline: '0934 936 101',
   hotlineTel: '+84934936101',
@@ -170,7 +172,10 @@ test('Vietnamese text shown to an English visitor says so (lang) and a short pag
   assert.doesNotMatch(html, /ls-info-toc/);
 });
 
-test('the contact page: the embed of the address with a title, lazy loading and no key; the same place as a plain link', () => {
+// Migration (Owner, 2026-11-01): the contact page keeps the address, the hours and the phone on the left and the map on the right and draws NO "Gọi ngay", "Nhắn Zalo", "Nhắn Messenger" or "Chỉ đường" button, no
+// "Bản đồ chưa hiện?" line and no `tel:` link of its own (the number stays selectable text). The old assertions below that wanted those (the directions link and its new-tab word, the note under the map, one `tel:`
+// link, one filled button, the three pill labels, the shop's own map link as the fallback, the leaving-out of a pill without a link) are replaced by assertions that none of them is drawn.
+test('the contact page: the embed of the address with a title, lazy loading and no key; no call, chat or directions button', () => {
   const html = renderToStaticMarkup(<ContactView locale="vi" site={site} />, '/vi/contact');
   assert.equal(html.match(/<h1\b/g)?.length, 1);
   const frame = /<iframe[^>]*>/.exec(html)?.[0] ?? '';
@@ -186,93 +191,180 @@ test('the contact page: the embed of the address with a title, lazy loading and 
   );
   assert.doesNotMatch(frame, /key=/);
   assert.equal(mapEmbedUrl('A&B', 'en'), 'https://www.google.com/maps?q=A%26B&hl=en&output=embed');
-  // The address, the fallback link to the same place, the hotline and the hours.
+  // The address, the hotline and the hours; the page draws no directions link of its own.
   assert.match(html, /04 Nguyễn Quang Bích, Đà Nẵng/);
-  assert.match(html, /href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=/);
-  // "Chỉ đường" under the map (a new tab, said so); the phone number is plain selectable text, "Gọi ngay" dials it (one link, not two).
-  assert.match(html, /Chỉ đường<span class="ls-visually-hidden"> \(mở trong tab mới\)/);
-  assert.match(html, /<span translate="no">0934 936 101<\/span>/);
-  assert.equal(html.match(/href="tel:\+84934936101"/g)?.length, 1);
-  // Values without small labels above them (B1): the labels are spoken only; "Gọi ngay" is the one filled button.
+  assert.doesNotMatch(html, /google\.com\/maps\/search|Chỉ đường|ls-contact-open/);
+  // Old: the phone sat in a bare `<span translate="no">` under a spoken-only label (B1); the address and hours had no visible label. Requirement (33 PNG pair, v2 Step 6): each
+  // fact is a round icon, a small visible label (Địa chỉ, Giờ mở cửa, Điện thoại) and its value; the number stays selectable text. New assertions:
+  assert.match(
+    html,
+    /<span class="ls-contact-key">Điện thoại<\/span><span class="ls-contact-value" translate="no">0934 936 101<\/span>/,
+  );
+  assert.match(
+    html,
+    /<span class="ls-contact-key">Địa chỉ<\/span><span class="ls-contact-value">04 Nguyễn Quang Bích, Đà Nẵng<\/span>/,
+  );
+  assert.match(html, /<span class="ls-contact-key">Giờ mở cửa<\/span>/);
+  // The path above the title; no line under the map, and the map's status line is empty until the frame is late.
+  assert.match(
+    html,
+    /<nav class="ls-trail" aria-label="Đường dẫn"><ol><li><a href="\/vi">Trang chủ<\/a>/,
+  );
+  assert.doesNotMatch(html, /ls-contact-map-note|Bản đồ chưa hiện/);
+  assert.match(html, /<p class="ls-contact-map-status" role="status"><\/p>/);
+  // No email line and no message form: the shop profile has no email and the API has no contact form.
+  assert.doesNotMatch(html, /mailto:|<form|<textarea/);
+  // No call, chat or directions button: not one link or button of the page's own beside the path (the shared header and footer are not rendered by this view).
+  assert.doesNotMatch(
+    html,
+    /href="tel:|ls-btn-primary|ls-btn-secondary|ls-contact-actions|ls-info-actions/,
+  );
+  assert.doesNotMatch(html, /Gọi ngay|Nhắn Zalo|Nhắn Messenger|Liên hệ nhanh/);
+  // Values without small labels above them (B1): the labels are spoken only.
   assert.doesNotMatch(html, /ls-place-label|<dt/);
-  assert.equal(html.match(/ls-btn-primary/g)?.length, 1);
   assert.ok(
     html.indexOf('ls-contact-text') < html.indexOf('<iframe'),
     'the words lead, the map follows',
   );
   assert.match(html, /09:00/);
-  assert.match(html, /Gọi ngay/);
-  assert.match(html, /Nhắn Zalo/);
-  assert.match(html, /Nhắn Messenger/);
-  // The owner's own map link is the fallback when there is one.
-  const own = renderToStaticMarkup(
-    <ContactView locale="vi" site={{ ...site, mapUrl: 'https://maps.app.goo.gl/lucy' }} />,
-    '/vi/contact',
-  );
-  assert.match(own, /href="https:\/\/maps\.app\.goo\.gl\/lucy"/);
+  assert.match(html, /0934 936 101/);
 });
 
-test('the contact page leaves out the pills it has no link for, and says so when the profile could not be read', () => {
-  const bare = renderToStaticMarkup(
-    <ContactView locale="en" site={{ ...site, zaloUrl: null, messengerUrl: null }} />,
-    '/en/contact',
+test('the contact page in English draws none of the old buttons either, and says so when the profile could not be read', () => {
+  const bare = renderToStaticMarkup(<ContactView locale="en" site={site} />, '/en/contact');
+  assert.doesNotMatch(
+    bare,
+    /Call now|Message on Zalo|Message on Messenger|Directions|Map not showing/,
   );
-  assert.match(bare, /Call now/);
-  assert.doesNotMatch(bare, /Message on Zalo|Message on Messenger/);
+  assert.match(bare, /Phone/);
+  assert.match(bare, /<p class="ls-contact-map-status" role="status"><\/p>/);
   const none = renderToStaticMarkup(<ContactView locale="vi" site={null} />, '/vi/contact');
   assert.doesNotMatch(none, /<iframe/);
   assert.match(none, /Chưa đọc được thông tin liên hệ/);
 });
 
-test('footer (session 7b, Owner 2026-10-15): the Chính sách column lists every published page, the legal line repeats terms and privacy under fixed labels', () => {
+// Old assertions (session 7b): a "Chính sách" column listed every published page, three columns were Liên hệ / Liên kết / Chính sách (data-column="policies").
+// They pinned the previous footer structure, which the 01-home PNG pair replaces with Dịch vụ / Mỹ phẩm / Thông tin (DESIGN.md 18.4, Owner directive 2026-10-20).
+// The business rule they protected stays: every published policy page is one link away and the legal line names terms and privacy under fixed labels.
+const footerServices = {
+  groups: [
+    { code: 'GOI', name: 'Gội đầu', image: null, services: [] },
+    { code: 'NAIL', name: 'Nail', image: null, services: [] },
+  ],
+};
+const footerProducts = {
+  hero: null,
+  commitment: null,
+  categories: [
+    { code: 'kem', name: 'Kem dưỡng', parentCode: null, image: null },
+    { code: 'kem-mat', name: 'Kem mặt', parentCode: 'kem', image: null },
+  ],
+  brands: [],
+  items: [],
+  page: 1,
+  pageSize: 20,
+  total: 1,
+};
+
+// Migration (Owner, 2026-10-31, ninth pasted message): the "Chính sách" drop-down and the legal row of the base line are gone. "Thông tin" is Liên hệ, then the terms page and the privacy page under the
+// fixed labels (the policy page's own tabs reach every other policy); the base line is the copyright alone.
+test('footer (DESIGN.md 18.4): Dịch vụ / Mỹ phẩm / Thông tin = Liên hệ, Điều khoản sử dụng, Chính sách bảo mật; at most four links under each group; the base line is the copyright alone', () => {
   const pages = [
-    { slug: 'bao-hanh', title: 'Bảo hành', role: 'POLICY' as const },
+    { slug: 'bao-hanh', title: 'Bảo hành', role: 'POLICY' as const, language: 'vi' as const },
     {
       slug: 'chinh-sach-bao-mat',
       title: 'Chính sách bảo mật thông tin cá nhân',
       role: 'PRIVACY' as const,
+      language: 'vi' as const,
     },
-    { slug: 'dieu-khoan-su-dung', title: 'Điều khoản sử dụng', role: 'TERMS' as const },
-    { slug: 'doi-tra', title: 'Đổi trả', role: 'POLICY' as const },
+    {
+      slug: 'dieu-khoan-su-dung',
+      title: 'Điều khoản sử dụng',
+      role: 'TERMS' as const,
+      language: 'vi' as const,
+    },
+    { slug: 'doi-tra', title: 'Đổi trả', role: 'POLICY' as const, language: 'vi' as const },
   ];
   const html = renderToStaticMarkup(
-    <PublicFooter locale="vi" site={{ ...site, pages }} year={2026} />,
+    <PublicFooter
+      locale="vi"
+      site={{ ...site, pages }}
+      services={footerServices}
+      products={footerProducts}
+      year={2026}
+    />,
     '/vi',
   );
   assert.match(html, /data-columns="3"/);
-  assert.match(html, /<h2 class="ls-site-footer-title">Chính sách<\/h2>/);
-  // The column holds all of them, terms and privacy too, in the order the API sent (by title).
-  const column = html.slice(
-    html.indexOf('data-column="policies"'),
-    html.indexOf('</ul>', html.indexOf('data-column="policies"')),
-  );
+  for (const title of ['Dịch vụ', 'Mỹ phẩm', 'Thông tin']) {
+    assert.match(html, new RegExp(`<h2 class="ls-site-footer-title">${title}</h2>`));
+  }
+  // The real groups and top-level categories (a sub-category is reached through its parent).
+  const column = (key: string) =>
+    html.slice(
+      html.indexOf(`data-column="${key}"`),
+      html.indexOf('</ul>', html.indexOf(`data-column="${key}"`)),
+    );
+  assert.match(column('services'), /href="\/vi\/services\?group=GOI">Gội đầu.*group=NAIL">Nail/);
+  assert.match(column('products'), /href="\/vi\/products\?category=kem">Kem dưỡng/);
+  assert.doesNotMatch(html, /category=kem-mat/);
+  // "Thông tin": Liên hệ, then the terms, then the privacy link under the fixed labels (not the page titles); no button, no drop-down, no other policy as a link.
   assert.match(
-    column,
-    /href="\/vi\/bao-hanh">Bảo hành.*href="\/vi\/chinh-sach-bao-mat">Chính sách bảo mật thông tin cá nhân.*href="\/vi\/dieu-khoan-su-dung">Điều khoản sử dụng.*href="\/vi\/doi-tra">Đổi trả/,
+    column('info'),
+    /href="\/vi\/contact">Liên hệ<\/a><\/li><li><a[^>]*href="\/vi\/dieu-khoan-su-dung"[^>]*>Điều khoản sử dụng<\/a><\/li><li><a[^>]*href="\/vi\/chinh-sach-bao-mat"[^>]*>Chính sách bảo mật<\/a>/,
   );
-  // The legal line: terms first, then privacy, under the fixed labels (not the page titles).
+  assert.doesNotMatch(html, /ls-footer-policy|<button|aria-haspopup|ls-site-footer-legal/);
+  assert.doesNotMatch(column('info'), /bao-hanh|doi-tra/);
+  // The last row is the copyright alone (no link in it), and the words "LUCY SPA" stand without the L drawing.
+  const base = html.slice(html.indexOf('ls-site-footer-base'));
+  assert.match(base, /<span>© 2026 Lucy Spa\. Tất cả quyền được bảo lưu\.<\/span><\/div>/);
+  assert.doesNotMatch(base, /<a /);
   assert.match(
     html,
-    /<nav class="ls-site-footer-legal" aria-label="Thông tin pháp lý"><ul><li><a href="\/vi\/dieu-khoan-su-dung">Điều khoản sử dụng<\/a><\/li><li><a href="\/vi\/chinh-sach-bao-mat">Chính sách bảo mật<\/a><\/li><\/ul><\/nav>/,
+    /<span class="ls-logo-text" aria-hidden="true" translate="no">LUCY SPA<\/span>/,
   );
-  assert.ok(html.indexOf('© 2026 Lucy Spa') < html.indexOf('ls-site-footer-legal'));
-  // None published: neither the column nor the line.
+  assert.doesNotMatch(html, /ls-logo-mark|<use /);
+  // The language switch is not in the footer at any width (Owner, 2026-11-01): no wrapper, no separator, no link to the other language; it stays in the header and the phone's panel.
+  assert.doesNotMatch(
+    html,
+    /ls-footer-lang|ls-site-lang|hrefLang|hreflang|aria-label="English|\bEN\b/,
+  );
+  assert.doesNotMatch(
+    renderToStaticMarkup(<PublicFooter locale="en" site={{ ...site, pages }} year={2026} />, '/en'),
+    /ls-footer-lang|ls-site-lang|hrefLang|hreflang|Tiếng Việt/,
+  );
+  // None published: the column is just Liên hệ and no legal link. Without catalogs, only "Thông tin" (and no cosmetics column while none is sold).
   const empty = renderToStaticMarkup(<PublicFooter locale="vi" site={site} year={2026} />, '/vi');
-  assert.doesNotMatch(empty, /Chính sách|ls-site-footer-legal|data-column="policies"/);
-  assert.match(empty, /data-columns="2"/);
-  // Only the terms page: the line and the column; only a policy: the column without the line.
+  assert.doesNotMatch(
+    empty,
+    /dieu-khoan|chinh-sach-bao-mat|data-column="services"|data-column="products"/,
+  );
+  assert.match(empty, /data-columns="1"/);
+  assert.match(empty, /href="\/vi\/contact">Liên hệ/);
+  const noCosmetics = renderToStaticMarkup(
+    <PublicFooter
+      locale="vi"
+      site={site}
+      services={footerServices}
+      products={footerProducts}
+      hasProducts={false}
+      year={2026}
+    />,
+    '/vi',
+  );
+  assert.doesNotMatch(noCosmetics, /data-column="products"|Mỹ phẩm/);
+  // Only the terms page: its link in English; only a policy page (no terms, no privacy): no legal link at all, the column is Liên hệ alone.
   const legalOnly = renderToStaticMarkup(
     <PublicFooter locale="en" site={{ ...site, pages: [pages[2]!] }} year={2026} />,
     '/en',
   );
-  assert.match(legalOnly, /aria-label="Legal"/);
-  assert.match(legalOnly, /data-column="policies"/);
   assert.match(legalOnly, />Terms of use<\/a>/);
+  assert.doesNotMatch(legalOnly, /Privacy policy/);
+  assert.match(legalOnly, /© 2026 Lucy Spa\. All rights reserved\./);
   const policyOnly = renderToStaticMarkup(
     <PublicFooter locale="en" site={{ ...site, pages: [pages[0]!] }} year={2026} />,
     '/en',
   );
-  assert.match(policyOnly, /data-column="policies"/);
-  assert.match(policyOnly, />Policies<\/h2>/);
-  assert.doesNotMatch(policyOnly, /ls-site-footer-legal/);
+  assert.match(policyOnly, /<h2 class="ls-site-footer-title">Information<\/h2>/);
+  assert.doesNotMatch(policyOnly, /Policies|Terms of use|Privacy policy|<button/);
 });

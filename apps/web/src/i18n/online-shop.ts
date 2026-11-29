@@ -89,6 +89,22 @@ const vi = {
     signInBody: 'Chỉ thành viên mới mua online được. Đăng nhập hoặc đăng ký để tiếp tục.',
     signIn: 'Đăng nhập',
     saving: 'Đang cập nhật…',
+    /** Boutique redesign Step 4 (28, 29 PNG pairs). */
+    crumbs: 'Đường dẫn trang',
+    lead: 'Kiểm tra sản phẩm rồi tiếp tục thanh toán để hoàn tất đơn hàng.',
+    /** With {count}. */
+    leadCount: 'Bạn có {count} sản phẩm trong giỏ hàng.',
+    colProduct: 'Sản phẩm',
+    /** With {count}. */
+    summaryItems: 'Tạm tính ({count} sản phẩm)',
+    total: 'Tổng cộng',
+    continue: 'Tiếp tục thanh toán',
+    removeShort: 'Xóa',
+    preOrderBoxTitle: 'Sản phẩm đặt trước',
+    emptyLead:
+      'Bạn chưa có sản phẩm nào trong giỏ hàng. Hãy xem mỹ phẩm tại Lucy Spa và thêm món bạn chọn.',
+    emptyCta: 'Khám phá mỹ phẩm',
+    featured: 'Sản phẩm nổi bật',
   },
   checkout: {
     title: 'Thanh toán',
@@ -166,6 +182,13 @@ const vi = {
     fixCart: 'Có sản phẩm trong giỏ cần sửa trước khi thanh toán.',
     placedPayFailed:
       'Đơn đã được tạo nhưng chưa mở được trang thanh toán. Bạn có thể thanh toán lại ở trang đơn hàng.',
+    /** Boutique redesign Step 4 (30 PNG pair). */
+    lead: 'Kiểm tra thông tin và hoàn tất đơn hàng.',
+    /** With {count}. */
+    summaryItems: 'Tạm tính ({count} sản phẩm)',
+    voucherTitle: 'Mã ưu đãi và mã nhân viên',
+    policyIntro: 'Bằng việc đặt hàng, bạn đồng ý với chính sách mua hàng online của Lucy Spa.',
+    methodSelected: 'Phương thức đang chọn',
   },
   orders: {
     title: 'Đơn hàng online',
@@ -201,7 +224,7 @@ const vi = {
     notFound: 'Không tìm thấy đơn hàng này',
     allOrders: 'Xem tất cả đơn hàng',
     actionsFor: 'Thao tác với đơn {code}',
-    open: 'Xem đơn hàng',
+    open: 'Xem chi tiết',
     columns: {
       code: 'Mã đơn',
       date: 'Ngày đặt',
@@ -212,7 +235,22 @@ const vi = {
     },
     /** With {name}, {count}. */
     moreItems: '{name} và {count} sản phẩm khác',
+    /** Step 5 (account PNGs 17 and 18). */
+    filterLabel: 'Lọc theo trạng thái',
+    filters: {
+      all: 'Tất cả',
+      awaiting: 'Chờ thanh toán',
+      processing: 'Đang xử lý',
+      done: 'Đã giao',
+      cancelled: 'Đã hủy',
+    },
+    filterEmpty: 'Không có đơn hàng nào ở trạng thái này.',
+    filterEmptyMore:
+      'Chưa thấy đơn nào ở trạng thái này trong các đơn đã tải. Bấm "Xem thêm" để tải tiếp.',
+    placedOnDay: 'Đặt ngày {date}',
     detailTitle: 'Đơn hàng',
+    detailPageTitle: 'Chi tiết đơn hàng',
+    codeLabel: 'Mã đơn hàng',
     state: {
       AWAITING_PAYMENT: 'Chờ thanh toán',
       PAID: 'Đã thanh toán, chờ gửi',
@@ -281,6 +319,55 @@ const vi = {
       'Chưa mở được trang thanh toán. Đơn vẫn được giữ, bạn có thể bấm Thanh toán để thử lại.',
     cancelledDone: 'Đã hủy đơn hàng.',
     refresh: 'Kiểm tra lại',
+    /** Boutique redesign Step 4 (31, 32 PNG pairs: the order page while unpaid and just after payment). */
+    crumbs: 'Đường dẫn trang',
+    crumbAccount: 'Tài khoản',
+    crumbOrders: 'Đơn hàng',
+    payTitle: 'Chờ thanh toán',
+    payLead: 'Hoàn tất thanh toán qua PayOS trước khi đơn hết hạn.',
+    payStatus: 'Đang chờ thanh toán qua PayOS',
+    amountDue: 'Số tiền cần thanh toán',
+    /** With {code}. */
+    qrAlt: 'Mã QR thanh toán PayOS cho đơn {code}',
+    qrCaption: 'Quét bằng ứng dụng ngân hàng',
+    qrLoading: 'Đang tạo mã QR…',
+    payOpen: 'Thanh toán qua PayOS',
+    payOpenHint: 'Mở trang thanh toán của PayOS, nơi có mã QR và hướng dẫn.',
+    guideTitle: 'Hướng dẫn thanh toán',
+    guide1:
+      'Mở ứng dụng ngân hàng và quét mã QR, hoặc bấm “Thanh toán qua PayOS” để mở trang thanh toán.',
+    /** With {amount}. */
+    guide2: 'Kiểm tra kỹ số tiền {amount} trước khi xác nhận.',
+    guide3: 'Sau khi thanh toán thành công, đơn hàng được cập nhật tự động.',
+    /** With {time}. */
+    payBy: 'Hạn thanh toán: trước {time}',
+    orderInfo: 'Thông tin đơn hàng',
+    /** With {code}. */
+    orderNo: 'Đơn hàng {code}',
+    /** With {time}. */
+    placedOn: 'Đặt lúc {time}',
+    colProduct: 'Sản phẩm',
+    colQuantity: 'Số lượng',
+    colTotal: 'Thành tiền',
+    totalDue: 'Tổng thanh toán',
+    /** With {count}. */
+    quantityShort: 'Số lượng: {count}',
+    successTitle: 'Thanh toán thành công',
+    successLead:
+      'Cảm ơn bạn đã mua hàng tại Lucy Spa. Cửa hàng đã nhận thanh toán đơn hàng của bạn.',
+    nextStep: 'Bước tiếp theo',
+    viewOrder: 'Xem đơn hàng',
+    continueShopping: 'Tiếp tục mua sắm',
+    progressTitle: 'Trạng thái đơn hàng',
+    progress: {
+      paid: 'Đã thanh toán',
+      preparing: 'Chuẩn bị hàng',
+      waiting: 'Chờ hàng về',
+      shipping: 'Đang giao hàng',
+      done: 'Đã nhận hàng',
+    },
+    /** The order is open but PayOS gave no code yet: one way to pay. */
+    noQr: 'Chưa có mã QR. Bấm “Thanh toán qua PayOS” để mở trang thanh toán.',
   },
   errors: {
     ONLINE_SALES_CLOSED: 'Cửa hàng chưa mở bán online. Bạn vẫn có thể mua tại cửa hàng.',
@@ -381,6 +468,19 @@ const en: ShopText = {
     signInBody: 'Only members can buy online. Sign in or register to continue.',
     signIn: 'Sign in',
     saving: 'Updating…',
+    crumbs: 'Breadcrumb',
+    lead: 'Check your items, then continue to checkout to complete your order.',
+    leadCount: 'You have {count} items in your cart.',
+    colProduct: 'Product',
+    summaryItems: 'Subtotal ({count} items)',
+    total: 'Total',
+    continue: 'Continue to checkout',
+    removeShort: 'Remove',
+    preOrderBoxTitle: 'Pre-order item',
+    emptyLead:
+      'You have no items in your cart yet. Browse the cosmetics at Lucy Spa and add what you choose.',
+    emptyCta: 'Explore products',
+    featured: 'Featured products',
   },
   checkout: {
     title: 'Checkout',
@@ -452,6 +552,11 @@ const en: ShopText = {
     fixCart: 'Some items in your cart need fixing before checkout.',
     placedPayFailed:
       'Your order was created but the payment page could not be opened. You can pay again from the order page.',
+    lead: 'Check your details and complete your order.',
+    summaryItems: 'Subtotal ({count} items)',
+    voucherTitle: 'Voucher and staff code',
+    policyIntro: 'By placing the order you agree to the online purchase policy of Lucy Spa.',
+    methodSelected: 'Selected payment method',
   },
   orders: {
     title: 'Online orders',
@@ -494,7 +599,21 @@ const en: ShopText = {
       actions: 'Actions',
     },
     moreItems: '{name} and {count} more',
+    filterLabel: 'Filter by status',
+    filters: {
+      all: 'All',
+      awaiting: 'Awaiting payment',
+      processing: 'In progress',
+      done: 'Delivered',
+      cancelled: 'Cancelled',
+    },
+    filterEmpty: 'No orders in this status.',
+    filterEmptyMore:
+      'No order in this status among the ones loaded so far. Select "Load more" to load more.',
+    placedOnDay: 'Placed {date}',
     detailTitle: 'Order',
+    detailPageTitle: 'Order details',
+    codeLabel: 'Order',
     state: {
       AWAITING_PAYMENT: 'Awaiting payment',
       PAID: 'Paid, waiting to ship',
@@ -558,6 +677,47 @@ const en: ShopText = {
     payFailed: 'The payment page could not be opened. The order is kept; press Pay to try again.',
     cancelledDone: 'The order was cancelled.',
     refresh: 'Check again',
+    crumbs: 'Breadcrumb',
+    crumbAccount: 'Account',
+    crumbOrders: 'Orders',
+    payTitle: 'Awaiting payment',
+    payLead: 'Complete the payment with PayOS before the order expires.',
+    payStatus: 'Waiting for payment with PayOS',
+    amountDue: 'Amount to pay',
+    qrAlt: 'PayOS payment QR code for order {code}',
+    qrCaption: 'Scan with your banking app',
+    qrLoading: 'Making the QR code…',
+    payOpen: 'Pay with PayOS',
+    payOpenHint: 'Opens the PayOS payment page, which has the QR code and instructions.',
+    guideTitle: 'How to pay',
+    guide1:
+      'Open your banking app and scan the QR code, or press “Pay with PayOS” to open the payment page.',
+    guide2: 'Check the amount {amount} before you confirm.',
+    guide3: 'Once the payment succeeds, the order updates by itself.',
+    payBy: 'Pay before {time}',
+    orderInfo: 'Order details',
+    orderNo: 'Order {code}',
+    placedOn: 'Placed {time}',
+    colProduct: 'Product',
+    colQuantity: 'Quantity',
+    colTotal: 'Total',
+    totalDue: 'Total to pay',
+    quantityShort: 'Quantity: {count}',
+    successTitle: 'Payment successful',
+    successLead:
+      'Thank you for shopping at Lucy Spa. The shop received the payment for your order.',
+    nextStep: 'Next step',
+    viewOrder: 'View order',
+    continueShopping: 'Continue shopping',
+    progressTitle: 'Order status',
+    progress: {
+      paid: 'Paid',
+      preparing: 'Preparing the goods',
+      waiting: 'Waiting for goods',
+      shipping: 'On the way',
+      done: 'Received',
+    },
+    noQr: 'There is no QR code yet. Press “Pay with PayOS” to open the payment page.',
   },
   errors: {
     ONLINE_SALES_CLOSED: 'Online ordering is not open yet. You can still buy in the shop.',

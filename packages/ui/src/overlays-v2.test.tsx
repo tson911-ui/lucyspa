@@ -419,6 +419,53 @@ test('Accordion: buttons with aria-expanded, a hidden panel, arrows move between
   view.unmount();
 });
 
+// Owner, 2026-10-22: with `animate` the panel grows to the height of its content, so it cannot be `hidden` (display none cannot animate). A closed one is `inert` and the CSS keeps it
+// at zero height; the default Accordion (the staff and the other customer pages) keeps `hidden` and the old markup.
+test('Accordion animate: panels stay in the tree, closed ones are inert not hidden, the open state follows aria-expanded, keys still work; the default is unchanged', () => {
+  const view = mount(
+    <ui.Accordion
+      animate
+      items={[
+        { id: 'a', title: 'Một', content: <p>Nội dung một</p> },
+        { id: 'b', title: 'Hai', content: <p>Nội dung hai</p> },
+      ]}
+    />,
+  );
+  const triggers = $$('.ls-accordion-trigger');
+  const panels = $$('.ls-accordion-panel');
+  assert.ok(panels.every((panel) => !panel.hidden && panel.hasAttribute('data-animated')));
+  assert.ok(
+    panels.every((panel) => panel.hasAttribute('inert')),
+    'every closed panel is inert',
+  );
+  assert.ok(panels.every((panel) => panel.querySelector('.ls-accordion-fit > .ls-accordion-body')));
+  assert.equal(panels[0]!.getAttribute('role'), 'region');
+  click(triggers[0]!);
+  assert.equal(triggers[0]!.getAttribute('aria-expanded'), 'true');
+  assert.deepEqual(
+    panels.map((panel) => panel.hasAttribute('inert')),
+    [false, true],
+  );
+  assert.equal($$('.ls-accordion-item')[0]!.hasAttribute('data-open'), true);
+  click(triggers[1]!);
+  assert.deepEqual(
+    panels.map((panel) => panel.hasAttribute('inert')),
+    [true, false],
+    'opening a row closes the other (one at a time)',
+  );
+  triggers[0]!.focus();
+  press(triggers[0]!, 'ArrowDown');
+  assert.equal(window.document.activeElement, triggers[1]);
+  view.unmount();
+  const plain = mount(<ui.Accordion items={[{ id: 'a', title: 'Một', content: <p>x</p> }]} />);
+  const panel = $('.ls-accordion-panel')!;
+  assert.equal(panel.hidden, true);
+  assert.equal(panel.hasAttribute('data-animated'), false);
+  assert.equal(panel.hasAttribute('inert'), false);
+  assert.equal(panel.querySelector('.ls-accordion-fit'), null);
+  plain.unmount();
+});
+
 test('Pagination: first and last are marked, a phone shows "Page x / y" when the label is given', () => {
   const pagerLabels = {
     nav: 'Các trang',

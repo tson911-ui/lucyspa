@@ -2,18 +2,12 @@
 
 import type { OnlineCartLineResponse, OnlineCartResponse } from '@lucy-spa/contracts';
 import {
-  Badge,
   Button,
-  Card,
-  CardHeader,
-  DescriptionList,
-  EmptyState,
+  FlipTracker,
   Icon,
-  IconButton,
-  MediaThumb,
   Notice,
-  Stack,
   buttonClass,
+  flipSignature,
   useOptionalToast,
 } from '@lucy-spa/ui';
 import Link from 'next/link';
@@ -33,9 +27,13 @@ import {
 } from '../../lib/shop/online';
 import { useCustomer } from '../customer/session';
 import { LoadState, useFetch } from '../customer/screens/bookings';
-import { PayBar } from './pay-bar';
+import { FeaturedProducts } from './featured-products';
 import { QuantityStepper } from './quantity-stepper';
+import { ShopEmpty } from './shop-empty';
 import { ShopScreen } from './shop-frame';
+import { ChangeFlash } from './change-flash';
+import { ShopSkeleton } from './shop-skeleton';
+import { ShopThumb } from './shop-thumb';
 import { isOpen, useOnlineSales } from './shop-data';
 
 /** The name of a cart line in the reader's language, with its variant label. */
@@ -75,12 +73,14 @@ export function removedAfter(
 }
 
 /**
- * "Giỏ hàng" (Phase 6 P6-19; DESIGN.md 9.2): the lines of the member's cart priced today in one surface split by hairlines, a quantity
- * stepper and a remove button per line, the problem of a line as a status line (icon + words) under its name, the subtotal, "Miễn phí
- * giao hàng" and the way to the checkout in the summary card, sticky beside the lines from 1024 px. Removing a line can be undone (C72): a
- * toast names the line with "Hoàn tác", which puts it back with the same cart call the product page uses. While lines need a change,
- * "Thanh toán" stays enabled and takes the focus to the first of them (the reason is said beside it). Online ordering closed and an empty
- * cart read as an empty state (icon, heading, sentence, one way on); the cart is a top-level page, so it has no back control.
+ * "Giỏ hàng" (28 and 29 PNG pairs, DESIGN.md 18.5.3; Phase 6 P6-19 rules unchanged): the lines of the member's cart priced today as one white
+ * card (a column head from 768 px: Sản phẩm, Đơn giá, Số lượng, Thành tiền), a quantity stepper and a remove button per line, the problem
+ * of a line as a status line (icon + words) under its name, and the summary card beside it from 1024 px (the subtotal, "Miễn phí", the
+ * total in the accent, the way to the checkout, the delivery notes). Removing a line can be undone (C72): a toast names the line with
+ * "Hoàn tác", which puts it back with the same cart call the product page uses. While lines need a change, "Tiếp tục thanh toán" stays enabled
+ * and takes the focus to the first of them (the reason is said beside it). Online ordering closed and an empty cart read as one centred
+ * empty state (a round mark, the h1, a sentence, one way on; the empty cart adds the shop's first products). The cart is a top-level page,
+ * so it has no back control.
  */
 export function CartScreen() {
   const { api, t, locale } = useCustomer();
@@ -96,29 +96,32 @@ export function CartScreen() {
 
   if (sales === null || !cart) {
     return (
-      <ShopScreen title={s.cart.title} description={s.cart.intro}>
-        <LoadState error={first.error} retry={first.retry} />
+      // While loading the sentence is one blank line, the height of the real one ("Bạn có N sản phẩm…"), so the cards below do not move when the cart arrives.
+      <ShopScreen title={s.cart.title} description={first.error ? s.cart.lead : ' '}>
+        {first.error ? (
+          <LoadState error={first.error} retry={first.retry} />
+        ) : (
+          <ShopSkeleton kind="cart" label={t.common.loading} />
+        )}
       </ShopScreen>
     );
   }
+  const browse = (label: string) => (
+    <Link
+      className={buttonClass('primary', 'lg')}
+      href={`/${locale}/products`}
+      transitionTypes={NAV_TRANSITION}
+    >
+      {label}
+      <Icon name="arrow-right" aria-hidden="true" />
+    </Link>
+  );
   if (!isOpen(sales)) {
     return (
-      <ShopScreen title={s.cart.title} description={s.cart.intro}>
-        <EmptyState
-          icon="cart"
-          title={s.cart.closedTitle}
-          action={
-            <Link
-              className={buttonClass('secondary')}
-              href={`/${locale}/products`}
-              transitionTypes={NAV_TRANSITION}
-            >
-              {s.cart.closedAction}
-            </Link>
-          }
-        >
+      <ShopScreen title={s.cart.closedTitle} heading={false}>
+        <ShopEmpty title={s.cart.closedTitle} action={browse(s.cart.closedAction)}>
           {s.cart.closed}
-        </EmptyState>
+        </ShopEmpty>
       </ShopScreen>
     );
   }
@@ -169,35 +172,29 @@ export function CartScreen() {
   }
 
   const undoRow = removed ? (
-    <div className="ls-shop-undo" role="status">
+    <div className="ls-sh-undo" role="status">
       <Icon name="check-circle" size={20} aria-hidden="true" />
       <p>{fill(s.cart.removed, { name: removed.name })}</p>
       <Button variant="neutral" loading={busy === 'undo'} onClick={() => void undo(removed)}>
         {busy === 'undo' ? s.cart.undoing : s.cart.undo}
       </Button>
-      <IconButton icon="close" label={s.cart.dismiss} onClick={() => setRemoved(null)} />
+      <Button
+        variant="ghost"
+        icon="close"
+        aria-label={s.cart.dismiss}
+        onClick={() => setRemoved(null)}
+      />
     </div>
   ) : null;
 
   if (cart.lines.length === 0) {
     return (
-      <ShopScreen title={s.cart.title} description={s.cart.intro}>
+      <ShopScreen title={s.cart.emptyTitle} heading={false}>
         {undoRow}
-        <EmptyState
-          icon="cart"
-          title={s.cart.emptyTitle}
-          action={
-            <Link
-              className={buttonClass('secondary')}
-              href={`/${locale}/products`}
-              transitionTypes={NAV_TRANSITION}
-            >
-              {s.cart.emptyAction}
-            </Link>
-          }
-        >
-          {s.cart.emptyBody}
-        </EmptyState>
+        <ShopEmpty title={s.cart.emptyTitle} action={browse(s.cart.emptyCta)}>
+          {s.cart.emptyLead}
+        </ShopEmpty>
+        <FeaturedProducts locale={locale} title={s.cart.featured} />
       </ShopScreen>
     );
   }
@@ -205,8 +202,8 @@ export function CartScreen() {
   const problems = problemLines(cart);
   const firstProblem = problems[0]?.variantId ?? null;
   const unpaidLimit = cart.unpaidOrders >= sales.maxUnpaidOrders;
-  // The way on, drawn twice: in the summary card from 1024 px and in the phone's pay bar below it (CSS shows one, so one filled button
-  // is ever in view).
+  const count = cart.lines.reduce((sum, line) => sum + line.quantity, 0);
+  // The way on, in the summary card (below the lines on a phone, beside them from 1024 px).
   const action = unpaidLimit ? (
     <Link
       className={buttonClass('secondary', 'lg', 'ls-btn-block')}
@@ -224,22 +221,31 @@ export function CartScreen() {
       aria-describedby="cart-fix-reason"
       onClick={() => document.getElementById(FIRST_PROBLEM_ID)?.focus()}
     >
-      {s.cart.checkout}
+      {s.cart.continue}
+      <Icon name="arrow-right" aria-hidden="true" />
     </Button>
   ) : (
     <CheckoutLink
       href={`/${locale}/checkout`}
-      label={s.cart.checkout}
+      label={s.cart.continue}
       disabled={!cart.checkoutReady || busy !== null}
     />
   );
   return (
-    <ShopScreen title={s.cart.title} description={s.cart.intro}>
+    <ShopScreen title={s.cart.title} description={fill(s.cart.leadCount, { count })}>
       {failure ? <Notice tone="danger">{failure}</Notice> : null}
       {undoRow}
-      <div className="ls-shop-layout">
-        <Card as="section" aria-label={s.cart.lines}>
-          <ul className="ls-shop-lines">
+      <div className="ls-sh-layout">
+        <section className="ls-sh-card ls-sh-lines" aria-label={s.cart.lines}>
+          <div className="ls-sh-cols" aria-hidden="true">
+            <span>{s.cart.colProduct}</span>
+            <span>{s.cart.unit}</span>
+            <span>{s.cart.quantity}</span>
+            <span>{s.cart.lineTotal}</span>
+          </div>
+          {/* A removed line (or its undo) moves the lines below it: they glide to their new places (a layout move, nothing is cloned). */}
+          <FlipTracker signature={flipSignature(cart.lines.map((line) => line.variantId))} />
+          <ul className="ls-sh-line-list">
             {cart.lines.map((line) => (
               <CartLine
                 key={line.variantId}
@@ -250,53 +256,69 @@ export function CartScreen() {
                 first={line.variantId === firstProblem}
                 busy={busy === line.variantId}
                 disabled={busy !== null}
+                // A line that arrives after a confirmed change (the undo of a removal) rises in softly; the lines of the first load do not.
+                animateIn={override !== null}
                 onChange={(quantity) => void change(line, quantity)}
               />
             ))}
           </ul>
-        </Card>
-        <Card as="section" aria-label={s.cart.summary} className="ls-shop-summary">
-          <CardHeader title={s.cart.summary} />
-          <Stack gap="block">
-            <DescriptionList
-              layout="totals"
-              items={[
-                { label: s.cart.subtotal, value: formatVnd(cart.subtotalVnd, locale) },
-                { label: s.cart.shipping, value: s.cart.free },
-              ]}
-            />
-            <p className="ls-shop-note">{s.cart.discountNote}</p>
+        </section>
+        <aside className="ls-sh-card ls-sh-summary" aria-labelledby="cart-summary-title">
+          <h2 id="cart-summary-title" className="ls-sh-card-title">
+            {s.cart.summary}
+          </h2>
+          <dl className="ls-sh-sums">
+            <div>
+              <dt>{fill(s.cart.summaryItems, { count })}</dt>
+              <dd>
+                <ChangeFlash value={cart.subtotalVnd}>
+                  {formatVnd(cart.subtotalVnd, locale)}
+                </ChangeFlash>
+              </dd>
+            </div>
+            <div>
+              <dt>{s.cart.shipping}</dt>
+              <dd className="ls-sh-free">{s.cart.free}</dd>
+            </div>
+          </dl>
+          <p className="ls-sh-sum-total">
+            <span>{s.cart.total}</span>
+            <strong>
+              <ChangeFlash value={cart.subtotalVnd}>
+                {formatVnd(cart.subtotalVnd, locale)}
+              </ChangeFlash>
+            </strong>
+          </p>
+          {problems.length > 0 ? (
+            <p className="ls-sh-note" data-tone="warning" id="cart-fix-reason">
+              <Icon name="alert-triangle" size={16} aria-hidden="true" />
+              {fill(s.cart.fixCount, { count: problems.length })}
+            </p>
+          ) : null}
+          {unpaidLimit ? (
+            <Notice tone="warning">
+              {fill(s.cart.unpaidLimit, { count: cart.unpaidOrders, max: sales.maxUnpaidOrders })}
+            </Notice>
+          ) : null}
+          <div className="ls-sh-action">{action}</div>
+          <ul className="ls-sh-assure">
+            <li>
+              <Icon name="truck" size={20} aria-hidden="true" />
+              <span>{s.cart.intro}</span>
+            </li>
             {cart.hasPreOrder ? (
-              <p className="ls-shop-note">
-                <Icon name="info" size={16} aria-hidden="true" />
-                {s.cart.preOrderNote}
-              </p>
+              <li>
+                <Icon name="package" size={20} aria-hidden="true" />
+                <span>{s.cart.preOrderNote}</span>
+              </li>
             ) : null}
-            {problems.length > 0 ? (
-              <p className="ls-shop-note" data-tone="warning" id="cart-fix-reason">
-                <Icon name="alert-triangle" size={16} aria-hidden="true" />
-                {fill(s.cart.fixCount, { count: problems.length })}
-              </p>
-            ) : null}
-            {unpaidLimit ? (
-              <Notice tone="warning">
-                {fill(s.cart.unpaidLimit, {
-                  count: cart.unpaidOrders,
-                  max: sales.maxUnpaidOrders,
-                })}
-              </Notice>
-            ) : null}
-            <div className="ls-pay-inline">{action}</div>
-          </Stack>
-        </Card>
+            <li>
+              <Icon name="tag" size={20} aria-hidden="true" />
+              <span>{s.cart.discountNote}</span>
+            </li>
+          </ul>
+        </aside>
       </div>
-      <PayBar
-        label={s.cart.payBar}
-        totalLabel={s.cart.subtotal}
-        total={formatVnd(cart.subtotalVnd, locale)}
-      >
-        {action}
-      </PayBar>
     </ShopScreen>
   );
 }
@@ -315,6 +337,7 @@ function CheckoutLink({
     return (
       <Button variant="primary" size="lg" fullWidth disabled>
         {label}
+        <Icon name="arrow-right" aria-hidden="true" />
       </Button>
     );
   }
@@ -325,6 +348,7 @@ function CheckoutLink({
       transitionTypes={NAV_TRANSITION}
     >
       {label}
+      <Icon name="arrow-right" aria-hidden="true" />
     </Link>
   );
 }
@@ -337,6 +361,7 @@ export function CartLine({
   first,
   busy,
   disabled,
+  animateIn = false,
   onChange,
 }: {
   line: OnlineCartLineResponse;
@@ -347,53 +372,53 @@ export function CartLine({
   first: boolean;
   busy: boolean;
   disabled: boolean;
+  /** Whether this line mounts after a confirmed change: decided once, at mount (a line that is already on screen never replays it). */
+  animateIn?: boolean;
   onChange: (quantity: number) => void;
 }) {
+  const [enter] = useState(animateIn);
   const name = lineName(line, locale);
   const label = lineLabel(line, locale);
   const wait = waitRange(line.expectedDaysMin, line.expectedDaysMax);
   const problem = line.problem;
   const problemId = `cart-problem-${line.variantId}`;
+  const removeOnly = problem !== null && REMOVE_ONLY.has(problem);
+  const href = `/${locale}/products/${line.productCode}`;
   return (
-    <li className="ls-shop-line" data-problem={problem ?? undefined} aria-busy={busy || undefined}>
+    <li
+      className="ls-sh-line"
+      data-problem={problem ?? undefined}
+      data-multi={line.quantity > 1 ? 'true' : undefined}
+      data-enter={enter ? 'true' : undefined}
+      data-flip-key={line.variantId}
+      aria-busy={busy || undefined}
+    >
       <Link
-        className="ls-shop-line-thumb"
-        href={`/${locale}/products/${line.productCode}`}
+        className="ls-sh-thumb"
+        href={href}
         transitionTypes={NAV_TRANSITION}
         tabIndex={-1}
         aria-hidden="true"
       >
-        <MediaThumb src={cartImageUrl(line)} />
+        <ShopThumb src={cartImageUrl(line)} />
       </Link>
-      <div className="ls-shop-line-main">
-        <Link
-          className="ls-shop-line-name"
-          href={`/${locale}/products/${line.productCode}`}
-          transitionTypes={NAV_TRANSITION}
-        >
+      <div className="ls-sh-line-main">
+        <Link className="ls-sh-line-name" href={href} transitionTypes={NAV_TRANSITION}>
           {name}
         </Link>
-        {label ? <span className="ls-shop-line-meta">{label}</span> : null}
-        <span className="ls-shop-line-price">
-          <strong>{formatVnd(line.unitPriceVnd, locale)}</strong>
-          {line.onPromotion ? <del>{formatVnd(line.listPriceVnd, locale)}</del> : null}
-        </span>
+        {label ? <span className="ls-sh-line-meta">{label}</span> : null}
         {line.mode === 'PRE_ORDER' ? (
-          <span className="ls-shop-line-note">
-            <Badge tone="outline" icon={false}>
-              {s.cart.preOrder}
-            </Badge>
-            {wait ? (
-              <span className="ls-shop-line-meta">
-                <Icon name="clock" size={16} aria-hidden="true" />
-                {fill(s.cart.preOrderWait, { range: wait })}
-              </span>
-            ) : null}
+          <span className="ls-sh-preorder">
+            <Icon name="calendar" size={20} aria-hidden="true" />
+            <span>
+              <strong>{s.cart.preOrderBoxTitle}</strong>
+              {wait ? <span>{fill(s.cart.preOrderWait, { range: wait })}</span> : null}
+            </span>
           </span>
         ) : null}
         {problem ? (
           <p
-            className="ls-shop-problem"
+            className="ls-sh-problem"
             id={first ? FIRST_PROBLEM_ID : problemId}
             tabIndex={first ? -1 : undefined}
           >
@@ -402,40 +427,50 @@ export function CartLine({
           </p>
         ) : null}
       </div>
-      <div className="ls-shop-line-side">
-        <div className="ls-shop-line-controls">
-          {problem && REMOVE_ONLY.has(problem) ? (
-            // Nothing but removing makes this line valid: the stepper is replaced by that one action.
-            <Button
-              variant="secondary"
-              icon="trash"
-              disabled={disabled}
-              onClick={() => onChange(0)}
-            >
-              {s.cart.remove}
-            </Button>
-          ) : (
-            <>
-              <QuantityStepper
-                value={line.quantity}
-                max={Math.max(max, line.quantity)}
-                onChange={onChange}
-                label={`${s.cart.quantity}: ${name}`}
-                decreaseLabel={fill(s.cart.decrease, { name })}
-                increaseLabel={fill(s.cart.increase, { name })}
-                disabled={disabled}
-              />
-              <IconButton
-                icon="trash"
-                label={fill(s.cart.removeNamed, { name })}
-                disabled={disabled}
-                onClick={() => onChange(0)}
-              />
-            </>
-          )}
-        </div>
-        <strong className="ls-shop-line-total">{formatVnd(line.lineTotalVnd, locale)}</strong>
+      <p className="ls-sh-unit">
+        <span className="ls-visually-hidden">{s.cart.unit}: </span>
+        <strong>{formatVnd(line.unitPriceVnd, locale)}</strong>
+        {line.onPromotion ? <del>{formatVnd(line.listPriceVnd, locale)}</del> : null}
+      </p>
+      <div className="ls-sh-qty">
+        {removeOnly ? (
+          // Nothing but removing makes this line valid: the stepper is replaced by that one action.
+          <Button variant="secondary" icon="trash" disabled={disabled} onClick={() => onChange(0)}>
+            {s.cart.remove}
+          </Button>
+        ) : (
+          <QuantityStepper
+            value={line.quantity}
+            max={Math.max(max, line.quantity)}
+            onChange={onChange}
+            label={`${s.cart.quantity}: ${name}`}
+            decreaseLabel={fill(s.cart.decrease, { name })}
+            increaseLabel={fill(s.cart.increase, { name })}
+            disabled={disabled}
+          />
+        )}
       </div>
+      <p className="ls-sh-total">
+        <span className="ls-sh-total-label">{s.cart.lineTotal}</span>
+        <strong>
+          <ChangeFlash value={line.lineTotalVnd}>
+            {formatVnd(line.lineTotalVnd, locale)}
+          </ChangeFlash>
+        </strong>
+      </p>
+      {removeOnly ? null : (
+        <div className="ls-sh-remove">
+          <Button
+            variant="ghost"
+            icon="trash"
+            aria-label={fill(s.cart.removeNamed, { name })}
+            disabled={disabled}
+            onClick={() => onChange(0)}
+          >
+            {s.cart.removeShort}
+          </Button>
+        </div>
+      )}
     </li>
   );
 }

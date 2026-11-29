@@ -50,6 +50,7 @@ test('slide HTTP: strict admin bodies, CSRF/Origin, reorder route, anonymous pub
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

@@ -26,6 +26,8 @@ export function ImageFrame({
   /** What stands in for a missing picture: an icon or the wordmark. Defaults to the picture icon. */
   placeholder?: ReactNode | undefined;
   className?: string | undefined;
+  /** `false`: the picture never holds the commit of a page change (see `FallbackImage`). The customer site passes it on every frame. */
+  holdCommit?: boolean | undefined;
 }) {
   const fallback = (
     <span

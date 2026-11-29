@@ -69,18 +69,20 @@ Production must inject its own independent random keys and HTTPS public origin.
 No key has a built-in fallback. OTP configuration is optional until the later flow;
 if supplied, both its ring and active version must validate.
 
-| Setting                                              | Contract/default                                                                      |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `AUTH_CSRF_KEYS`, `AUTH_CSRF_ACTIVE_VERSION`         | Required JSON version→canonical base64url key ring and active version                 |
-| `AUTH_THROTTLE_KEYS`, `AUTH_THROTTLE_ACTIVE_VERSION` | Required independent key ring and active version                                      |
-| `AUTH_OTP_KEYS`, `AUTH_OTP_ACTIVE_VERSION`           | Optional complete independent pair; no email flow yet                                 |
-| `AUTH_ALLOW_INSECURE_LOCAL_COOKIE`                   | Explicit `true` only for development/test with loopback HTTP                          |
-| `AUTH_ANONYMOUS_TTL_SECONDS`                         | 900                                                                                   |
-| `AUTH_IDLE_TTL_SECONDS`                              | 1800 at Step 3; 3600 since the session-activity change (see the design)               |
-| `AUTH_ABSOLUTE_TTL_SECONDS`                          | 43200                                                                                 |
-| `AUTH_FRESH_AUTH_SECONDS`                            | 300                                                                                   |
-| `AUTH_CONTEXT_LIMIT`, `AUTH_CONTEXT_WINDOW_SECONDS`  | 30 new anonymous sessions per direct peer per 900-second fixed UTC window             |
-| `API_UPSTREAM_ORIGIN`                                | Web server configuration; defaults to `http://127.0.0.1:3001`; never request-selected |
+| Setting                                              | Contract/default                                                                                                                                                    |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AUTH_CSRF_KEYS`, `AUTH_CSRF_ACTIVE_VERSION`         | Required JSON version→canonical base64url key ring and active version                                                                                               |
+| `AUTH_THROTTLE_KEYS`, `AUTH_THROTTLE_ACTIVE_VERSION` | Required independent key ring and active version                                                                                                                    |
+| `AUTH_OTP_KEYS`, `AUTH_OTP_ACTIVE_VERSION`           | Optional complete independent pair; no email flow yet                                                                                                               |
+| `AUTH_ALLOW_INSECURE_LOCAL_COOKIE`                   | Explicit `true` only for development/test with loopback HTTP                                                                                                        |
+| `AUTH_ANONYMOUS_TTL_SECONDS`                         | 900                                                                                                                                                                 |
+| `AUTH_IDLE_TTL_SECONDS`                              | 1800 at Step 3; 3600 since the session-activity change (see the design)                                                                                             |
+| `AUTH_ABSOLUTE_TTL_SECONDS`                          | 43200                                                                                                                                                               |
+| `AUTH_REMEMBER_IDLE_TTL_SECONDS`                     | 1209600 (14 days) for a customer sign-in with "Ghi nhớ đăng nhập"; proposal pending Owner approval; at least the idle limit, at most the remember absolute lifetime |
+| `AUTH_REMEMBER_ABSOLUTE_TTL_SECONDS`                 | 2592000 (30 days) likewise; at least the absolute lifetime, **at most 7776000 (90 days)**; also the cookie's Max-Age                                                |
+| `AUTH_FRESH_AUTH_SECONDS`                            | 300                                                                                                                                                                 |
+| `AUTH_CONTEXT_LIMIT`, `AUTH_CONTEXT_WINDOW_SECONDS`  | 30 new anonymous sessions per direct peer per 900-second fixed UTC window                                                                                           |
+| `API_UPSTREAM_ORIGIN`                                | Web server configuration; defaults to `http://127.0.0.1:3001`; never request-selected                                                                               |
 
 Keys must decode to at least 32 bytes, have canonical positive PostgreSQL-compatible
 integer versions, and be independent across rings/versions. All TTLs/limits are

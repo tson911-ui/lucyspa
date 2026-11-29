@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ảnh chụp và video phương án Lucy Spa v2</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --page: #f5f5f7;
+        --surface: #fff;
+        --brand: #782b37;
+        --ink: #1d1d1f;
+        --muted: #5b5b61;
+        --line: #e3e3e8;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--ink);
+        font:
+          400 16px/1.6 Inter,
+          system-ui,
+          'Segoe UI',
+          Roboto,
+          Arial,
+          sans-serif;
+      }
+      body {
+        padding: 24px max(16px, env(safe-area-inset-right, 0px)) 64px
+          max(16px, env(safe-area-inset-left, 0px));
+      }
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+        display: grid;
+        gap: 40px;
+      }
+      h1 {
+        font:
+          500 28px/1.25 Inter,
+          system-ui,
+          sans-serif;
+        margin: 0;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+      }
+      h2 {
+        font:
+          500 22px/1.3 Inter,
+          system-ui,
+          sans-serif;
+        margin: 0 0 12px;
+        letter-spacing: -0.01em;
+      }
+      h3 {
+        font:
+          600 15px/1.4 Inter,
+          system-ui,
+          sans-serif;
+        margin: 0 0 8px;
+      }
+      p {
+        margin: 0 0 8px;
+        max-width: 72ch;
+      }
+      .note {
+        background: var(--brand);
+        color: #fff;
+        border-radius: 12px;
+        padding: 12px 16px;
+        font-weight: 500;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      a {
+        color: var(--brand);
+        text-underline-offset: 3px;
+      }
+      a:focus-visible,
+      video:focus-visible {
+        outline: 2px solid var(--brand);
+        outline-offset: 2px;
+      }
+      .shots {
+        display: grid;
+        gap: 24px;
+        grid-template-columns: 1fr;
+      }
+      @media (min-width: 900px) {
+        .shots.d {
+          grid-template-columns: 1fr 1fr;
+        }
+        .shots.m {
+          grid-template-columns: repeat(4, 1fr);
+        }
+      }
+      figure {
+        margin: 0;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 8px;
+        min-width: 0;
+      }
+      .fr {
+        height: 560px;
+        overflow: auto;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+      }
+      .shots.m .fr {
+        height: 640px;
+      }
+      .fr img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      figcaption {
+        padding: 10px 6px 4px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      video {
+        display: block;
+        width: 100%;
+        max-height: 70vh;
+        background: #000;
+        border-radius: 10px;
+      }
+      .vids {
+        display: grid;
+        gap: 24px;
+        grid-template-columns: 1fr;
+      }
+      @media (min-width: 900px) {
+        .vids {
+          grid-template-columns: 2fr 1fr;
+          align-items: start;
+        }
+      }
+      .tw {
+        overflow-x: auto;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 760px;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        font-weight: 600;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      td:first-child {
+        font-weight: 500;
+      }
+      ol,
+      ul {
+        margin: 0;
+        padding-left: 20px;
+        display: grid;
+        gap: 8px;
+        max-width: 80ch;
+      }
+      .tag {
+        display: inline-block;
+        padding: 0 10px;
+        border-radius: 999px;
+        background: #f9eced;
+        color: var(--brand);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 22px;
+        margin-right: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header style="display: grid; gap: 12px">
+        <p class="note">
+          CHƯA DUYỆT. Phương án thiết kế riêng, DESIGN.md mục 18 vẫn là hợp đồng duy nhất. Ảnh minh
+          họa AI, dữ liệu minh họa, không gọi API.
+        </p>
+        <h1>Ảnh chụp, video và bảng thay đổi của phương án Lucy Spa v2</h1>
+        <p class="lead muted" style="font-size: 16px">
+          Quay lại tab bản xem để thử trực tiếp. Mọi ảnh chụp lấy từ chính bản xem, trình duyệt Edge
+          đặt chế độ tối (bản xem vẫn sáng), Inter nạp từ Google Fonts.
+        </p>
+      </header>
+
+      <section aria-labelledby="s-d">
+        <h2 id="s-d">Ảnh chụp desktop 1440</h2>
+        <div class="shots d">
+          <figure>
+            <div class="fr">
+              <img src="shots/home-1440.png" alt="Trang chủ ở 1440" loading="lazy" />
+            </div>
+            <figcaption>
+              Trang chủ: hai thẻ dịch vụ và mỹ phẩm cùng kích thước, hai hàng ba thẻ, dải thương
+              hiệu, dải tiệm.
+              <a href="shots/home-1440.png" target="_blank" rel="noopener">Mở ảnh đầy đủ</a>
+            </figcaption>
+          </figure>
+          <figure>
+            <div class="fr">
+              <img src="shots/services-1440.png" alt="Danh sách dịch vụ ở 1440" loading="lazy" />
+            </div>
+            <figcaption>
+              Danh sách dịch vụ: chip nhóm có số đếm, tìm kiếm, mỗi nhóm một thẻ, FAQ.
+              <a href="shots/services-1440.png" target="_blank" rel="noopener">Mở ảnh đầy đủ</a>
+            </figcaption>
+          </figure>
+          <figure>
+            <div class="fr">
+              <img src="shots/product-1440.png" alt="Chi tiết mỹ phẩm ở 1440" loading="lazy" />
+            </div>
+            <figcaption>
+              Chi tiết mỹ phẩm: thư viện ảnh, biến thể, số lượng, tab, liên quan.
+              <a href="shots/product-1440.png" target="_blank" rel="noopener">Mở ảnh đầy đủ</a>
+            </figcaption>
+          </figure>
+          <figure>
+            <div class="fr">
+              <img src="shots/account-1440.png" alt="Tài khoản ở 1440" loading="lazy" />
+            </div>
+            <figcaption>
+              Tài khoản: thanh bên, lịch hẹn, hai ví điểm, hóa đơn, thông báo.
+              <a href="shots/account-1440.png" target="_blank" rel="noopener">Mở ảnh đầy đủ</a>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section aria-labelledby="s-m">
+        <h2 id="s-m">Ảnh chụp phone 390</h2>
+        <div class="shots m">
+          <figure>
+            <div class="fr">
+              <img src="shots/home-390.png" alt="Trang chủ ở 390" loading="lazy" />
+            </div>
+            <figcaption>
+              Trang chủ 390. <a href="shots/home-390.png" target="_blank" rel="noopener">Mở ảnh</a>
+            </figcaption>
+          </figure>
+          <figure>
+            <div class="fr">
+              <img src="shots/services-390.png" alt="Danh sách dịch vụ ở 390" loading="lazy" />
+            </div>
+            <figcaption>
+              Dịch vụ 390.
+              <a href="shots/services-390.png" target="_blank" rel="noopener">Mở ảnh</a>
+            </figcaption>
+          </figure>
+          <figure>
+            <div class="fr">
+              <img src="shots/product-390.png" alt="Chi tiết mỹ phẩm ở 390" loading="lazy" />
+            </div>
+            <figcaption>
+              Mỹ phẩm 390. <a href="shots/product-390.png" target="_blank" rel="noopener">Mở ảnh</a>
+            </figcaption>
+          </figure>
+          <figure>
+            <div class="fr">
+              <img src="shots/account-390.png" alt="Tài khoản ở 390" loading="lazy" />
+            </div>
+            <figcaption>
+              Tài khoản 390.
+              <a href="shots/account-390.png" target="_blank" rel="noopener">Mở ảnh</a>
+            </figcaption>
+          </figure>
+        </div>
+        <p class="muted" style="margin-top: 12px">
+          Đã chụp thêm 768 và 360 cho cả bốn trang (không tràn ngang); xem trực tiếp bằng nút độ
+          rộng trong bản xem.
+        </p>
+      </section>
+
+      <section aria-labelledby="s-v">
+        <h2 id="s-v">Video tương tác (mp4, H.264)</h2>
+        <div class="vids">
+          <figure>
+            <video
+              controls
+              preload="metadata"
+              src="video/lucy-v2-desktop.mp4"
+              aria-label="Video desktop"
+            ></video>
+            <figcaption>
+              Desktop, 59 giây: rê chip đổi ảnh panel, ánh sáng lướt nút, chuyển chip nhóm dịch vụ,
+              tìm “massage”, mở FAQ, hộp thoại Đặt lịch; chi tiết mỹ phẩm: chọn dung tích (100 ml
+              hết hàng), số lượng, thêm vào giỏ, ảnh lớn bằng mũi tên, tab; tài khoản: menu, đánh
+              dấu đã đọc. Vòng tròn xanh là con trỏ thử, bản xem không có con trỏ riêng.
+            </figcaption>
+          </figure>
+          <figure>
+            <video
+              controls
+              preload="metadata"
+              src="video/lucy-v2-phone.mp4"
+              aria-label="Video phone"
+            ></video>
+            <figcaption>
+              Phone 430 (cảm ứng), 16 giây: chạm nút dịch vụ, chip, Đặt lịch, dung tích, thêm vào
+              giỏ, accordion, đánh dấu đã đọc.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section aria-labelledby="s-t">
+        <h2 id="s-t">Đã kiểm trong trình duyệt thật</h2>
+        <ul>
+          <li>
+            98 kiểm tương tác đạt (chuột, bàn phím, bấm nhanh, giảm chuyển động) ở khung 1500, 430
+            và 1500 giảm chuyển động. Không lỗi console, không ảnh lỗi.
+          </li>
+          <li>
+            22 cặp màu đo tương phản đạt (chữ ≥ 4,5:1; viền ô và vòng focus ≥ 3:1). Chữ nút vô hiệu
+            4,30:1, thuộc diện miễn trừ.
+          </li>
+          <li>
+            Không cuộn ngang ở 360, 390, 768, 1440 và ở 320 (tương đương zoom 400% của 1280) cùng
+            300 (tương đương 130% của 390).
+          </li>
+          <li>
+            Hai panel trang chủ bằng nhau đúng từng pixel ở 360, 390, 768 và 1440; nút cùng 208 × 48
+            từ 768 trở lên.
+          </li>
+          <li>Trình duyệt đặt chế độ tối vẫn hiện nền sáng.</li>
+        </ul>
+        <p class="muted" style="margin-top: 12px">
+          <span class="tag">Chưa kiểm</span>Safari, Firefox, thiết bị thật, trình đọc màn hình, mạng
+          chậm; không đo fps. Kích thước chữ tăng riêng (không zoom) chưa thử vì bản xem dùng px.
+          Bản đã đăng chưa được mở lại bằng trình duyệt có đăng nhập; chỉ xác nhận qua công cụ đọc
+          Artifact.
+        </p>
+      </section>
+
+      <section aria-labelledby="s-c">
+        <h2 id="s-c">Giữ lại, thay đổi, lý do, ảnh hưởng</h2>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr>
+                <th>Mục</th>
+                <th>Giữ lại / thay đổi</th>
+                <th>Lý do</th>
+                <th>Ảnh hưởng</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Nền, bề mặt, burgundy, Inter, light-only</td>
+                <td>Giữ #F5F5F7, #FFFFFF, #782B37, Inter duy nhất, chỉ giao diện sáng</td>
+                <td>Chủ tiệm đã chốt</td>
+                <td>Không</td>
+              </tr>
+              <tr>
+                <td>Header và dải thông báo</td>
+                <td>
+                  Giữ: LUCY SPA giữa, Dịch vụ/Mỹ phẩm trái, ngôn ngữ/Đặt lịch/tài khoản/giỏ phải;
+                  dải burgundy không dính, chỉ header dính, 72/56 không đổi. Thêm: dưới 1024 ngôn
+                  ngữ sang trái, Đặt lịch xuống tab bar
+                </td>
+                <td>Chủ tiệm chốt; dưới 1024 không đủ chỗ cho wordmark giữa</td>
+                <td>Shell Step 4</td>
+              </tr>
+              <tr>
+                <td>Nghiệp vụ</td>
+                <td>
+                  Giữ: đặt lịch, giỏ, hai ví điểm (cả hai hiện cùng lúc), trạng thái hóa đơn, bộ
+                  lọc, đường dẫn, mọi trạng thái rỗng/hết hàng/đặt trước
+                </td>
+                <td>Không đổi nghiệp vụ, dữ liệu, phân quyền</td>
+                <td>Không</td>
+              </tr>
+              <tr>
+                <td>Bán kính</td>
+                <td>
+                  Đổi: nút, chip, ô tìm, bộ số lượng bo viên thuốc (999); thẻ, ảnh 16; ô nhập 12;
+                  ảnh đứng một mình có khung trắng 6 px (cũ: nút 4/8)
+                </td>
+                <td>Mềm, nhất quán, theo cảm giác của demo tham chiếu</td>
+                <td>Mọi nút và chip khách; test CSS ghim bán kính</td>
+              </tr>
+              <tr>
+                <td>Chữ</td>
+                <td>
+                  Đổi: tiêu đề weight 500 (không đậm nặng), 600 chỉ cho giá và nhãn nhỏ; display 40,
+                  h1 32, h2 28 (phone 28/26/22); nội dung 16; tiêu đề màu ink
+                </td>
+                <td>Nhẹ, thư thái; Inter nổi hơn ở cỡ nhỏ hơn serif</td>
+                <td>Mọi trang khách, ngắt dòng; test ghim font</td>
+              </tr>
+              <tr>
+                <td>Hero trang chủ</td>
+                <td>
+                  Đổi: hai thẻ cùng kích thước (ảnh, tiêu đề, chip nhóm, một nút) thay hai carousel
+                  tự chạy; ảnh đổi khi rê hoặc focus chip; phone hai thẻ cạnh nhau cùng thấy ngay
+                  màn đầu
+                </td>
+                <td>
+                  Cân bằng ngang nhau; skill UI UX Pro Max: nội dung tự xoay cần điều khiển, chỉ 1–2
+                  chuyển động mỗi màn; không animation lặp trang trí
+                </td>
+                <td>Bỏ HeroPanel carousel; ảnh đa dạng hơn giảm</td>
+              </tr>
+              <tr>
+                <td>Khám phá trang chủ</td>
+                <td>
+                  Đổi: hai hàng tròn/ô nhỏ thành hai hàng ba thẻ nổi bật cùng cấu trúc (ảnh 4:3,
+                  tên, thông tin, giá)
+                </td>
+                <td>Cùng một ngôn ngữ thẻ, đủ thông tin để chọn</td>
+                <td>Cần dữ liệu “nổi bật” do Chủ tiệm chọn</td>
+              </tr>
+              <tr>
+                <td>Danh sách dịch vụ</td>
+                <td>
+                  Đổi: mỗi nhóm một thẻ (ảnh nhóm + danh sách dòng); chip có số đếm và vạch trượt;
+                  tìm không dấu; Đặt lịch mỗi dòng
+                </td>
+                <td>Giá và CTA rõ, thay banner + bảng khô</td>
+                <td>Trang 02; giữ URL và kết quả khớp chip</td>
+              </tr>
+              <tr>
+                <td>Chi tiết mỹ phẩm</td>
+                <td>
+                  Đổi: ảnh lớn có khung, phóng to bằng hộp thoại, dung tích dạng nút chọn, tab (từ
+                  768) hoặc accordion (phone), tab rỗng có trạng thái. Bỏ khối “giao hàng, đóng gói,
+                  hỗ trợ”
+                </td>
+                <td>Khối đó là chính sách chưa có dữ liệu thật</td>
+                <td>Trang 05</td>
+              </tr>
+              <tr>
+                <td>Tài khoản</td>
+                <td>
+                  Đổi: hai ví điểm gộp một thẻ, hóa đơn bảng 4 cột (desktop) hoặc hàng hai dòng
+                  (phone), thông báo cả dòng bấm được, thanh bên 256 px, chip tab 768–1023, bộ chọn
+                  dưới 768
+                </td>
+                <td>Dễ quét, không cuộn ngang, đủ vùng bấm</td>
+                <td>Trang 11 và khung tài khoản</td>
+              </tr>
+              <tr>
+                <td>Chuyển động</td>
+                <td>
+                  Giữ token thời lượng; một đoạn hiện vào ở trang chủ, vệt sáng nút Đặt lịch chạy
+                  một lần khi rê, focus hoặc chạm; mọi thứ về 0 khi giảm chuyển động hoặc bật công
+                  tắc
+                </td>
+                <td>Mềm, có mục đích, không lặp trang trí</td>
+                <td>Không thêm engine</td>
+              </tr>
+              <tr>
+                <td>Nội dung demo không lấy</td>
+                <td>
+                  Bỏ đánh giá, thống kê, huy hiệu xếp hạng, hứa hẹn “100% hữu cơ”, form đặt lịch
+                </td>
+                <td>Không bịa nội dung kinh doanh</td>
+                <td>Không</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="s-a">
+        <h2 id="s-a">Khác biệt cần Chủ tiệm duyệt trước khi áp dụng</h2>
+        <ol>
+          <li>
+            <strong>D1.</strong> Bo viên thuốc cho nút, chip, ô tìm, bộ số lượng (hợp đồng: nút
+            4/8).
+          </li>
+          <li>
+            <strong>D2.</strong> Bỏ hai carousel tự chạy ở hero trang chủ (hợp đồng 18.5), thay bằng
+            hai thẻ và ảnh đổi khi rê chip.
+          </li>
+          <li><strong>D3.</strong> Thay hai hàng khám phá bằng hai hàng ba thẻ nổi bật.</li>
+          <li>
+            <strong>D4.</strong> Tiêu đề weight 500, màu ink, thang 40/32/28, nội dung 16 (burgundy
+            chỉ cho hành động, mục hiện tại, thương hiệu).
+          </li>
+          <li>
+            <strong>D5.</strong> Nút hai thẻ hero: “Xem dịch vụ” và “Xem mỹ phẩm” (bằng độ dài),
+            thay “Khám phá mỹ phẩm”.
+          </li>
+          <li>
+            <strong>D6.</strong> Chữ giữa header: bản xem dùng “LUCY SPA” như hợp đồng; lời Chủ tiệm
+            ghi “LUCY”. Chọn một.
+          </li>
+          <li><strong>D7.</strong> Danh sách dịch vụ theo thẻ nhóm, ảnh nhóm 16:9 dưới 768.</li>
+          <li>
+            <strong>D8.</strong> Chi tiết mỹ phẩm bỏ khối giao hàng, đóng gói, hỗ trợ cho đến khi có
+            nội dung thật; ảnh cột trái dính từ 1024.
+          </li>
+          <li>
+            <strong>D9.</strong> Tài khoản: ví điểm gộp một thẻ, thông báo hiện 3 dòng, thanh bên
+            256 px.
+          </li>
+          <li>
+            <strong>D10.</strong> Tab bar phone 4 mục (Trang chủ, Dịch vụ, Mỹ phẩm, Đặt lịch); tài
+            khoản mở từ header.
+          </li>
+          <li>
+            <strong>D11.</strong> Dải thông báo chỉ có nút trước/sau (không tự xoay, nên không cần
+            nút tạm dừng).
+          </li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="s-g">
+        <h2 id="s-g">Giới hạn và phần thiếu</h2>
+        <ul>
+          <li>
+            Chỉ có 7 ảnh minh họa AI (4 dịch vụ, 3 mỹ phẩm). Thư viện ảnh sản phẩm dùng ba khung cắt
+            của cùng một ảnh; thẻ “Kem dưỡng đêm” tái dùng ảnh kem. Không có ảnh tiệm, nên dải tiệm
+            không có ảnh (thiết kế có chủ đích, không ô trống).
+          </li>
+          <li>
+            Danh sách mỹ phẩm, chi tiết dịch vụ, giỏ, đặt lịch, thanh toán ngoài bốn trang: bấm vào
+            chỉ hiện thông báo “ngoài bốn trang của bản xem”.
+          </li>
+          <li>
+            FAQ dùng ba câu mẫu về cách dùng website; nội dung thật do Chủ tiệm viết. Thương hiệu,
+            giá, hóa đơn, điểm là dữ liệu minh họa.
+          </li>
+          <li>Nút EN chỉ hiện thông báo; bản xem chỉ có tiếng Việt.</li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>

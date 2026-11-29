@@ -73,7 +73,7 @@ const fire = (target: Element, type: string, init: Record<string, unknown> = {})
     target.dispatchEvent(event);
   });
 
-test('slider core: stepping wraps, swipes need a clear horizontal move, autoplay has five reasons to stop', () => {
+test('slider core: stepping wraps, swipes need a clear horizontal move, autoplay has seven reasons to stop', () => {
   assert.equal(stepIndex(0, 3, 1), 1);
   assert.equal(stepIndex(2, 3, 1), 0);
   assert.equal(stepIndex(0, 3, -1), 2);
@@ -89,6 +89,8 @@ test('slider core: stepping wraps, swipes need a clear horizontal move, autoplay
     hovering: false,
     focused: false,
     touching: false,
+    pageHidden: false,
+    inView: true,
   };
   assert.equal(isAutoplaying(base), true);
   for (const patch of [
@@ -98,6 +100,8 @@ test('slider core: stepping wraps, swipes need a clear horizontal move, autoplay
     { hovering: true },
     { focused: true },
     { touching: true },
+    { pageHidden: true },
+    { inView: false },
   ]) {
     assert.equal(isAutoplaying({ ...base, ...patch }), false, JSON.stringify(patch));
   }
@@ -285,6 +289,39 @@ test('Slider: autoplay advances, and stops for Pause, hover, keyboard focus and 
   await wait(120);
   assert.equal(current(container), touched, 'touch pauses');
   fire(viewport, 'touchcancel');
+  unmount();
+});
+
+// Contract change (MOTION_SPEC.md 2, Owner 2026-10-20): docs/UXUI_REDESIGN_DESIGN.md 16.6 let autoplay resume after a manual move once the pointer or focus left;
+// now a previous / next / dot / swipe is a pause until Play, a hidden tab and a slider scrolled out of view stop the timer without a catch-up.
+test('Slider: a manual move holds it until Play; a hidden tab stops the timer and coming back does not jump', async () => {
+  const { container, unmount } = mount(
+    <ui.Slider slides={[slide(1), slide(2), slide(3)]} labels={labels} autoplayMs={40} />,
+  );
+  click(button(container, labels.next));
+  const moved = current(container);
+  assert.ok(button(container, labels.play), 'the Pause button now offers Play');
+  await wait(150);
+  assert.equal(current(container), moved, 'it stays where the visitor put it');
+  click(button(container, labels.play));
+  await wait(90);
+  assert.notEqual(current(container), moved, 'Play starts it again');
+
+  Object.defineProperty(window.document, 'hidden', { configurable: true, value: true });
+  fire(window.document as unknown as Element, 'visibilitychange');
+  const at = current(container);
+  await wait(150);
+  assert.equal(current(container), at, 'no tick while the tab is hidden');
+  Object.defineProperty(window.document, 'hidden', { configurable: true, value: false });
+  fire(window.document as unknown as Element, 'visibilitychange');
+  assert.equal(current(container), at, 'the slide is where it was');
+  await wait(90);
+  assert.notEqual(current(container), at, 'it runs again');
+
+  assert.ok(button(container, labels.pause), 'running: the button offers Pause');
+  click(container.querySelectorAll<HTMLButtonElement>('.ls-slider-dot')[2] ?? null);
+  assert.equal(current(container), 2, 'a dot goes to its slide');
+  assert.ok(button(container, labels.play), 'and a dot is a pause too');
   unmount();
 });
 

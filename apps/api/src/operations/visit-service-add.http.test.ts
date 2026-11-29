@@ -48,6 +48,7 @@ test('staff-added service HTTP: ids-only body, CSRF/Origin and safe conflict res
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

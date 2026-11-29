@@ -48,6 +48,7 @@ test('collaborator work: CSRF/Origin on commands, strict DTOs, integer-VND strin
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

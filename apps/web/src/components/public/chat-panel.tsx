@@ -17,7 +17,7 @@ import {
   TextInput,
   VisuallyHidden,
 } from '@lucy-spa/ui';
-import Link from 'next/link';
+import { BookingLink } from './booking-link';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { Locale } from '../../i18n/locales';
 import { getSiteText } from '../../i18n/site';
@@ -29,7 +29,6 @@ import {
   stepFromAnswer,
   stepFromFailure,
 } from '../../lib/chat-core';
-import { NAV_TRANSITION } from '../../lib/nav-transition';
 
 interface Bubble {
   id: number;
@@ -209,16 +208,18 @@ export function ChatPanel({ locale, onClose }: { locale: Locale; onClose: () => 
                 <VisuallyHidden>{bubble.from === 'visitor' ? t.you : t.assistant}: </VisuallyHidden>
                 <p className="ls-chat-text">{bubble.text}</p>
                 {bubble.book ? (
-                  // A path on this site: a router link with the route fade, and the chat closes as the booking page opens.
-                  <Link
+                  // The same booking entry as every other (sign-in first for a guest, the query kept): a router link with the route fade, and the chat closes as the booking page opens. The language is the one in the path the API built (`bookingPath` only lets `/vi` and `/en` through), as before.
+                  <BookingLink
+                    locale={bubble.book.startsWith('/en/') ? 'en' : 'vi'}
+                    search={
+                      bubble.book.includes('?') ? bubble.book.slice(bubble.book.indexOf('?')) : ''
+                    }
                     className={buttonClass('secondary', 'md')}
-                    href={bubble.book}
-                    transitionTypes={NAV_TRANSITION}
-                    onClick={onClose}
+                    onNavigate={onClose}
                   >
                     <Icon name="calendar" />
                     <span className="ls-btn-label">{t.bookSlot}</span>
-                  </Link>
+                  </BookingLink>
                 ) : null}
               </div>
             ))}

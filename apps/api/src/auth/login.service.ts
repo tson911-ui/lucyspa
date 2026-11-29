@@ -121,6 +121,8 @@ export class LoginService implements OnModuleInit {
     peer: string,
     requestId?: string,
     principal: LoginPrincipal = CUSTOMER_EMAIL,
+    /** "Ghi nhớ đăng nhập": the visitor asked for the remember policy (customer realm only; the session service ignores it for any other account). */
+    remember = false,
   ): Promise<LoginResult> {
     const key = this.identifierKey(identifier, principal);
     // CUSTOMER accounts sign in only by email; EMPLOYEE_ID exists only in WORKFORCE.
@@ -170,7 +172,7 @@ export class LoginService implements OnModuleInit {
       ]);
       throw new AuthError('AUTHENTICATION_FAILED');
     }
-    const token = await this.rotate(sessionToken, user, evidenceHash, false, requestId);
+    const token = await this.rotate(sessionToken, user, evidenceHash, false, requestId, remember);
     return { token, account: await this.account(user.id) };
   }
 
@@ -525,6 +527,7 @@ export class LoginService implements OnModuleInit {
     passwordHash: string,
     reauthenticated: boolean,
     requestId?: string,
+    remember = false,
   ): Promise<string> {
     const evidence: CredentialEvidence = {
       userId: user.id,
@@ -535,6 +538,7 @@ export class LoginService implements OnModuleInit {
     try {
       const { token } = await this.sessions.rotateAuthenticated(sessionToken, evidence, {
         reauthenticated,
+        remember,
         ...(requestId ? { requestId } : {}),
       });
       return token;

@@ -1,0 +1,2827 @@
+<title>Phương án Lucy Spa Inter</title>
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+/>
+<style>
+  /* CHƯA DUYỆT. Bản xem phương án (docs/REDESIGN_PROPOSAL_INTER_CHUA_DUYET.md), không phải ứng dụng. Một giao diện sáng có chủ ý: mọi màu đặt rõ từ token. */
+  :root {
+    color-scheme: light;
+  }
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  html,
+  body {
+    margin: 0;
+    background: #e9e9ec;
+    color: #1d1d1f;
+    font-family: Inter, system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+  body {
+    padding-block: 16px;
+    padding-inline: 16px;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+  }
+
+  /* ---- viewer chrome (not part of the proposal) ---- */
+  .vw {
+    max-width: 1900px;
+    margin: 0 auto;
+    display: grid;
+    gap: 12px;
+  }
+  .vw-banner {
+    background: #782b37;
+    color: #fff;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 13px;
+    line-height: 1.5;
+    font-weight: 500;
+  }
+  .vw-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+    background: #fff;
+    border: 1px solid #d8d8de;
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .vw-grp {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+  }
+  .vw-lab {
+    font-size: 12px;
+    font-weight: 600;
+    color: #5b5b61;
+    margin-right: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .vw-btn {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid #86868b;
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .vw-btn[aria-pressed='true'] {
+    background: #782b37;
+    border-color: #782b37;
+    color: #fff;
+  }
+  .vw-btn:focus-visible,
+  .dev button:focus-visible,
+  .dev a:focus-visible,
+  .dev select:focus-visible,
+  .dev input:focus-visible {
+    outline: 2px solid #782b37;
+    outline-offset: 2px;
+  }
+  .vw-note {
+    font-size: 12px;
+    line-height: 1.5;
+    color: #5b5b61;
+    margin: 0;
+  }
+  .stage {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    justify-content: center;
+    transform-origin: top center;
+  }
+  .fr {
+    flex: none;
+  }
+  .fr-cap {
+    font-size: 12px;
+    font-weight: 600;
+    color: #5b5b61;
+    margin: 0 0 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .fr-body {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #c9c9d0;
+    background: #f5f5f7;
+  }
+  .ribbon {
+    position: absolute;
+    z-index: 30;
+    right: 8px;
+    bottom: 8px;
+    background: rgba(29, 29, 31, 0.82);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 999px;
+    padding: 4px 10px;
+    pointer-events: none;
+  }
+
+  /* ---- the proposal: tokens (3.1 to 3.4 of the document) ---- */
+  .dev {
+    --page: #f5f5f7;
+    --surface: #fff;
+    --brand: #782b37;
+    --brand-hover: #66252f;
+    --brand-press: #531e26;
+    --tint: #f9eced;
+    --tint-press: #f7e1e2;
+    --ink: #1d1d1f;
+    --muted: #5b5b61;
+    --line: #e3e3e8;
+    --edge: #86868b;
+    --hover: #ececef;
+    --press: #e2e2e5;
+    --band: #ececef;
+    --ok: #1b6b3f;
+    --ok-bg: #e6f3ea;
+    --warn: #8a4b00;
+    --warn-bg: #fbebd5;
+    --bad: #a8251c;
+    --bad-bg: #fbe8e6;
+    --info: #1f4f99;
+    --info-bg: #e6eefa;
+    --neu: #4a4a50;
+    --neu-bg: #ececef;
+    --h: var(--ink);
+    --ease: cubic-bezier(0.2, 0, 0, 1);
+    --d-fast: 150ms;
+    --d-base: 240ms;
+    --d-slow: 320ms;
+    container-type: inline-size;
+    container-name: dev;
+    background: var(--page);
+    color: var(--ink);
+    font:
+      400 16px/1.6 Inter,
+      system-ui,
+      'Segoe UI',
+      Roboto,
+      Arial,
+      sans-serif;
+    font-variant-numeric: tabular-nums;
+    position: relative;
+    text-align: left;
+    -webkit-text-size-adjust: 100%;
+  }
+  .dev[data-h='brand'] {
+    --h: var(--brand);
+  }
+  .dev.no-fx *,
+  .dev.no-fx *::before,
+  .dev.no-fx *::after {
+    transition-duration: 0ms !important;
+    animation: none !important;
+  }
+  .dev.scroll {
+    height: 844px;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .dev.scroll.wide {
+    height: 900px;
+  }
+  .dev *,
+  .dev *::before,
+  .dev *::after {
+    box-sizing: border-box;
+  }
+  :where(.dev) a {
+    color: inherit;
+    text-decoration: none;
+  }
+  :where(.dev) :is(h1, h2, h3, h4, p, ul, ol, dl, dd) {
+    margin: 0;
+    padding: 0;
+  }
+  :where(.dev) :is(ul, ol) {
+    list-style: none;
+  }
+  .dev svg.i {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: none;
+  }
+  .dev svg.i.s {
+    width: 20px;
+    height: 20px;
+  }
+  .dev svg.i.f {
+    fill: currentColor;
+    stroke: none;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 1264px;
+    margin-inline: auto;
+    padding-inline: 16px;
+  }
+  @container dev (min-width: 768px) {
+    .wrap {
+      padding-inline: 24px;
+    }
+  }
+  @container dev (min-width: 1280px) {
+    .wrap {
+      padding-inline: 32px;
+    }
+  }
+
+  /* type roles (3.2) */
+  .t-display {
+    font-weight: 600;
+    font-size: 28px;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--h);
+    text-wrap: balance;
+  }
+  .t-h1 {
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1.25;
+    color: var(--h);
+    text-wrap: balance;
+  }
+  .t-h2 {
+    font-weight: 600;
+    font-size: 22px;
+    line-height: 1.3;
+    color: var(--h);
+    text-wrap: balance;
+  }
+  .t-h3 {
+    font-weight: 600;
+    font-size: 18px;
+    line-height: 1.3;
+  }
+  .t-lead {
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .t-label {
+    font-size: 14px;
+    line-height: 1.4;
+    font-weight: 500;
+  }
+  .t-cap {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+    letter-spacing: 0.01em;
+  }
+  .eyebrow {
+    font-size: 12px;
+    line-height: 1.4;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .price {
+    font-weight: 600;
+    font-size: 18px;
+    line-height: 1.3;
+  }
+  .muted {
+    color: var(--muted);
+  }
+  @container dev (min-width: 1024px) {
+    .t-display {
+      font-size: 40px;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+    .t-h1 {
+      font-size: 32px;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+    .t-h2 {
+      font-size: 28px;
+      line-height: 1.25;
+    }
+    .t-lead {
+      font-size: 18px;
+      line-height: 1.55;
+    }
+  }
+
+  /* controls (44 touch; radius 8) */
+  .btn {
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1.4;
+    font-weight: 500;
+    background: none;
+    transition:
+      background-color var(--d-fast) var(--ease),
+      color var(--d-fast) var(--ease),
+      border-color var(--d-fast) var(--ease),
+      transform var(--d-fast) var(--ease);
+    white-space: nowrap;
+  }
+  .btn.lg {
+    min-height: 48px;
+    font-size: 16px;
+    padding: 0 24px;
+  }
+  .btn.block {
+    width: 100%;
+  }
+  .btn-primary {
+    background: var(--brand);
+    color: #fff;
+  }
+  .btn-primary:hover {
+    background: var(--brand-hover);
+  }
+  .btn-primary:active {
+    background: var(--brand-press);
+    transform: scale(0.98);
+  }
+  .btn-primary[disabled] {
+    background: var(--hover);
+    color: #8e8e93;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .btn-outline {
+    border-color: var(--brand);
+    color: var(--brand);
+    background: transparent;
+  }
+  .btn-outline:hover {
+    background: var(--tint);
+  }
+  .btn-outline:active {
+    background: var(--tint-press);
+    transform: scale(0.98);
+  }
+  .btn-ghost {
+    border-color: var(--edge);
+    color: var(--ink);
+    background: var(--surface);
+  }
+  .btn-ghost:hover {
+    background: var(--hover);
+  }
+  .btn .i {
+    transition: transform var(--d-fast) var(--ease);
+  }
+  .btn:hover .i.arr {
+    transform: translateX(3px);
+  }
+  .link {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    text-decoration-color: transparent;
+    transition:
+      text-decoration-color var(--d-base) var(--ease),
+      color var(--d-fast);
+    cursor: pointer;
+  }
+  .link:hover {
+    color: var(--brand);
+    text-decoration-color: currentColor;
+  }
+  .link.brand {
+    color: var(--brand);
+    font-weight: 500;
+  }
+  .iconbtn {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    border: 0;
+    background: none;
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+    color: var(--ink);
+    transition: background-color var(--d-fast) var(--ease);
+  }
+  .iconbtn:hover {
+    background: var(--hover);
+  }
+  .field {
+    min-height: 44px;
+    width: 100%;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    background: var(--surface);
+    padding: 0 12px;
+    font:
+      400 16px/1.4 Inter,
+      system-ui,
+      sans-serif;
+    color: var(--ink);
+  }
+  .search {
+    position: relative;
+    display: block;
+  }
+  .search .i {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    color: var(--muted);
+  }
+  .search .field {
+    padding-left: 44px;
+  }
+  .badge {
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 24px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .badge .i {
+    width: 14px;
+    height: 14px;
+  }
+  .b-ok {
+    background: var(--ok-bg);
+    color: var(--ok);
+  }
+  .b-warn {
+    background: var(--warn-bg);
+    color: var(--warn);
+  }
+  .b-bad {
+    background: var(--bad-bg);
+    color: var(--bad);
+  }
+  .b-info {
+    background: var(--info-bg);
+    color: var(--info);
+  }
+  .b-neu {
+    background: var(--neu-bg);
+    color: var(--neu);
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  @container dev (min-width: 768px) {
+    .card {
+      padding: 24px;
+    }
+  }
+  .card-h {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .card-h .ico {
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    background: var(--tint);
+    color: var(--brand);
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .card-h .t-h3 {
+    flex: 1;
+    min-width: 0;
+  }
+  .photo {
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--hover);
+  }
+  .photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 300ms var(--ease);
+  }
+  @media (hover: hover) {
+    .zoom:hover img {
+      transform: scale(1.02);
+    }
+    .lift {
+      transition:
+        transform var(--d-base) var(--ease),
+        border-color var(--d-fast);
+    }
+    .lift:hover {
+      transform: translateY(-2px);
+      border-color: var(--edge);
+    }
+  }
+
+  /* announcement bar + header */
+  .ann {
+    background: var(--brand);
+    color: #fff;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding-inline: 16px;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+  }
+  .ann a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ann .iconbtn {
+    color: #fff;
+    width: 44px;
+  }
+  .ann .iconbtn:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+  .ann .ctl {
+    display: none;
+  }
+  @container dev (min-width: 768px) {
+    .ann .ctl {
+      display: inline-grid;
+    }
+  }
+  .hdr {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .hdr-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    min-height: 56px;
+    padding-inline: 16px;
+    max-width: 1264px;
+    margin-inline: auto;
+  }
+  .hdr .mark {
+    font-weight: 600;
+    font-size: 18px;
+    letter-spacing: 0.16em;
+    color: var(--brand);
+    text-align: center;
+    white-space: nowrap;
+    padding-left: 0.16em;
+  }
+  .hdr .l,
+  .hdr .r {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+  .hdr .r {
+    justify-content: flex-end;
+  }
+  .hdr nav {
+    display: none;
+  }
+  .lang {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 500;
+    gap: 6px;
+  }
+  .lang b {
+    font-weight: 600;
+  }
+  .lang span {
+    color: var(--muted);
+  }
+  .hdr .cta {
+    display: none;
+  }
+  .hdr .navl {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding-inline: 12px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .hdr .badge-n {
+    position: absolute;
+    top: 4px;
+    right: 2px;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    display: grid;
+    place-items: center;
+    padding-inline: 4px;
+  }
+  @container dev (min-width: 768px) {
+    .hdr nav {
+      display: flex;
+    }
+    .hdr .mark {
+      font-size: 20px;
+    }
+  }
+  @container dev (min-width: 1024px) {
+    .hdr-row {
+      min-height: 72px;
+      padding-inline: 32px;
+    }
+    .hdr .cta {
+      display: inline-flex;
+      margin-right: 4px;
+    }
+  }
+  @container dev (max-width: 767px) {
+    .hdr .l .lang {
+      display: inline-flex;
+    }
+    .hdr .r .lang {
+      display: none;
+    }
+  }
+  @container dev (min-width: 768px) {
+    .hdr .l .lang {
+      display: none;
+    }
+  }
+  .tabbar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+  }
+  .tabbar a {
+    min-height: 64px;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .tabbar a[aria-current] {
+    color: var(--brand);
+  }
+  @container dev (min-width: 1024px) {
+    .tabbar {
+      display: none;
+    }
+  }
+
+  /* footer */
+  .ftr {
+    border-top: 1px solid var(--line);
+    margin-top: 16px;
+    padding-block: 32px 24px;
+  }
+  .ftr-g {
+    display: grid;
+    gap: 24px;
+  }
+  .ftr h4 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .ftr li a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .ftr li a:hover {
+    color: var(--brand);
+  }
+  .ftr .base {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .ftr .brand-l {
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    color: var(--brand);
+    font-size: 18px;
+  }
+  .ftr .cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @container dev (min-width: 1024px) {
+    .ftr-g {
+      grid-template-columns: 1.4fr 3fr;
+      align-items: start;
+    }
+    .ftr .cols {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .ftr li a {
+      min-height: 32px;
+    }
+  }
+  @container dev (max-width: 1023px) {
+    .ftr {
+      padding-bottom: 8px;
+    }
+    .ftr .cols .g-s,
+    .ftr .cols .g-p {
+      display: none;
+    }
+    .ftr .cols {
+      display: block;
+    }
+    .ftr .cols ul {
+      display: flex;
+      gap: 16px;
+    }
+  }
+  .social {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .social .iconbtn {
+    color: var(--muted);
+  }
+
+  /* page frame */
+  main.pg {
+    padding-bottom: 8px;
+  }
+  .sec {
+    padding-block: 40px;
+  }
+  @container dev (min-width: 768px) {
+    .sec {
+      padding-block: 48px;
+    }
+  }
+  @container dev (min-width: 1024px) {
+    .sec {
+      padding-block: 64px;
+    }
+  }
+  .crumb {
+    display: none;
+    font-size: 14px;
+    color: var(--muted);
+    padding-top: 24px;
+  }
+  .crumb ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    align-items: center;
+  }
+  .crumb li + li::before {
+    content: '›';
+    margin-right: 8px;
+    color: var(--edge);
+  }
+  .crumb [aria-current] {
+    color: var(--ink);
+  }
+  @container dev (min-width: 768px) {
+    .crumb {
+      display: block;
+    }
+  }
+
+  /* home */
+  .intro {
+    text-align: left;
+    padding-block: 24px 24px;
+    display: grid;
+    gap: 8px;
+  }
+  @container dev (min-width: 768px) {
+    .intro {
+      text-align: center;
+      justify-items: center;
+      padding-block: 40px 32px;
+    }
+  }
+  .hero2 {
+    display: grid;
+    gap: 16px;
+  }
+  @container dev (min-width: 768px) {
+    .hero2 {
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+  }
+  .panel {
+    padding: 0;
+    overflow: hidden;
+    display: grid;
+  }
+  .media {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    background: var(--hover);
+  }
+  @container dev (min-width: 768px) {
+    .media {
+      aspect-ratio: 4 / 3;
+    }
+  }
+  .media .slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 700ms var(--ease);
+  }
+  .media .slide.on {
+    opacity: 1;
+  }
+  .media .slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .media .cap {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .media .nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--ink);
+  }
+  .media .nav:hover {
+    background: #fff;
+    color: var(--brand);
+  }
+  .media .prev {
+    left: 12px;
+  }
+  .media .next {
+    right: 12px;
+  }
+  .media .dots {
+    position: absolute;
+    left: 12px;
+    bottom: 6px;
+    display: flex;
+    align-items: center;
+  }
+  .media .dots button {
+    width: 24px;
+    height: 44px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    padding: 0;
+  }
+  .media .dots button::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.6);
+    transition: background-color var(--d-fast);
+  }
+  .media .dots button[aria-current='true']::before {
+    background: #fff;
+    width: 20px;
+  }
+  .media .pause {
+    position: absolute;
+    right: 12px;
+    bottom: 6px;
+    background: rgba(255, 255, 255, 0.9);
+  }
+  .panel .body {
+    padding: 20px 16px 24px;
+    display: grid;
+    gap: 8px;
+    justify-items: center;
+    text-align: center;
+  }
+  .panel .body .btn {
+    margin-top: 8px;
+  }
+  @container dev (max-width: 767px) {
+    .panel .body .btn {
+      width: 100%;
+    }
+  }
+  .disc {
+    display: grid;
+    gap: 24px;
+  }
+  @container dev (min-width: 1024px) {
+    .disc {
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+    }
+  }
+  .disc .row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-top: 20px;
+  }
+  .disc .round .photo {
+    border-radius: 999px;
+    aspect-ratio: 1;
+  }
+  .disc .port .photo {
+    aspect-ratio: 3 / 4;
+  }
+  .disc figure {
+    margin: 0;
+    display: grid;
+    gap: 8px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .tile {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    display: block;
+  }
+  .tile .photo {
+    border-radius: 0;
+    height: 72px;
+  }
+  .tile .nm {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .disc .dk {
+    display: none;
+  }
+  .disc .ph {
+    display: block;
+  }
+  @container dev (min-width: 768px) {
+    .disc .dk {
+      display: block;
+    }
+    .disc .ph {
+      display: none;
+    }
+  }
+  .brands {
+    background: var(--band);
+    border-radius: 12px;
+    padding: 24px 16px;
+    display: grid;
+    gap: 16px;
+    justify-items: center;
+  }
+  .brands .logos {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    width: 100%;
+  }
+  .brands .logo {
+    min-height: 56px;
+    display: grid;
+    place-items: center;
+    border: 1px dashed var(--edge);
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    padding: 4px;
+  }
+  @container dev (min-width: 768px) {
+    .brands .logos {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  .shop {
+    display: grid;
+    padding: 0;
+    overflow: hidden;
+  }
+  .shop .photo {
+    border-radius: 0;
+    min-height: 180px;
+  }
+  .shop .info {
+    padding: 24px;
+    display: grid;
+    gap: 12px;
+    align-content: center;
+  }
+  .fact {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    font-size: 14px;
+  }
+  .fact .i {
+    color: var(--brand);
+    margin-top: 1px;
+  }
+  @container dev (min-width: 768px) {
+    .shop {
+      grid-template-columns: 5fr 7fr;
+    }
+  }
+
+  /* services list */
+  .head {
+    display: grid;
+    gap: 8px;
+    padding-block: 24px 24px;
+  }
+  @container dev (min-width: 768px) {
+    .head {
+      padding-block: 32px 24px;
+    }
+  }
+  .toolbar {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  @container dev (min-width: 768px) {
+    .toolbar {
+      grid-template-columns: 1fr minmax(240px, 320px);
+      align-items: center;
+    }
+  }
+  .rail {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .rail .mk {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 44px;
+    border-radius: 999px;
+    background: var(--brand);
+    transition:
+      transform var(--d-slow) var(--ease),
+      width var(--d-slow) var(--ease);
+    pointer-events: none;
+  }
+  .chip {
+    position: relative;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid var(--edge);
+    background: var(--surface);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      color var(--d-fast),
+      background-color var(--d-fast),
+      border-color var(--d-fast);
+  }
+  .chip:hover {
+    background: var(--hover);
+  }
+  .chip[aria-pressed='true']:hover {
+    background: transparent;
+  }
+  .chip[aria-pressed='true'] {
+    color: #fff;
+    border-color: var(--brand);
+    background: transparent;
+  }
+  .rail.m .chip[aria-pressed='true'] {
+    background: transparent;
+  }
+  .rail:not(.m) .chip[aria-pressed='true'] {
+    background: var(--brand);
+  }
+  .status {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .grp {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  @container dev (min-width: 1024px) {
+    .grp {
+      grid-template-columns: 5fr 7fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+  }
+  .banner {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    min-height: 112px;
+    background: var(--hover);
+    display: grid;
+    align-items: end;
+  }
+  .banner img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .banner .tx {
+    position: relative;
+    padding: 12px 16px;
+    color: #fff;
+    background: rgba(29, 29, 31, 0.62);
+  }
+  .banner .tx .t-h2 {
+    color: #fff;
+  }
+  .banner .tx p {
+    font-size: 14px;
+  }
+  @container dev (min-width: 1024px) {
+    .banner {
+      min-height: 260px;
+    }
+  }
+  .tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 16px;
+  }
+  .tbl th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    padding: 12px 16px;
+    background: var(--page);
+    border-bottom: 1px solid var(--line);
+  }
+  .tbl td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  .tbl tr:last-child td {
+    border-bottom: 0;
+  }
+  .tbl .r {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .tblwrap {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .svc-dk {
+    display: none;
+  }
+  .svc-ph {
+    display: grid;
+    gap: 8px;
+  }
+  @container dev (min-width: 1024px) {
+    .svc-dk {
+      display: block;
+    }
+    .svc-ph {
+      display: none;
+    }
+  }
+  .svc-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: grid;
+    gap: 8px;
+  }
+  .svc-card .top {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: baseline;
+  }
+  .svc-card .acts {
+    display: flex;
+    gap: 8px;
+  }
+  .svc-card .acts .btn {
+    flex: 1;
+  }
+
+  /* product detail */
+  .pdp {
+    display: grid;
+    gap: 24px;
+    padding-block: 16px 24px;
+  }
+  @container dev (min-width: 1024px) {
+    .pdp {
+      grid-template-columns: 7fr 5fr;
+      gap: 48px;
+      padding-block: 24px 40px;
+    }
+  }
+  .gal {
+    display: grid;
+    gap: 12px;
+  }
+  .gal .main {
+    aspect-ratio: 1;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .gal .main img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: opacity 180ms var(--ease);
+  }
+  .gal .th {
+    display: flex;
+    gap: 8px;
+  }
+  .gal .th button {
+    width: 64px;
+    height: 64px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0;
+    overflow: hidden;
+    cursor: pointer;
+    background: var(--surface);
+  }
+  .gal .th button[aria-current='true'] {
+    border: 2px solid var(--brand);
+  }
+  .gal .th img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  @container dev (min-width: 1024px) {
+    .gal {
+      grid-template-columns: 72px 1fr;
+    }
+    .gal .th {
+      flex-direction: column;
+      order: -1;
+    }
+    .gal .th button {
+      width: 72px;
+      height: 72px;
+    }
+  }
+  .buy {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+  }
+  .buy .pr {
+    font-size: 24px;
+    line-height: 1.25;
+    font-weight: 600;
+  }
+  @container dev (min-width: 1024px) {
+    .buy .pr {
+      font-size: 28px;
+    }
+  }
+  .var {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .var button {
+    min-height: 44px;
+    min-width: 64px;
+    padding: 0 16px;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    background: var(--surface);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      border-color var(--d-fast),
+      background-color var(--d-fast);
+  }
+  .var button[aria-pressed='true'] {
+    border: 2px solid var(--brand);
+    color: var(--brand);
+    background: var(--tint);
+  }
+  .qty {
+    display: inline-flex;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  .qty button {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .qty button:hover {
+    background: var(--hover);
+  }
+  .qty output {
+    min-width: 44px;
+    display: grid;
+    place-items: center;
+    font-weight: 500;
+    border-inline: 1px solid var(--line);
+  }
+  .buyrow {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: end;
+  }
+  .buyrow .btn {
+    flex: 1 1 200px;
+  }
+  .sim {
+    background: var(--ok-bg);
+    color: var(--ok);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-weight: 500;
+    display: none;
+  }
+  .sim.on {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 16px;
+    gap: 4px;
+  }
+  .tabs button {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    background: none;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tabs button[aria-selected='true'] {
+    color: var(--brand);
+    border-bottom-color: var(--brand);
+  }
+  .acc button {
+    width: 100%;
+    min-height: 56px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 0;
+    background: none;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+  .acc .pn {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--d-base) var(--ease);
+  }
+  .acc .pn > div {
+    overflow: hidden;
+  }
+  .acc .pn.open {
+    grid-template-rows: 1fr;
+  }
+  .acc .pn p {
+    padding-block: 12px;
+  }
+  .dk2 {
+    display: none;
+  }
+  .ph2 {
+    display: block;
+  }
+  @container dev (min-width: 768px) {
+    .dk2 {
+      display: block;
+    }
+    .ph2 {
+      display: none;
+    }
+  }
+  .rel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @container dev (min-width: 1024px) {
+    .rel {
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+    }
+  }
+  .pcard {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+  }
+  .pcard .photo {
+    aspect-ratio: 1;
+    background: var(--page);
+  }
+  .pcard .nm {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    min-height: 39px;
+  }
+
+  /* booking step */
+  .bk-t {
+    display: grid;
+    gap: 16px;
+    padding-block: 16px 24px;
+  }
+  .steps {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .steps li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .steps .n {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 1px solid var(--edge);
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--surface);
+  }
+  .steps .done .n {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+  }
+  .steps .cur {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .steps .cur .n {
+    border: 2px solid var(--brand);
+    color: var(--brand);
+  }
+  .steps .nm {
+    display: none;
+  }
+  .steps .cur .nm {
+    display: inline;
+  }
+  @container dev (min-width: 1024px) {
+    .steps .nm {
+      display: inline;
+    }
+    .steps li + li::before {
+      content: '';
+      width: 24px;
+      height: 1px;
+      background: var(--edge);
+      margin-right: 8px;
+    }
+  }
+  .bk {
+    display: grid;
+    gap: 16px;
+    align-items: start;
+  }
+  @container dev (min-width: 1280px) {
+    .bk {
+      grid-template-columns: 1fr 340px;
+      gap: 24px;
+    }
+  }
+  .cols2 {
+    display: grid;
+    gap: 0;
+  }
+  @container dev (min-width: 1024px) {
+    .cols2 {
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+    }
+  }
+  .tech {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tech button {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    background: var(--surface);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .tech button[aria-pressed='true'] {
+    border: 2px solid var(--brand);
+    background: var(--tint);
+    color: var(--brand);
+  }
+  .cal {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    max-width: 420px;
+  }
+  .cal .dh {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    min-height: 32px;
+    display: grid;
+    place-items: center;
+  }
+  .cal button {
+    min-height: 44px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: none;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  .cal button[disabled] {
+    color: #8e8e93;
+    cursor: not-allowed;
+    text-decoration: line-through;
+    text-decoration-color: transparent;
+  }
+  .cal button:not([disabled]):hover {
+    background: var(--hover);
+  }
+  .cal button[aria-pressed='true'] {
+    background: var(--brand);
+    color: #fff;
+  }
+  .cal .pad {
+    min-height: 44px;
+  }
+  .times {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    max-width: 420px;
+  }
+  @container dev (min-width: 768px) {
+    .times {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  .times button {
+    min-height: 44px;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    background: var(--surface);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+  }
+  .times button[aria-pressed='true'] {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+  }
+  .times button:not([aria-pressed='true']):hover {
+    background: var(--hover);
+  }
+  .dl2 {
+    display: grid;
+    gap: 8px;
+  }
+  .dl2 div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 14px;
+  }
+  .dl2 dt {
+    color: var(--muted);
+  }
+  .dl2 dd {
+    font-weight: 500;
+    text-align: right;
+  }
+  .sum-tot {
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    margin-top: 12px;
+    font-weight: 600;
+  }
+  .acts-r {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    margin-top: 24px;
+  }
+  @container dev (max-width: 767px) {
+    .acts-r .btn {
+      flex: 1;
+    }
+  }
+
+  /* account */
+  .acct {
+    display: grid;
+    gap: 16px;
+    padding-block: 16px 24px;
+  }
+  @container dev (min-width: 1024px) {
+    .acct {
+      grid-template-columns: 240px 1fr;
+      gap: 32px;
+      padding-block: 24px 40px;
+      align-items: start;
+    }
+  }
+  .side {
+    display: none;
+  }
+  @container dev (min-width: 1024px) {
+    .side {
+      display: block;
+      padding: 12px;
+    }
+  }
+  .side h2 {
+    font-size: 16px;
+    font-weight: 600;
+    padding: 8px 12px 12px;
+  }
+  .side a {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: background-color var(--d-fast);
+  }
+  .side a:hover {
+    background: var(--hover);
+  }
+  .side a[aria-current='page'] {
+    background: var(--tint);
+    color: var(--brand);
+  }
+  .atabs {
+    display: none;
+    gap: 4px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--line);
+  }
+  .atabs a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding-inline: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+  }
+  .atabs a[aria-current='page'] {
+    color: var(--brand);
+    border-bottom-color: var(--brand);
+  }
+  .picker {
+    display: block;
+  }
+  @container dev (min-width: 768px) and (max-width: 1023px) {
+    .atabs {
+      display: flex;
+    }
+    .picker {
+      display: none;
+    }
+  }
+  @container dev (min-width: 1024px) {
+    .picker {
+      display: none;
+    }
+  }
+  .picker select {
+    appearance: none;
+    background: var(--surface)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%231d1d1f' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+      no-repeat right 12px center;
+    padding-right: 40px;
+  }
+  .acol {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+  }
+  .ahead {
+    display: grid;
+    gap: 8px;
+  }
+  .grid2 {
+    display: grid;
+    gap: 16px;
+    align-items: start;
+  }
+  @container dev (min-width: 1024px) {
+    .grid2 {
+      grid-template-columns: 1fr 1fr;
+    }
+    .g3 {
+      grid-template-columns: 8fr 5fr;
+    }
+    .ahead {
+      grid-template-columns: 1fr auto;
+      align-items: end;
+    }
+  }
+  .ahead .pic {
+    display: none;
+    border-radius: 12px;
+    overflow: hidden;
+    width: 220px;
+    height: 120px;
+  }
+  .ahead .pic img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  @container dev (min-width: 1024px) {
+    .ahead .pic {
+      display: block;
+    }
+  }
+  .big {
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .rows {
+    display: grid;
+    container-type: inline-size;
+    container-name: rows;
+  }
+  .rows .th-dk {
+    display: none;
+  }
+  .rows .tr {
+    display: grid;
+    gap: 4px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    grid-template-columns: 1fr 1fr;
+  }
+  .rows .tr:last-child {
+    border-bottom: 0;
+  }
+  .rows .tr .c {
+    display: grid;
+    gap: 0;
+    font-size: 14px;
+    min-width: 0;
+  }
+  .rows .tr .c small {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .rows .tr .c.act {
+    grid-column: 1 / -1;
+  }
+  .rows .tr .c.full {
+    grid-column: 1 / -1;
+  }
+  @container rows (min-width: 480px) {
+    .rows .th-dk,
+    .rows .tr {
+      grid-template-columns: 92px 152px 92px 1fr;
+      align-items: center;
+      gap: 12px;
+    }
+    .rows .th-dk {
+      display: grid;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 0 0 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    .rows .tr .c small {
+      display: none;
+    }
+    .rows .tr .c.act,
+    .rows .tr .c.full {
+      grid-column: auto;
+    }
+  }
+  .rows .tr .c.act .link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .rows .tr .c a {
+    white-space: nowrap;
+  }
+  .feed li {
+    display: flex;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    align-items: flex-start;
+  }
+  .feed li:last-child {
+    border-bottom: 0;
+  }
+  .feed .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--brand);
+    margin-top: 8px;
+    flex: none;
+  }
+  .feed .dot.read {
+    background: transparent;
+  }
+  .feed .tx {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+  }
+  .feed .tx a {
+    display: block;
+    font-weight: 500;
+    font-size: 16px;
+    line-height: 1.4;
+    position: static;
+  }
+  .feed .tx a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .feed li {
+    position: relative;
+  }
+  .feed li:hover {
+    background: var(--page);
+  }
+  .feed time {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* order detail */
+  .stepper {
+    display: none;
+  }
+  .vlist {
+    display: grid;
+    gap: 0;
+  }
+  .vlist li {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 12px;
+    padding-bottom: 16px;
+    position: relative;
+  }
+  .vlist li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 13px;
+    top: 28px;
+    bottom: 0;
+    width: 2px;
+    background: var(--line);
+  }
+  .vlist li.done:not(:last-child)::before {
+    background: var(--brand);
+  }
+  .dotn {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 2px solid var(--edge);
+    background: var(--surface);
+    display: grid;
+    place-items: center;
+    color: #fff;
+  }
+  .done .dotn {
+    background: var(--brand);
+    border-color: var(--brand);
+  }
+  .cur .dotn {
+    border-color: var(--brand);
+  }
+  .cur .dotn::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--brand);
+  }
+  .vlist .tt {
+    font-weight: 600;
+    font-size: 16px;
+  }
+  .vlist .ts {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  @container dev (min-width: 768px) {
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      counter-reset: s;
+    }
+    .vlist {
+      display: none;
+    }
+    .stepper li {
+      display: grid;
+      justify-items: center;
+      align-content: start;
+      text-align: center;
+      gap: 8px;
+      position: relative;
+      padding-top: 0;
+    }
+    .stepper li:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      top: 13px;
+      left: calc(50% + 20px);
+      right: calc(-50% + 20px);
+      height: 2px;
+      background: var(--line);
+    }
+    .stepper li.done:not(:last-child)::before {
+      background: var(--brand);
+    }
+    .stepper .tt {
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .stepper .ts {
+      font-size: 12px;
+      color: var(--muted);
+    }
+  }
+  .lines li {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .lines li:last-child {
+    border-bottom: 0;
+  }
+  .lines li b {
+    white-space: nowrap;
+  }
+  .ohead {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+  }
+
+  /* policy */
+  .strip {
+    height: 96px;
+    overflow: hidden;
+  }
+  .strip img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 45%;
+    display: block;
+  }
+  @container dev (min-width: 1024px) {
+    .strip {
+      height: 112px;
+    }
+  }
+  .art {
+    display: grid;
+    gap: 24px;
+    padding-block: 16px 24px;
+  }
+  @container dev (min-width: 1024px) {
+    .art {
+      grid-template-columns: 1fr 240px;
+      gap: 48px;
+      align-items: start;
+    }
+    .art .toc-ph {
+      display: none;
+    }
+  }
+  .art .col {
+    max-width: 720px;
+  }
+  .art .col h2 {
+    font-size: 22px;
+    line-height: 1.3;
+    font-weight: 600;
+    margin: 32px 0 8px;
+  }
+  .art .col p {
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--ink);
+    margin-bottom: 12px;
+  }
+  .toc {
+    display: none;
+    position: sticky;
+    top: 88px;
+  }
+  @container dev (min-width: 1024px) {
+    .toc {
+      display: block;
+    }
+  }
+  .toc h3 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .toc a {
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+    padding: 0 12px;
+    border-left: 2px solid var(--line);
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .toc a[aria-current='true'] {
+    border-left-color: var(--brand);
+    color: var(--brand);
+    background: var(--tint);
+    font-weight: 500;
+  }
+  .toc-ph button {
+    width: 100%;
+    min-height: 44px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 16px;
+    background: var(--tint);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .toc-ph ol {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    margin-top: 8px;
+    display: none;
+  }
+  .toc-ph ol.open {
+    display: block;
+  }
+  .toc-ph ol a {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    padding: 0 16px;
+    font-size: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .dev .ph-block {
+    background: var(--page);
+    border: 1px dashed var(--edge);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+</style>
+
+<div class="vw">
+  <div class="vw-banner" role="note">
+    BẢN XEM PHƯƠNG ÁN · CHƯA DUYỆT · không phải ứng dụng đang chạy, không nối dữ liệu, không ghi,
+    không thanh toán. Dữ liệu là dữ liệu minh họa; ảnh là 7 ảnh minh họa AI có sẵn (không phải tiệm,
+    không phải SKU thật). Một giao diện sáng có chủ ý (light-only). Tài liệu:
+    docs/REDESIGN_PROPOSAL_INTER_CHUA_DUYET.md.
+  </div>
+  <div class="vw-bar" id="bar"></div>
+  <div class="stage" id="stage"></div>
+  <p class="vw-note" id="note"></p>
+</div>
+
+<script>
+  const IMG = '../../../apps/web/public/boutique/';
+  const PAGES = [
+    ['home', 'Trang chủ (01)'],
+    ['services', 'Dịch vụ (02)'],
+    ['product', 'Chi tiết sản phẩm (05)'],
+    ['booking', 'Đặt lịch, bước giờ (25)'],
+    ['account', 'Tài khoản (11)'],
+    ['order', 'Chi tiết đơn (18)'],
+    ['policy', 'Chính sách (34)'],
+  ];
+  const S = {
+    page: 'home',
+    dev: 'both',
+    h: 'ink',
+    mode: 'full',
+    fx: true,
+    grp: 'all',
+    q: '',
+    pv: 0,
+    th: 0,
+    qty: 1,
+    tab: 0,
+    added: false,
+    day: 27,
+    time: '',
+    tech: 0,
+    toc: 0,
+    tocm: false,
+    acc: 0,
+  };
+
+  const IC = {
+    user: 'M20 21a8 8 0 0 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
+    bag: 'M6 7h12l1 13H5zM9 7a3 3 0 0 1 6 0',
+    cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+    clock: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18',
+    pin: 'M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4',
+    phone:
+      'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2',
+    cr: 'M9 6l6 6-6 6',
+    cl: 'M15 6l-6 6 6 6',
+    cd: 'M6 9l6 6 6-6',
+    cu: 'M6 15l6-6 6 6',
+    ar: 'M5 12h14M13 6l6 6-6 6',
+    se: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',
+    ck: 'M5 12l5 5L20 7',
+    pa: 'M9 5v14M15 5v14',
+    pl: 'M8 5l11 7-11 7z',
+    home: 'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',
+    doc: 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6',
+    bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
+    mn: 'M5 12h14',
+    pls: 'M12 5v14M5 12h14',
+    mail: 'M3 6h18v12H3zM3 7l9 7 9-7',
+    gift: 'M4 11h16v9H4zM3 8h18v3H3zM12 8v12M12 8c-3 0-4-4-1-4 2 0 1 4 1 4zM12 8c3 0 4-4 1-4-2 0-1 4-1 4z',
+    warn: 'M12 4l9 16H3zM12 10v4M12 17v.5',
+    x: 'M6 6l12 12M18 6L6 18',
+    fb: 'M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z',
+    print: 'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z',
+  };
+  const ic = (n, c = '') =>
+    `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const vnd = (n) => n.toLocaleString('vi-VN') + ' ₫';
+
+  const SERV = [
+    {
+      id: 'goi',
+      name: 'Gội đầu',
+      img: 'hairwash',
+      line: 'Thư giãn da đầu, thoải mái tinh thần.',
+      rows: [
+        ['Gội thường', '30 – 45 phút', 40000],
+        ['Gội cặp', '30 – 45 phút', 55000],
+        ['Gội dưỡng sinh', '60 – 80 phút', 120000],
+      ],
+    },
+    {
+      id: 'da',
+      name: 'Chăm sóc da mặt',
+      img: 'facial',
+      line: 'Các liệu trình chăm sóc da mặt tại tiệm.',
+      rows: [
+        ['Làm sạch cơ bản', '45 phút', 180000],
+        ['Chăm sóc chuyên sâu', '75 phút', 320000],
+      ],
+    },
+    {
+      id: 'nail',
+      name: 'Nail',
+      img: 'nails',
+      line: 'Làm móng và sơn gel.',
+      rows: [
+        ['Làm móng', '60 phút', 120000],
+        ['Sơn gel', '45 phút', 150000],
+      ],
+    },
+    {
+      id: 'mas',
+      name: 'Massage',
+      img: 'massage',
+      line: 'Massage tay và thư giãn.',
+      rows: [
+        ['Massage tay', '30 phút', 100000],
+        ['Massage thư giãn', '60 phút', 250000],
+      ],
+    },
+  ];
+  const NAV = [
+    ['home', 'Tổng quan'],
+    ['cal', 'Đặt lịch'],
+    ['cal', 'Lịch hẹn của tôi'],
+    ['doc', 'Hóa đơn'],
+    ['gift', 'Điểm thưởng và ưu đãi'],
+    ['bag', 'Đơn hàng online'],
+    ['bell', 'Thông báo'],
+    ['user', 'Hồ sơ'],
+  ];
+  const HOURS = [
+    '09:00',
+    '09:30',
+    '10:00',
+    '10:30',
+    '11:00',
+    '13:30',
+    '14:00',
+    '15:30',
+    '16:00',
+    '17:00',
+    '18:30',
+    '19:30',
+  ];
+
+  function ann() {
+    return `<div class="ann" role="region" aria-label="Thông báo của tiệm"><button class="iconbtn ctl" aria-label="Tin trước">${ic('cl', 's')}</button><span>Thông báo mẫu (minh họa) <a href="#" data-nop>Xem ngay</a></span><button class="iconbtn ctl" aria-label="Tạm dừng">${ic('pa', 's')}</button><button class="iconbtn ctl" aria-label="Tin tiếp theo">${ic('cr', 's')}</button></div>`;
+  }
+  function header(cur) {
+    return `<header class="hdr"><div class="hdr-row">
+    <div class="l"><a class="lang" href="#" data-nop aria-label="Đổi ngôn ngữ"><b>VI</b><span>|</span>EN</a><nav aria-label="Chính"><a class="navl link" href="#" data-nop ${cur === 'services' ? 'aria-current="page"' : ''}>Dịch vụ</a><a class="navl link" href="#" data-nop ${cur === 'product' ? 'aria-current="page"' : ''}>Mỹ phẩm</a></nav></div>
+    <a class="mark" href="#" data-nop aria-label="Lucy Spa, về trang chủ">LUCY SPA</a>
+    <div class="r"><a class="lang" href="#" data-nop aria-label="Đổi ngôn ngữ"><b>VI</b><span>|</span>EN</a><a class="btn btn-outline cta" href="#" data-nop>Đặt lịch</a><a class="iconbtn" href="#" data-nop aria-label="Tài khoản">${ic('user')}</a><a class="iconbtn" href="#" data-nop aria-label="Giỏ hàng, 2 sản phẩm" style="position:relative">${ic('bag')}<span class="badge-n">2</span></a></div>
+  </div></header>`;
+  }
+  function tabbar(cur) {
+    const t = [
+      ['home', 'Trang chủ', 'home'],
+      ['svc', 'Dịch vụ', 'services'],
+      ['bag', 'Mỹ phẩm', 'product'],
+      ['cal', 'Đặt lịch', 'booking'],
+    ];
+    const icm = { home: 'home', svc: 'doc', bag: 'bag', cal: 'cal' };
+    return `<nav class="tabbar" aria-label="Điều hướng nhanh">${t.map((x) => `<a href="#" data-nop ${cur === x[2] ? 'aria-current="page"' : ''}>${ic(icm[x[0]])}${x[1]}</a>`).join('')}</nav>`;
+  }
+  function footer() {
+    return `<footer class="ftr"><div class="wrap"><div class="ftr-g"><div><div class="brand-l">LUCY SPA</div><p class="muted" style="font-size:14px;margin-top:8px">Tiệm spa nhỏ và mỹ phẩm chăm sóc tại nhà.</p><div class="social"><a class="iconbtn" href="#" data-nop aria-label="Facebook">${ic('fb')}</a></div></div>
+  <div class="cols"><div class="g-s"><h4>Dịch vụ</h4><ul>${SERV.map((s) => `<li><a href="#" data-nop>${s.name}</a></li>`).join('')}</ul></div><div class="g-p"><h4>Mỹ phẩm</h4><ul><li><a href="#" data-nop>Kem dưỡng</a></li><li><a href="#" data-nop>Serum</a></li><li><a href="#" data-nop>Làm sạch</a></li><li><a href="#" data-nop>Chống nắng</a></li></ul></div><div><h4>Thông tin</h4><ul><li><a href="#" data-nop>Liên hệ</a></li><li><a href="#" data-nop>Chính sách</a></li></ul></div></div></div>
+  <div class="base"><span>© 2026 Lucy Spa. Tất cả quyền được bảo lưu.</span><span><a class="link" href="#" data-nop>Điều khoản sử dụng</a> · <a class="link" href="#" data-nop>Chính sách bảo mật</a></span></div></div></footer>`;
+  }
+  function crumb(items) {
+    return `<nav class="crumb" aria-label="Đường dẫn"><ol>${items.map((x, i) => (i === items.length - 1 ? `<li aria-current="page">${x}</li>` : `<li><a class="link" href="#" data-nop>${x}</a></li>`)).join('')}</ol></nav>`;
+  }
+  function carousel(id, slides, label, cta) {
+    return `<div class="card panel"><div class="media" data-car="${id}" data-n="${slides.length}" data-i="0" role="group" aria-roledescription="carousel" aria-label="${label}">${slides.map((s, i) => `<div class="slide ${i ? '' : 'on'}"><img src="${IMG}${s[0]}-1200.webp" alt="" loading="lazy"><span class="cap">${s[1]}</span></div>`).join('')}
+    <button class="iconbtn nav prev" data-act="car" data-d="-1" aria-label="Trước">${ic('cl')}</button><button class="iconbtn nav next" data-act="car" data-d="1" aria-label="Sau">${ic('cr')}</button>
+    <div class="dots">${slides.map((_, i) => `<button data-act="cardot" data-i="${i}" aria-label="Ảnh ${i + 1}" aria-current="${i === 0}"></button>`).join('')}</div><button class="iconbtn pause" data-act="carp" aria-label="Tạm dừng">${ic('pa')}</button></div>
+  <div class="body"><h2 class="t-h2">${cta[0]}</h2><p class="t-lead">${cta[1]}</p><a class="btn btn-primary lg" href="#" data-nop>${cta[2]}${ic('ar', 'arr s')}</a></div></div>`;
+  }
+
+  function pHome() {
+    const ph = (n, id) =>
+      `<a class="tile lift" href="#" data-nop><div class="photo zoom"><img src="${IMG}${id}-720.webp" alt="" loading="lazy"></div><div class="nm">${n}${ic('cr', 's')}</div></a>`;
+    return `<main class="pg"><div class="wrap"><section class="intro" aria-labelledby="h-home"><h1 class="t-display" id="h-home">Chăm sóc tại tiệm. Nâng niu mỗi ngày.</h1><p class="t-lead">Dịch vụ thư giãn và mỹ phẩm chăm sóc tại nhà.</p></section>
+  <section class="hero2" aria-label="Hai lối vào">${carousel(
+    'svc',
+    [
+      ['hairwash', 'Gội đầu dưỡng sinh'],
+      ['facial', 'Chăm sóc da mặt'],
+      ['nails', 'Nail'],
+      ['massage', 'Massage thư giãn'],
+    ],
+    'Dịch vụ',
+    ['Dịch vụ tại Lucy Spa', 'Gội đầu · Chăm sóc da · Nail · Massage', 'Xem dịch vụ'],
+  )}${carousel(
+    'cos',
+    [
+      ['cream', 'Kem dưỡng'],
+      ['serum', 'Serum'],
+      ['skincare', 'Chăm sóc da'],
+    ],
+    'Mỹ phẩm',
+    ['Mỹ phẩm dành cho bạn', 'Kem dưỡng · Serum · Làm sạch', 'Khám phá mỹ phẩm'],
+  )}</section>
+  <section class="sec disc"><div><div class="dk round"><h2 class="t-h2">Một chút thư giãn</h2><p class="t-lead">Các nhóm dịch vụ tại tiệm.</p><div class="row">${[
+    ['Gội đầu', 'hairwash'],
+    ['Chăm sóc da', 'facial'],
+    ['Nail', 'nails'],
+    ['Massage', 'massage'],
+  ]
+    .map(
+      (x) =>
+        `<figure><div class="photo zoom"><img src="${IMG}${x[1]}-720.webp" alt="" loading="lazy"></div>${x[0]}</figure>`,
+    )
+    .join('')}</div></div>
+    <div class="ph"><h2 class="t-h2">Dịch vụ nổi bật</h2><div class="tiles">${ph('Gội đầu', 'hairwash')}${ph('Chăm sóc da mặt', 'facial')}${ph('Nail', 'nails')}${ph('Massage', 'massage')}</div></div></div>
+    <div><div class="dk port"><h2 class="t-h2">Chăm sóc tại nhà</h2><p class="t-lead">Các nhóm mỹ phẩm của tiệm.</p><div class="row">${[
+      ['Kem dưỡng', 'cream'],
+      ['Serum', 'serum'],
+      ['Làm sạch', 'skincare'],
+      ['Chống nắng', 'cream'],
+    ]
+      .map(
+        (x) =>
+          `<figure><div class="photo zoom"><img src="${IMG}${x[1]}-720.webp" alt="" loading="lazy"></div>${x[0]}</figure>`,
+      )
+      .join('')}</div></div>
+    <div class="ph"><h2 class="t-h2" style="margin-top:16px">Nhóm mỹ phẩm</h2><div class="tiles">${ph('Kem dưỡng', 'cream')}${ph('Serum', 'serum')}${ph('Làm sạch', 'skincare')}${ph('Chống nắng', 'cream')}</div></div></div></section>
+  <section class="brands" aria-label="Thương hiệu"><span class="eyebrow">Thương hiệu mỹ phẩm tại Lucy Spa</span><div class="logos">${[1, 2, 3, 4].map(() => '<div class="logo">Logo thương hiệu<br>(Chủ tiệm tải lên)</div>').join('')}</div></section>
+  <section class="sec"><div class="card shop"><div class="photo"><img src="${IMG}skincare-1200.webp" alt="" loading="lazy"></div><div class="info"><h2 class="t-h2">Một tiệm nhỏ, dành thời gian cho bạn.</h2><div class="fact">${ic('pin', 's')}<span>04 Nguyễn Quang Bích, Đà Nẵng</span></div><div class="fact">${ic('clock', 's')}<span>09:00 – 21:00</span></div><div class="fact">${ic('phone', 's')}<span>0934 936 101</span></div><div><a class="btn btn-primary" href="#" data-nop>Ghé Lucy Spa${ic('ar', 'arr s')}</a></div></div></div></section></div></main>`;
+  }
+
+  function pServices() {
+    const list = SERV.filter((s) => S.grp === 'all' || S.grp === s.id);
+    const q = S.q.trim().toLowerCase();
+    const shown = list
+      .map((s) => ({ ...s, rows: s.rows.filter((r) => !q || r[0].toLowerCase().includes(q)) }))
+      .filter((s) => s.rows.length);
+    const total = shown.reduce((n, s) => n + s.rows.length, 0);
+    const chips = [['all', 'Tất cả'], ...SERV.map((s) => [s.id, s.name])];
+    const group = (
+      s,
+    ) => `<section class="grp" aria-labelledby="g-${s.id}"><div class="banner zoom"><img src="${IMG}${s.img}-1200.webp" alt=""><div class="tx"><h2 class="t-h2" id="g-${s.id}">${s.name}</h2><p>${s.line}</p></div></div>
+    <div><div class="svc-dk tblwrap"><table class="tbl"><thead><tr><th>Tên dịch vụ</th><th>Thời gian</th><th class="r">Giá (VND)</th><th><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Thao tác</span></th></tr></thead><tbody>${s.rows.map((r) => `<tr><td style="font-weight:500">${r[0]}</td><td class="muted">${r[1]}</td><td class="r price">${vnd(r[2])}</td><td class="r"><a class="link" href="#" data-nop style="margin-right:16px;display:inline-flex;min-height:44px;align-items:center">Chi tiết</a><a class="btn btn-primary" href="#" data-nop>Đặt lịch</a></td></tr>`).join('')}</tbody></table></div>
+    <div class="svc-ph">${s.rows.map((r) => `<div class="svc-card lift"><div class="top"><div><div style="font-weight:600">${r[0]}</div><div class="t-cap" style="display:flex;gap:4px;align-items:center">${ic('clock', 's')}${r[1]}</div></div><div class="price">${vnd(r[2])}</div></div><div class="acts"><a class="btn btn-ghost" href="#" data-nop>Chi tiết</a><a class="btn btn-primary" href="#" data-nop>Đặt lịch</a></div></div>`).join('')}</div></div></section>`;
+    return `<main class="pg"><div class="wrap"><div class="head"><span class="eyebrow">Dịch vụ</span><h1 class="t-h1">Danh sách dịch vụ</h1><p class="t-lead">Các liệu trình chăm sóc tại tiệm. Giá và thời gian trong bản xem là dữ liệu minh họa.</p></div>
+  <div class="toolbar"><div class="rail m" id="rail" role="group" aria-label="Nhóm dịch vụ"><span class="mk" aria-hidden="true"></span>${chips.map((c) => `<button class="chip" data-act="grp" data-g="${c[0]}" aria-pressed="${S.grp === c[0]}">${c[1]}</button>`).join('')}</div><label class="search"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Tìm dịch vụ</span>${ic('se', 's')}<input class="field" data-act="q" type="search" placeholder="Tìm dịch vụ…" value="${esc(S.q)}"></label></div>
+  <p class="status" role="status" style="margin-bottom:12px">${total} dịch vụ</p>
+  ${shown.length ? shown.map(group).join('') : `<div class="card" style="text-align:center;display:grid;gap:12px;justify-items:center"><p class="t-h3">Không có dịch vụ khớp</p><p class="muted">Thử từ khóa khác hoặc xóa nội dung tìm.</p><button class="btn btn-outline" data-act="clearq">Xóa nội dung tìm</button></div>`}</div></main>`;
+  }
+
+  function pProduct() {
+    const V = [
+      ['30 ml', 350000],
+      ['60 ml', 580000],
+    ];
+    const IMGS = ['cream', 'skincare', 'serum'];
+    const tabs = ['Mô tả sản phẩm', 'Thành phần', 'Hướng dẫn sử dụng'];
+    const txt =
+      '[Nội dung do Chủ tiệm nhập trong quản trị. Bản xem không tự viết mô tả hay công dụng.]';
+    const rel = [
+      ['Sản phẩm mẫu 1', 'serum', 280000],
+      ['Sản phẩm mẫu 2', 'skincare', 420000],
+      ['Sản phẩm mẫu 3', 'cream', 250000],
+      ['Sản phẩm mẫu 4', 'serum', 320000],
+    ];
+    return `<main class="pg"><div class="wrap">${crumb(['Trang chủ', 'Mỹ phẩm', 'Kem dưỡng', 'Kem dưỡng ẩm dịu nhẹ (mẫu)'])}
+  <div class="pdp"><div class="gal"><div class="main"><img src="${IMG}${IMGS[S.th]}-1200.webp" alt="Ảnh minh họa, không phải sản phẩm thật"></div><div class="th" role="group" aria-label="Ảnh sản phẩm">${IMGS.map((m, i) => `<button data-act="th" data-i="${i}" aria-current="${S.th === i}" aria-label="Ảnh ${i + 1}"><img src="${IMG}${m}-720.webp" alt=""></button>`).join('')}</div></div>
+  <div class="buy"><span class="eyebrow">Thương hiệu mẫu</span><h1 class="t-h1">Kem dưỡng ẩm dịu nhẹ (mẫu)</h1><div class="pr">${vnd(V[S.pv][1] * 1)}</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="badge b-ok">${ic('ck')}Còn hàng</span><span class="t-cap">Tình trạng là dữ liệu minh họa</span></div>
+  <div><div class="t-label" style="margin-bottom:8px" id="vl">Dung tích</div><div class="var" role="group" aria-labelledby="vl">${V.map((v, i) => `<button data-act="pv" data-i="${i}" aria-pressed="${S.pv === i}">${v[0]}</button>`).join('')}</div></div>
+  <div class="buyrow"><div><div class="t-label" style="margin-bottom:8px">Số lượng</div><div class="qty"><button data-act="qty" data-d="-1" aria-label="Giảm">${ic('mn', 's')}</button><output aria-live="polite">${S.qty}</output><button data-act="qty" data-d="1" aria-label="Tăng">${ic('pls', 's')}</button></div></div><button class="btn btn-primary lg" data-act="add">${ic('bag', 's')}Thêm vào giỏ</button></div>
+  <div class="sim ${S.added ? 'on' : ''}" role="status">${S.added ? ic('ck', 's') + 'Mô phỏng: chưa thêm vào giỏ thật.' : ''}</div>
+  <p class="t-cap">Giao hàng và đổi trả theo chính sách của Lucy Spa. <a class="link brand" href="#" data-nop>Xem chính sách</a></p></div></div>
+  <section class="card dk2" aria-label="Chi tiết"><div class="tabs" role="tablist">${tabs.map((t, i) => `<button role="tab" data-act="tab" data-i="${i}" aria-selected="${S.tab === i}">${t}</button>`).join('')}</div><p>${txt}</p></section>
+  <section class="card ph2 acc" aria-label="Chi tiết">${tabs.map((t, i) => `<div><button data-act="acc" data-i="${i}" aria-expanded="${S.acc === i}">${t}${ic(S.acc === i ? 'cu' : 'cd', 's')}</button><div class="pn ${S.acc === i ? 'open' : ''}"><div><p>${txt}</p></div></div></div>`).join('')}</section>
+  <section class="sec" style="padding-bottom:0"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px;gap:12px"><h2 class="t-h2">Sản phẩm liên quan</h2><a class="link brand" href="#" data-nop>Xem tất cả</a></div><div class="rel">${rel.map((r) => `<a class="card pcard lift zoom" href="#" data-nop><div class="photo"><img src="${IMG}${r[1]}-720.webp" alt="" loading="lazy"></div><span class="eyebrow">Thương hiệu mẫu</span><span class="nm">${r[0]}</span><span class="price">${vnd(r[2])}</span></a>`).join('')}</div></section></div></main>`;
+  }
+
+  function pBooking() {
+    const days = [];
+    for (let d = 1; d <= 31; d++) days.push(d);
+    const pad = 3;
+    const today = 22;
+    const techs = ['Không yêu cầu cụ thể', 'Kỹ thuật viên A (mẫu)', 'Kỹ thuật viên B (mẫu)'];
+    const when = S.time ? `Thứ Ba ${S.day}/10/2026, ${S.time}` : 'Chưa chọn';
+    return `<main class="pg"><div class="wrap">${crumb(['Trang chủ', 'Tài khoản', 'Đặt lịch'])}
+  <div class="bk-t"><h1 class="t-h1">Đặt lịch — thời gian và kỹ thuật viên</h1><ol class="steps" aria-label="Các bước"><li class="done"><span class="n">${ic('ck', 's')}</span><span class="nm">Dịch vụ</span></li><li class="done"><span class="n">${ic('ck', 's')}</span><span class="nm">Khách</span></li><li class="cur" aria-current="step"><span class="n">3</span><span class="nm">Kỹ thuật viên &amp; thời gian</span></li><li><span class="n">4</span><span class="nm">Xác nhận</span></li></ol></div>
+  <div class="bk"><div class="card"><h2 class="t-h3" style="margin-bottom:12px">Kỹ thuật viên</h2><div class="tech" role="group" aria-label="Kỹ thuật viên">${techs.map((t, i) => `<button data-act="tech" data-i="${i}" aria-pressed="${S.tech === i}">${S.tech === i ? ic('ck', 's') : ''}${t}</button>`).join('')}</div>
+  <div class="cols2"><div><h2 class="t-h3" style="margin:24px 0 12px">Chọn ngày <span class="muted" style="font-weight:400;font-size:14px">· Tháng 10/2026</span></h2><div class="cal" role="group" aria-label="Lịch tháng 10 năm 2026">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((x) => `<div class="dh">${x}</div>`).join('')}${Array.from({ length: pad }, () => '<div class="pad"></div>').join('')}${days.map((d) => `<button data-act="day" data-d="${d}" ${d <= today ? 'disabled' : ''} aria-pressed="${S.day === d}" aria-label="${d} tháng 10${d <= today ? ', không đặt được' : ''}">${d}</button>`).join('')}</div>
+  </div><div><h2 class="t-h3" style="margin:24px 0 12px">Chọn giờ bắt đầu <span class="muted" style="font-weight:400;font-size:14px">· giờ minh họa</span></h2><div class="times" role="group" aria-label="Giờ bắt đầu">${HOURS.map((h) => `<button data-act="time" data-t="${h}" aria-pressed="${S.time === h}">${S.time === h ? ic('ck', 's') : ''}${h}</button>`).join('')}</div></div></div>
+  <div class="acts-r"><a class="btn btn-ghost" href="#" data-nop>Quay lại</a><button class="btn btn-primary" ${S.time ? '' : 'disabled'} data-nop>Tiếp tục${ic('ar', 'arr s')}</button></div></div>
+  <aside class="card" aria-label="Tóm tắt"><h2 class="t-h3" style="margin-bottom:12px">Tóm tắt lịch hẹn</h2><dl class="dl2"><div><dt>Dịch vụ</dt><dd>Gội dưỡng sinh (mẫu)</dd></div><div><dt>Thời lượng</dt><dd>60 – 80 phút</dd></div><div><dt>Khách</dt><dd>Bạn</dd></div><div><dt>Kỹ thuật viên</dt><dd>${techs[S.tech]}</dd></div><div><dt>Thời gian</dt><dd>${when}</dd></div></dl><div class="sum-tot"><span>Tạm tính</span><span>${vnd(120000)}</span></div><p class="t-cap" style="margin-top:8px">Giá chỉ để tham khảo; thanh toán thực tế được tính tại quầy.</p></aside></div></div></main>`;
+  }
+
+  function sidebar(cur) {
+    return `<nav class="card side" aria-label="Tài khoản"><h2>Tài khoản của tôi</h2>${NAV.map((n, i) => `<a href="#" data-nop ${i === cur ? 'aria-current="page"' : ''}>${ic(n[0], 's')}${n[1]}</a>`).join('')}</nav>`;
+  }
+  function atabs(cur) {
+    return `<nav class="atabs" aria-label="Tài khoản">${NAV.map((n, i) => `<a href="#" data-nop ${i === cur ? 'aria-current="page"' : ''}>${n[1].replace(' của tôi', '').replace(' và ưu đãi', '')}</a>`).join('')}</nav><label class="picker"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Điều hướng tài khoản</span><select class="field" aria-label="Điều hướng tài khoản">${NAV.map((n, i) => `<option ${i === cur ? 'selected' : ''}>${n[1]}</option>`).join('')}</select></label>`;
+  }
+  function pAccount() {
+    const inv = [
+      ['12/10/2026', 'INV-241012-A00001', '450.000 ₫', 'ok', 'Đã thanh toán'],
+      ['28/09/2026', 'INV-240928-A00002', '870.000 ₫', 'ok', 'Đã thanh toán'],
+      ['15/09/2026', 'INV-240915-A00003', '320.000 ₫', 'warn', 'Chờ thanh toán'],
+      ['02/09/2026', 'INV-240902-A00004', '150.000 ₫', 'neu', 'Đã hủy'],
+    ];
+    const bd = { ok: ['b-ok', 'ck'], warn: ['b-warn', 'warn'], neu: ['b-neu', 'x'] };
+    const nt = [
+      ['Hóa đơn của bạn đã được thanh toán đủ.', '12/10', false],
+      ['Đơn hàng online của bạn đã được gửi đi.', '10/10', false],
+      ['Đơn hàng online của bạn đã giao xong.', '09/10', true],
+    ];
+    return `<main class="pg"><div class="wrap">${crumb(['Trang chủ', 'Tài khoản'])}<div class="acct">${sidebar(0)}<div class="acol">${atabs(0)}
+  <div class="ahead"><div class="ahead-t" style="display:grid;gap:8px"><h1 class="t-h1">Xin chào, [Tên khách mẫu]</h1><p class="t-lead">Lịch hẹn, hóa đơn và điểm thưởng của bạn tại Lucy Spa.</p></div><div class="pic"><img src="${IMG}skincare-720.webp" alt=""></div></div>
+  <div class="grid2"><section class="card"><div class="card-h"><span class="ico">${ic('cal', 's')}</span><h2 class="t-h3">Lịch hẹn sắp tới</h2><a class="link brand t-label" href="#" data-nop>Xem tất cả</a></div><div style="font-weight:600">Gội dưỡng sinh (mẫu)</div><div class="dl2" style="margin-block:8px"><div><dt>Ngày</dt><dd>Chủ Nhật, 25/10/2026</dd></div><div><dt>Giờ</dt><dd>10:00 – 11:00</dd></div></div><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><a class="btn btn-primary" href="#" data-nop>Xem chi tiết</a><span class="badge b-ok">${ic('ck')}Đã xác nhận</span></div></section>
+  <section class="card"><div class="card-h"><span class="ico">${ic('gift', 's')}</span><h2 class="t-h3">Điểm thưởng</h2></div><div class="grid2" style="gap:12px"><div><div class="t-cap">Điểm Lucy Spa</div><div class="big">620 điểm</div></div><div><div class="t-cap">Điểm Lucy Beauty</div><div class="big">1.450 điểm</div></div></div><a class="btn btn-outline" href="#" data-nop style="margin-top:12px">Xem chi tiết</a></section></div>
+  <div class="grid2 g3"><section class="card"><div class="card-h"><span class="ico">${ic('doc', 's')}</span><h2 class="t-h3">Hóa đơn gần đây</h2><a class="link brand t-label" href="#" data-nop>Xem tất cả</a></div><div class="rows"><div class="th-dk"><span>Ngày</span><span>Mã hóa đơn</span><span>Tổng tiền</span><span>Trạng thái</span></div>${inv.map((r) => `<div class="tr"><div class="c"><small>Ngày</small>${r[0]}</div><div class="c"><small>Mã hóa đơn</small><a class="link brand" href="#" data-nop style="min-height:44px;display:inline-flex;align-items:center">${r[1]}</a></div><div class="c"><small>Tổng tiền</small><b style="font-weight:600">${r[2]}</b></div><div class="c"><small>Trạng thái</small><span><span class="badge ${bd[r[3]][0]}">${ic(bd[r[3]][1])}${r[4]}</span></span></div></div>`).join('')}</div></section>
+  <section class="card"><div class="card-h"><span class="ico">${ic('bell', 's')}</span><h2 class="t-h3">Thông báo gần đây</h2></div><ul class="feed">${nt.map((n) => `<li><span class="dot ${n[2] ? 'read' : ''}" aria-hidden="true"></span><div class="tx"><a href="#" data-nop>${n[0]}</a>${n[2] ? '' : '<span class="t-cap">Chưa đọc</span>'}</div><time>${n[1]}</time></li>`).join('')}</ul></section></div></div></div></div></main>`;
+  }
+
+  function pOrder() {
+    const st = [
+      ['Đã thanh toán', '10:05 Thứ 7, 10/10/2026', 'done'],
+      ['Chuẩn bị hàng', '', 'done'],
+      ['Đang giao hàng', '09:00 CN, 11/10/2026', 'cur'],
+      ['Đã nhận hàng', '', ''],
+    ];
+    const dot = (s) => `<span class="dotn">${s === 'done' ? ic('ck', 's') : ''}</span>`;
+    return `<main class="pg"><div class="wrap">${crumb(['Trang chủ', 'Tài khoản', 'Đơn hàng', 'Chi tiết đơn hàng'])}<div class="acct">${sidebar(5)}<div class="acol">${atabs(5)}
+  <div class="ahead"><div style="display:grid;gap:8px"><h1 class="t-h1">Chi tiết đơn hàng</h1><p class="t-lead">Mã đơn DH-241008-C3 (mẫu) · Đặt lúc 10:00 Thứ 7, 10/10/2026</p></div></div>
+  <section class="card"><div class="ohead" style="margin-bottom:16px"><h2 class="t-h3" style="flex:1">Trạng thái đơn hàng</h2><span class="badge b-info">${ic('bag')}Đang giao</span></div>
+  <ol class="stepper" aria-label="Tiến trình đơn hàng">${st.map((s) => `<li class="${s[2]}" ${s[2] === 'cur' ? 'aria-current="step"' : ''}>${dot(s[2])}<span class="tt">${s[0]}</span><span class="ts">${s[1]}</span></li>`).join('')}</ol>
+  <ol class="vlist" aria-label="Tiến trình đơn hàng">${st.map((s) => `<li class="${s[2]}" ${s[2] === 'cur' ? 'aria-current="step"' : ''}>${dot(s[2])}<div><div class="tt">${s[0]}</div><div class="ts">${s[1]}</div></div></li>`).join('')}</ol></section>
+  <div class="grid2 g3"><section class="card"><h2 class="t-h3" style="margin-bottom:8px">Sản phẩm</h2><ul class="lines"><li><span>Kem dưỡng ẩm dịu nhẹ (50 ml)<br><span class="t-cap">1 × 435.000 ₫</span></span><b style="font-weight:600">435.000 ₫</b></li><li><span>Sữa rửa mặt dịu nhẹ (120 ml)<br><span class="t-cap">2 × 150.000 ₫</span></span><b style="font-weight:600">300.000 ₫</b></li></ul><p class="t-cap" style="margin-top:8px">Sản phẩm mẫu; chưa có ảnh vì dữ liệu đơn hàng không có trường ảnh.</p></section>
+  <section class="card"><h2 class="t-h3" style="margin-bottom:12px">Tóm tắt đơn hàng</h2><dl class="dl2"><div><dt>Tạm tính</dt><dd>735.000 ₫</dd></div><div><dt>Giao hàng</dt><dd>30.000 ₫</dd></div></dl><div class="sum-tot"><span>Tổng cộng</span><span>765.000 ₫</span></div><h3 class="t-label" style="margin-top:16px">Địa chỉ giao hàng</h3><p style="font-size:14px">[Địa chỉ mẫu]</p></section></div></div></div></div></main>`;
+  }
+
+  function pPolicy() {
+    const secs = [
+      'Thông tin thu thập',
+      'Mục đích sử dụng',
+      'Chia sẻ thông tin',
+      'Lưu trữ và bảo vệ',
+      'Quyền của khách',
+      'Liên hệ',
+    ];
+    const ph = '[Văn bản chính sách do Chủ tiệm duyệt. Bản xem không viết nội dung pháp lý.]';
+    return `<main class="pg"><div class="strip"><img src="${IMG}skincare-1200.webp" alt=""></div><div class="wrap">${crumb(['Trang chủ', 'Chính sách bảo mật'])}<div class="art"><article class="col"><span class="eyebrow">Chính sách</span><h1 class="t-h1" style="margin-top:4px">Chính sách bảo mật thông tin cá nhân</h1><p class="muted" style="font-size:14px;margin-top:4px">Cập nhật 15/10/2026 (ngày minh họa)</p>
+  <div class="toc-ph" style="margin-top:16px"><button data-act="tocm" aria-expanded="${S.tocm}">${ic('doc', 's')}<span style="flex:1;text-align:left;margin-left:8px">Nội dung bài viết</span>${ic(S.tocm ? 'cu' : 'cd', 's')}</button><ol class="${S.tocm ? 'open' : ''}">${secs.map((s, i) => `<li><a href="#" data-act="toc" data-i="${i}">${i + 1}. ${s}</a></li>`).join('')}</ol></div>
+  ${secs.map((s, i) => `<h2 id="s${i}">${i + 1}. ${s}</h2><p class="ph-block">${ph}</p>`).join('')}</article>
+  <aside class="toc" aria-label="Mục lục"><h3>Mục lục</h3>${secs.map((s, i) => `<a href="#" data-act="toc" data-i="${i}" aria-current="${S.toc === i}">${i + 1}. ${s}</a>`).join('')}</aside></div></div></main>`;
+  }
+
+  const RENDER = {
+    home: pHome,
+    services: pServices,
+    product: pProduct,
+    booking: pBooking,
+    account: pAccount,
+    order: pOrder,
+    policy: pPolicy,
+  };
+  const CUR = {
+    home: 'home',
+    services: 'services',
+    product: 'product',
+    booking: 'booking',
+    account: 'home',
+    order: 'home',
+    policy: 'home',
+  };
+  const NOTE = {
+    home: 'Trang chủ: hai panel hero bằng nhau, hai carousel độc lập (crossfade 700 ms, nút trước/sau/chấm/tạm dừng 44 px), danh sách khám phá, dải thương hiệu (chỗ cho logo Chủ tiệm tải lên), dải tiệm với địa chỉ/giờ/điện thoại thật trong tài liệu bàn giao.',
+    services:
+      'Dịch vụ: chip "Tất cả" đầu, vạch trượt 320 ms, tìm kiếm kết hợp với nhóm đang chọn, số dịch vụ đồng bộ. Phone: mỗi dịch vụ một thẻ, hai nút cạnh nhau. Tên, giá, thời gian là dữ liệu minh họa.',
+    product:
+      'Chi tiết sản phẩm: chọn dung tích đổi giá, ảnh nhỏ đổi ảnh chính, số lượng, nút thêm vào giỏ chỉ mô phỏng. Mô tả là chỗ trống cho nội dung của Chủ tiệm (không viết công dụng). Phone: mô tả thành accordion.',
+    booking:
+      'Đặt lịch bước 25: ngày là lưới 7 cột ô 44 px (ngày đã qua tắt), giờ là nút 44 px, chọn có dấu tích (không chỉ màu), tóm tắt cập nhật; "Tiếp tục" khóa tới khi chọn giờ. Giờ trống là dữ liệu minh họa.',
+    account:
+      'Tài khoản tổng quan: sidebar (≥ 1024), tab (768 đến 1023), picker (dưới 768). Hóa đơn gần đây không cuộn ngang ở desktop; phone xếp hai cột nhãn-giá trị. Thông báo: cả dòng là liên kết, chấm kèm chữ "Chưa đọc".',
+    order:
+      'Chi tiết đơn: trong khung tài khoản; tiến trình NGANG từ 768 px (sửa lỗi A1), danh sách dọc dưới 768. Không có ảnh sản phẩm vì dữ liệu đơn hàng chưa có trường ảnh.',
+    policy:
+      'Chính sách: cột đọc 720 px, mục lục dính (desktop) / thu gọn (phone). Nội dung là chỗ trống, văn bản pháp lý là của Chủ tiệm.',
+  };
+
+  function bar() {
+    const b = (act, val, label, on) =>
+      `<button class="vw-btn" data-act="${act}" data-v="${val}" aria-pressed="${on}">${label}</button>`;
+    return `<div class="vw-grp"><span class="vw-lab">Trang</span>${PAGES.map((p) => b('page', p[0], p[1], S.page === p[0])).join('')}</div>
+  <div class="vw-grp"><span class="vw-lab">Thiết bị</span>${b('dev', 'both', 'Cả hai', S.dev === 'both')}${b('dev', 'd', 'Desktop 1440', S.dev === 'd')}${b('dev', 'm', 'Phone 390', S.dev === 'm')}</div>
+  <div class="vw-grp"><span class="vw-lab">Tiêu đề</span>${b('h', 'ink', 'Ink (đề xuất Q2)', S.h === 'ink')}${b('h', 'brand', 'Burgundy (hiện tại)', S.h === 'brand')}</div>
+  <div class="vw-grp"><span class="vw-lab">Khung</span>${b('mode', 'full', 'Toàn trang', S.mode === 'full')}${b('mode', 'scroll', 'Cuộn trong khung', S.mode === 'scroll')}</div>
+  <div class="vw-grp"><span class="vw-lab">Hiệu ứng</span>${b('fx', 'on', 'Bật', S.fx)}${b('fx', 'off', 'Tắt (giảm chuyển động)', !S.fx)}</div>`;
+  }
+  function frame(kind) {
+    const w = kind === 'd' ? 1440 : 390;
+    const body = `${ann()}${header(CUR[S.page])}${RENDER[S.page]()}${footer()}${tabbar(CUR[S.page])}`;
+    return `<div class="fr" data-w="${w}"><p class="fr-cap">${kind === 'd' ? 'Desktop 1440' : 'Phone 390'} · minh họa, chưa duyệt</p><div class="fr-body" style="width:${w}px"><div class="dev ${S.mode === 'scroll' ? 'scroll' : ''} ${kind === 'd' ? 'wide' : ''} ${S.fx ? '' : 'no-fx'}" data-h="${S.h}" style="width:${w}px">${body}</div></div></div>`;
+  }
+  let timers = [];
+  function mount() {
+    document.getElementById('bar').innerHTML = bar();
+    const st = document.getElementById('stage');
+    st.innerHTML = (S.dev === 'm' ? '' : frame('d')) + (S.dev === 'd' ? '' : frame('m'));
+    document.getElementById('note').textContent =
+      NOTE[S.page] + ' Ảnh là minh họa AI; dữ liệu là dữ liệu minh họa.';
+    fit();
+    railMark();
+    startCars();
+  }
+  function fit() {
+    const st = document.getElementById('stage');
+    st.style.zoom = 1;
+    const total =
+      [...st.querySelectorAll('.fr')].reduce((n, f) => n + Number(f.dataset.w) + 2, 0) +
+      24 * (st.children.length - 1);
+    const avail = document.querySelector('.vw').clientWidth;
+    st.style.zoom = Math.min(1, avail / total);
+  }
+  function railMark() {
+    document.querySelectorAll('.rail.m').forEach((r) => {
+      const on = r.querySelector('.chip[aria-pressed="true"]');
+      const mk = r.querySelector('.mk');
+      if (!on || !mk) return;
+      mk.style.width = on.offsetWidth + 'px';
+      mk.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
+    });
+  }
+  function show(c, i) {
+    const n = Number(c.dataset.n);
+    i = (i + n) % n;
+    c.dataset.i = i;
+    c.querySelectorAll('.slide').forEach((s, k) => s.classList.toggle('on', k === i));
+    c.querySelectorAll('.dots button').forEach((d, k) =>
+      d.setAttribute('aria-current', String(k === i)),
+    );
+  }
+  function setPaused(c, on) {
+    c.dataset.paused = on ? '1' : '0';
+    const b = c.querySelector('.pause');
+    b.setAttribute('aria-label', on ? 'Phát' : 'Tạm dừng');
+    b.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${on ? IC.pl : IC.pa}"/></svg>`;
+  }
+  function startCars() {
+    timers.forEach(clearInterval);
+    timers = [];
+    if (!S.fx || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll('[data-car]').forEach((c) => {
+      const ms = c.dataset.car === 'svc' ? 6000 : 7000;
+      timers.push(
+        setInterval(() => {
+          if (
+            c.dataset.paused === '1' ||
+            c.matches(':hover') ||
+            c.contains(document.activeElement) ||
+            document.hidden
+          )
+            return;
+          show(c, Number(c.dataset.i) + 1);
+        }, ms),
+      );
+    });
+  }
+  document.addEventListener('click', (e) => {
+    const nop = e.target.closest('[data-nop]');
+    if (nop) {
+      e.preventDefault();
+      return;
+    }
+    const t = e.target.closest('[data-act]');
+    if (!t) return;
+    const a = t.dataset.act;
+    const v = t.dataset.v;
+    if (a === 'car') {
+      const c = t.closest('[data-car]');
+      setPaused(c, true);
+      show(c, Number(c.dataset.i) + Number(t.dataset.d));
+      return;
+    }
+    if (a === 'cardot') {
+      const c = t.closest('[data-car]');
+      setPaused(c, true);
+      show(c, Number(t.dataset.i));
+      return;
+    }
+    if (a === 'carp') {
+      const c = t.closest('[data-car]');
+      setPaused(c, c.dataset.paused !== '1');
+      return;
+    }
+    if (a === 'page') {
+      S.page = v;
+      Object.assign(S, {
+        grp: 'all',
+        q: '',
+        pv: 0,
+        th: 0,
+        qty: 1,
+        tab: 0,
+        added: false,
+        day: 27,
+        time: '',
+        tech: 0,
+        toc: 0,
+        tocm: false,
+        acc: 0,
+      });
+    } else if (a === 'dev') S.dev = v;
+    else if (a === 'h') S.h = v;
+    else if (a === 'mode') S.mode = v;
+    else if (a === 'fx') S.fx = v === 'on';
+    else if (a === 'grp') S.grp = t.dataset.g;
+    else if (a === 'clearq') S.q = '';
+    else if (a === 'pv') {
+      S.pv = Number(t.dataset.i);
+    } else if (a === 'th') S.th = Number(t.dataset.i);
+    else if (a === 'tab') S.tab = Number(t.dataset.i);
+    else if (a === 'acc') S.acc = Number(t.dataset.i);
+    else if (a === 'qty') S.qty = Math.max(1, Math.min(9, S.qty + Number(t.dataset.d)));
+    else if (a === 'add') S.added = true;
+    else if (a === 'day') S.day = Number(t.dataset.d);
+    else if (a === 'time') S.time = t.dataset.t;
+    else if (a === 'tech') S.tech = Number(t.dataset.i);
+    else if (a === 'toc') {
+      e.preventDefault();
+      S.toc = Number(t.dataset.i);
+      S.tocm = false;
+    } else if (a === 'tocm') S.tocm = !S.tocm;
+    mount();
+  });
+  document.addEventListener('input', (e) => {
+    const t = e.target.closest('[data-act="q"]');
+    if (!t) return;
+    S.q = t.value;
+    const pos = t.selectionStart;
+    mount();
+    const n = document.querySelector('[data-act="q"]');
+    if (n) {
+      n.focus();
+      n.setSelectionRange(pos, pos);
+    }
+  });
+  window.addEventListener('resize', () => {
+    fit();
+    railMark();
+  });
+  if (document.fonts && document.fonts.ready)
+    document.fonts.ready.then(() => {
+      railMark();
+      fit();
+    });
+  mount();
+</script>

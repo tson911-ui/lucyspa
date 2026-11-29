@@ -3,6 +3,7 @@
    setting; the favicon is the one thing that still follows it. Do not add a dark block or a prefers-color-scheme rule. */
 :root {
   color-scheme: light;
+  --ls-link-decoration: underline;
 
   /* Surfaces */
   --ls-bg-page: #fdf4f2;
@@ -189,6 +190,8 @@
   --ls-dur-pop: 180ms;
   --ls-dur-wiggle: 800ms;
   --ls-dur-sheen: 700ms;
+  /* A confirmed value that changed glows softly (a cart total after the server answered): once, never looping. */
+  --ls-dur-flash: 700ms;
   --ls-site-header-h-compact: 3rem;
   --ls-header-shrink: calc(var(--ls-site-header-h) - var(--ls-site-header-h-compact));
   --ls-header-shrink-at: 3rem;
@@ -250,8 +253,9 @@
   /* The height of an official store badge's artwork (Apple's badge is 40 px; Google's is drawn to match). */
   --ls-store-badge-h: 2.5rem;
   /* Public chrome sizes */
-  --ls-site-header-h: 3.5rem;
-  --ls-tab-bar-h: 4.5rem;
+  /* Owner, 2026-10-30 (the header shrinks when the page scrolls): the bar at the top of the page is 64 px high on a phone and 80 px from 768 px (it was 56 and 72); once the page has scrolled under it, it is 52 and 64 px (`-scrolled`). */
+  --ls-site-header-h: 4rem;
+  --ls-site-header-h-scrolled: 3.25rem;
   /* Button press feedback (micro-interaction); 1 = none */
   --ls-press-scale: 0.98;
   /* Where a drawer slides in from (start-side drawers override with -100%) */
@@ -319,6 +323,7 @@
     --ls-dur-pop: 0ms;
     --ls-dur-wiggle: 0ms;
     --ls-dur-sheen: 0ms;
+    --ls-dur-flash: 0ms;
     --ls-dur-pulse: 0ms;
     --ls-pulse-scale: 1;
     --ls-pop-scale: 1;
@@ -344,6 +349,18 @@
    the staff areas read the values above, so they do not change. A color or radius is declared here only; customer.css and staff.css never redefine one.
    Colors: a #f5f5f7 page with white surfaces, no shadow, no gradient, radius 8 / 18 / pill, one accent. */
 [data-ui='v2'] {
+  /* The five member tiers' mark colours (Owner, 2026-11-01, the member tier table): silver, a yellow-toned one for the second tier, platinum, diamond and ruby, by RANK in the tier table (1 to 5) and never by a name,
+     each at least 3 : 1 on white. The second tier's tone is the Owner's request and a scoped exception to "no yellow decoration" (DESIGN.md 18.5.1): it colours that tier's small badge in the account's tier table and
+     nothing else. The badge's shape also tells the tiers apart. */
+  /* A closing banner's height (Owner, 2026-11-01): the services strip's own least height (15.3125 rem, 245 px), shared with the cosmetics banner so the two read as one size. */
+  --ls-banner-h: 15.3125rem;
+  /* Owner, 2026-11-02: the three metals are told apart by tone as well as by their place: the first a light neutral grey (silver), the second the warm tone, the third a darker slate (platinum is the denser metal); the stones keep
+     their cyan and red. Each is still at least 3 : 1 on white. */
+  --ls-tier-ink-1: #8b929b;
+  --ls-tier-ink-2: #b58500;
+  --ls-tier-ink-3: #4f6074;
+  --ls-tier-ink-4: #2a8bb5;
+  --ls-tier-ink-5: #b3263e;
   /* One surface rule (Owner, 2026-10-18): the page is always #f5f5f7 and every card, tile, panel, table, form box, modal and dropdown on it is
      white. There are no alternating bands: both band tokens are the page color (kept as names for the sections that read them). */
   --ls-band-base: #f5f5f7;
@@ -562,10 +579,360 @@
   --ls-lh-small: 1.5;
   --ls-link: #60212a;
   --ls-link-rest-decoration: none;
+  /* Whether a link draws a line under its words (hover, press, running text): the staff areas keep the underline (this default); the customer site sets it to none, DESIGN.md 18.4 "No decorative line under words". */
+  --ls-link-decoration: underline;
   --ls-brand-fill-pressed: #60212a;
   --ls-secondary-hover-bg: #f9eced;
   --ls-secondary-pressed-bg: #f7e1e2;
   --ls-pressed-bg: #e2e2e5;
+}
+
+/* ==========================================================================================================
+   Customer boutique scope (DESIGN.md 18.2, Owner 2026-10-20). Only the customer frame (`.ls-site`, set by SitePageFrame) takes these values;
+   the staff shells carry `data-ui='v2'` too and keep the block above untouched. The same token names: the grey page (#F5F5F7) with white (#FFFFFF) surfaces
+   (cards, panels, forms, menus, dropdowns, dialogs, drawers, popups, the header), warm ink and hairlines, the neutral grey steps for every filled area (no cream
+   fill remains), and a 12 px radius for cards and photos (fields stay 8, buttons stay pill).
+   Burgundy, status colors and type sizes are not redefined here. The faces are redefined (Owner, 2026-10-21: Newsreader for titles, Noto Serif for all other
+   text; see the root rule below, which replaces the earlier Be Vietnam Pro / Lora decisions on this site). The page colour is ONE token, `--ls-customer-page` (Owner, 2026-10-21, final: #F5F5F7, replacing the cream #FAF7F3, the off-white #FFFFF0 and #FAFAF8 on
+   the whole customer site; it wins over the page colour of the PNGs), declared once on the root below and read by every token that stands for
+   "the page" here, so a later change is one value. Contrast (tokens-v2.test.ts): ink 16:1, muted 6:1, control border 3.9:1 on that page. */
+.ls-site[data-ui='v2'] {
+  --ls-band-base: var(--ls-customer-page);
+  --ls-band-alt: var(--ls-customer-page);
+  --ls-bg-page: var(--ls-customer-page);
+  --ls-bg-sunken: var(--ls-customer-page);
+  --ls-bg-pressed: #e2e2e5;
+  --ls-pressed-bg: #e2e2e5;
+  --ls-text: #1d1d1f;
+  --ls-text-muted: #5b5b61;
+  --ls-text-subtle: #5b5b61;
+  --ls-border: #e3e3e8;
+  --ls-border-control: #86868b;
+  --ls-hover-bg: #ececef;
+  --ls-hover-text: #1d1d1f;
+  --ls-hover-border: #e3e3e8;
+  --ls-hover-ghost-border: #e3e3e8;
+  --ls-row-hover-bg: var(--ls-customer-page);
+  --ls-nav-hover-bg: #ececef;
+  --ls-nav-hover-text: #1d1d1f;
+  --ls-auth-flat: var(--ls-customer-page);
+  --ls-on-auth-flat: #1d1d1f;
+  --ls-gray-2: var(--ls-customer-page);
+  --ls-gray-3: #ececef;
+  --ls-gray-4: #e2e2e5;
+  --ls-gray-5: #e3e3e8;
+  --ls-gray-6: #cfcfd4;
+  --ls-gray-7: #86868b;
+  --ls-gray-8: #76767b;
+  --ls-gray-9: #5b5b61;
+  --ls-gray-10: #4a4a50;
+  --ls-gray-11: #38383d;
+  --ls-gray-12: #1d1d1f;
+  /* v2 (Owner, 2026-10-22, DESIGN.md 18.0.3): cards and photos 16, fields 12, dialogs 20, the white mat of a stand-alone picture 6, buttons and chips pills. */
+  --ls-radius-sm: 12px;
+  --ls-radius-md: 16px;
+  --ls-radius-lg: 16px;
+  --ls-radius-dialog: 20px;
+  --ls-radius-mat: 6px;
+  /* The faces (see the root rule below): titles Newsreader, all other text Noto Serif; the kit's title classes read `--ls-font-staff-title`, so dialogs and cards follow. */
+  --ls-font-sans: var(--ls-family-body);
+  --ls-font-display: var(--ls-family-heading);
+  --ls-font-staff-title: var(--ls-family-heading);
+  --ls-font-marketing: var(--ls-family-heading);
+  /* v2 (Owner, 2026-10-22): every text button, chip, search field and stepper is a pill at every width (replaces the PNG pair's 4/8 px corner of 2026-10-20). A tinted band (brand row, shop band) is the step under the page. */
+  --ls-radius-button: var(--ls-radius-full);
+  --ls-bg-band: #ececef;
+  /* The marketing heading face is the title face (`--ls-font-marketing` is set with the other faces above; Owner, 2026-10-21: Newsreader, final: it is no longer a stand-in). */
+  /* The documented viewports (Owner decision A, 2026-10-20): the brief's 28 to 32 px on a 390 px phone and 40 to 48 px on a desktop, 28 px at 390, 40 px at 1024, 48 px from 1440. */
+  /* v2 type roles (DESIGN.md 18.0.3), below 768 px; the 768 and 1024 px steps are below. The page h1 is `title-xl`; `display` is the home headline. */
+  --ls-type-display: 1.75rem;
+  --ls-lh-display: 1.2;
+  /* Owner, 2026-10-29 (second order, DESIGN.md 18.5.1 "Twelfth order"): the page title 24 px on a phone (was 26), the section and card-pair title 22 (unchanged), a card's name 17 (was 18), a price 17 (was 18), a large figure 22 (was 24). */
+  --ls-type-title-xl: 1.5rem;
+  --ls-lh-title-xl: 1.2;
+  --ls-type-title: 1.375rem;
+  --ls-lh-title: 1.25;
+  --ls-type-heading: 1.0625rem;
+  --ls-lh-heading: 1.35;
+  --ls-type-body: 1rem;
+  --ls-lh-body: 1.6;
+  --ls-type-lead: 1rem;
+  --ls-lh-lead: 1.5;
+  --ls-type-price: 1.0625rem;
+  --ls-lh-price: 1.35;
+  --ls-type-price-lg: 1.375rem;
+  /* Owner, 2026-10-30: LUCY about 12 % larger at the top of the page and smaller once the page has scrolled (`-scrolled`); 2026-10-31 (ninth pasted message): about 10 % larger again, weight 700, tracking 0.08em (was 0.14em):
+     32, 38 and 42 px at the top of the page and 29, 34 and 38 px once it has scrolled (below 768 px, from 768 px, from 1024 px). The same word on the auth card takes these sizes (`--ls-sw-brand` on the panel). */
+  --ls-type-wordmark: 2rem;
+  --ls-type-wordmark-scrolled: 1.8125rem;
+  /* Owner, 2026-11-02 (fourteenth pasted message): LUCY on the auth pages only is about 10 % larger than the header's word (it was the same token): 35.2 px on a phone, 42 px on a tablet (the one-column layout, below 1024 px; the card's panel
+     from 1024 px takes `--ls-sw-brand`, 35.2 px too). The shared header keeps `--ls-type-wordmark` untouched. A proposal to judge by eye, not an approved number. */
+  --ls-type-wordmark-auth: 2.2rem;
+  --ls-wordmark-weight: 700;
+  --ls-wordmark-tracking: 0.08em;
+  /* Owner, 2026-11-02 (sixteenth pasted message; supersedes the fifteenth's one 35 px of white space, which spread the group): the header's end group is a compact language group (EN | VI, 4 px between its two boxes) beside the
+     cart and the account, 4 px between the boxes of every neighbour (a 40 / 44 px box holds a 22 to 24 px icon, so the eye reads about 28 px between two icons); when the chosen language is the circle drawn last, the group takes
+     this much more after it so its heavier edge does not crowd the cart (a word's edge sits 13 px inside its box and needs none). Layout numbers, a starting point and not a target to hit. */
+  --ls-end-gap: 0.25rem;
+  --ls-end-circle-extra: 0.75rem;
+  /* In px on purpose, like the kit's `--ls-icon-size`: an icon keeps its size at a large text size (at root 200 % rem tokens drew 48 / 44 px icons and the bag's ink 5.8 px lower than the figure's). */
+  --ls-end-icon-cart: 24px;
+  --ls-end-icon-account: 22px;
+  /* The label of a button and of the menu (15 px; Owner, 2026-10-29) and the size of the arrow or icon beside it; a compact control keeps its 14 px label, an input keeps its 16 px text. */
+  --ls-type-button: 0.9375rem;
+  --ls-lh-button: 1.4;
+  --ls-btn-icon: 0.875rem;
+  /* A large call to action is 44 px high at every width (was 52); a standard button is the control height (44 px on a phone and with a touch screen, 40 px with a mouse from 1024 px). */
+  --ls-btn-lg-h: 2.75rem;
+  --ls-btn-pad: var(--ls-space-5);
+  --ls-btn-lg-pad: var(--ls-space-6);
+  --ls-weight-title: 500;
+  --ls-type-marketing-h1: var(--ls-type-title-xl);
+  --ls-type-marketing-h2: var(--ls-type-title);
+  /* Marketing copy under a heading (a hero line, a tile name, a fact): the brief's 16 px body, never the 14 px label. */
+  --ls-type-copy: 1rem;
+  /* The customer page's content width is the brief's 1200 px (Owner decision A): this box is that plus the two 32 px desktop gutters. */
+  --ls-site-max: 79rem;
+  /* Measured from the 01-home PNG (1024 px canvas, DESIGN.md 18.7): the page gutter, the gap of the hero pair, the header inset and its row centre line. */
+  /* The pixel scale measured from the PNG pair (DESIGN.md 18.7): a page rule of the customer sheet takes its margin, padding and gap from these, never a literal. */
+  --ls-px-1: 0.0625rem;
+  --ls-px-2: 0.125rem;
+  --ls-px-3: 0.1875rem;
+  --ls-px-4: 0.25rem;
+  --ls-px-5: 0.3125rem;
+  --ls-px-6: 0.375rem;
+  --ls-px-7: 0.4375rem;
+  --ls-px-8: 0.5rem;
+  --ls-px-9: 0.5625rem;
+  --ls-px-10: 0.625rem;
+  --ls-px-11: 0.6875rem;
+  --ls-px-12: 0.75rem;
+  --ls-px-13: 0.8125rem;
+  --ls-px-14: 0.875rem;
+  --ls-px-15: 0.9375rem;
+  --ls-px-16: 1rem;
+  --ls-px-17: 1.0625rem;
+  --ls-px-18: 1.125rem;
+  --ls-px-19: 1.1875rem;
+  --ls-px-20: 1.25rem;
+  --ls-px-28: 1.75rem;
+  --ls-px-29: 1.8125rem;
+  --ls-px-31: 1.9375rem;
+  --ls-px-32: 2rem;
+  --ls-px-35: 2.1875rem;
+  --ls-px-43: 2.6875rem;
+  --ls-px-58: 3.625rem;
+  /* One card standard (Owner, 2026-10-26): a card's picture sits INSIDE the white bordered card, set in by an even white band on the top and the two sides, with a four-corner radius of its own and its own
+     placeholder grey inside that frame; the zoom never leaves the frame. The services list's card (the Owner's demo) is the model: every service and product card takes these three. */
+  --ls-card-pic-inset: var(--ls-px-8);
+  --ls-card-pic-radius: var(--ls-px-10);
+  --ls-card-pic-ph: var(--ls-gray-3);
+  /* The services list (Owner's demo, 2026-10-24): the demo's own spacing and colours, measured from docs/redesign/lucy-services-demo.html at 1440, 768 and 390.
+     Every size is rem so a larger text size reflows the page; the colours are the demo's, used where they keep 4.5:1 (soft grey only on white). */
+  --ls-px-21: 1.3125rem;
+  --ls-px-22: 1.375rem;
+  --ls-px-23: 1.4375rem;
+  --ls-px-25: 1.5625rem;
+  --ls-px-26: 1.625rem;
+  --ls-px-30: 1.875rem;
+  --ls-px-36: 2.25rem;
+  --ls-px-37: 2.3125rem;
+  --ls-px-40: 2.5rem;
+  --ls-px-45: 2.8125rem;
+  --ls-px-65: 4.0625rem;
+  --ls-px-70: 4.375rem;
+  /* The closing rhythm of a customer page (Owner, 2026-11-01, second message): the services list is the standard, measured on the real page at 1440, 768 and 390 (the same at all three): from the content above the
+     questions to their title 28 px, from the last question row to the strip 65 px (the questions' 45 px foot + the strip's 20 px head), from the strip to the footer 0. The home page and the cosmetics list take the
+     same two numbers for their closing section and banner instead of the rows' rhythm (`--ls-band-pad`, 48 / 64 / 80 px), which had added up to 125 px; the services list itself is not changed and keeps its own values. */
+  --ls-close-above: var(--ls-px-28);
+  --ls-close-below: var(--ls-px-65);
+  --ls-sl-soft: #707078;
+  --ls-sl-line: #eeeef1;
+  --ls-sl-field-line: #dedee4;
+  --ls-sl-mark: #eddee1;
+  /* The choose-one control of the customer site (the Owner's filter demo, 2026-10-24: the trigger's line and tints, the panel's line, the rows, the chips): burgundy tints on white. */
+  --ls-ps-edge: #e2e1e5;
+  --ls-ps-edge-hover: #b9969f;
+  --ls-ps-edge-on: #c49ea8;
+  --ls-ps-bg-hover: #fdf9fa;
+  --ls-ps-bg-on: #f8eff1;
+  --ls-ps-row-hover: #f9f2f4;
+  --ls-ps-row-on: #f5e9ec;
+  --ls-ps-panel-edge: #e9dfe2;
+  --ls-ps-foot-edge: #f0e9ec;
+  --ls-ps-chip: #efe1e5;
+  --ls-ps-h: var(--ls-control-h);
+  --ls-ps-panel-w: 19.0625rem;
+  /* The three states of a tab, a chip or a menu entry that chooses a place or a group on the customer site (Owner, 2026-10-24): clear with dark words; hover on one that is not chosen = pale pink,
+     a thin burgundy line, burgundy words; chosen = burgundy with white words. The "Đặt lịch" button has its own hover (burgundy fill) and does not read these. */
+  --ls-tab-bg: transparent;
+  --ls-tab-fg: var(--ls-text);
+  --ls-tab-hover-bg: var(--ls-ps-bg-on);
+  --ls-tab-hover-edge: var(--ls-brand-fill);
+  --ls-tab-hover-fg: var(--ls-brand);
+  --ls-tab-on-bg: var(--ls-brand-fill);
+  --ls-tab-on-fg: var(--ls-on-brand);
+  --ls-photo-scrim: rgb(0 0 0 / 0.53);
+  /* The hero of the home page and the head of the services page (Owner, 2026-11-02): their own title and sentence sizes, so the page titles and the section titles of the rest of the site keep theirs. The
+     title is 26 px on a phone, 30 px from 768 px and 32 px from 1024 px (the Owner's starting point was 32 to 36 on a desktop and 26 to 28 on a phone; the lower end, because the home's headline was
+     40 px and was the thing that read too large); the sentence is 16 px at 1.6. The sentence's measure is 40 rem, so a sentence of about seventy characters sits on one line from a tablet up and on a
+     phone breaks once, evenly (`text-wrap: balance`), instead of leaving one or two words alone. Not scaled by `transform` or `zoom`: the sizes are tokens in rem, so a browser's text size scales them. */
+  --ls-type-hero-title: 1.625rem;
+  --ls-lh-hero-title: 1.2;
+  --ls-type-hero-lead: 1rem;
+  --ls-lh-hero-lead: 1.6;
+  --ls-hero-lead-measure: 40rem;
+  --ls-sl-h1: var(--ls-type-hero-title);
+  --ls-home-gap: 0.875rem;
+  --ls-weight-marketing: 500;
+  --ls-weight-strong: 600;
+  /* Controls and labels drawn over a photo (the carousels, PNG pair): a translucent white disc with an ink glyph, a dark translucent disc with a white glyph,
+     the halo of a plain label, the hairline of a dot. */
+  --ls-photo-ctl-bg: rgb(255 255 255 / 0.9);
+  --ls-photo-pause-bg: rgb(41 36 33 / 0.5);
+  --ls-photo-pause-bg-hover: rgb(41 36 33 / 0.7);
+  --ls-photo-halo: rgb(0 0 0 / 0.5);
+  /* Interaction states of the customer site (Owner, 2026-10-21): a hover is plainly deeper than the resting button and a press deeper still, never the
+     same colour with a different name. Burgundy mixed with black, so the hue stays the brand's; the soft pair is the outline button's tint. */
+  --ls-boutique-primary-hover: color-mix(in srgb, var(--ls-brand-fill) 85%, black);
+  --ls-boutique-primary-pressed: color-mix(in srgb, var(--ls-brand-fill) 69%, black);
+  --ls-boutique-soft-hover: color-mix(in srgb, var(--ls-brand-fill) 14%, white);
+  --ls-boutique-soft-pressed: color-mix(in srgb, var(--ls-brand-fill) 24%, white);
+  --ls-lh-marketing-h1: var(--ls-lh-title-xl);
+  /* Motion of the boutique pages (MOTION_SPEC.md 2): the crossfade of the two home carousels, the once-only reveal of a marketing block
+     and its stagger. Zeroed under reduced motion with the other durations below. */
+  --ls-dur-crossfade: 700ms;
+  --ls-dur-reveal-boutique: 560ms;
+  /* The picture of a hovered tile (MOTION_SPEC.md 2: 250 to 350 ms). */
+  --ls-dur-zoom-boutique: 300ms;
+  /* The lift of a service or cosmetics card and the growth of its picture (Owner, 2026-10-25: 400 ms and 550 to 600 ms, one soft curve, reversible at once). */
+  --ls-dur-card-lift: 400ms;
+  --ls-dur-card-zoom: 580ms;
+  --ls-ease-card: cubic-bezier(0.4, 0, 0.2, 1);
+  /* The change of state of everything that is pointed at or chosen (Owner, 2026-10-26: 250 to 300 ms, soft, no delay): the background, border, words and icon of a menu entry, a tab, a chip, a
+     choice row, a pill, a button and a text link. A transition that is reversed halfway goes back from where it is. The cards keep their own tokens above. */
+  --ls-dur-state: 280ms;
+  --ls-ease-state: cubic-bezier(0.4, 0, 0.2, 1);
+  /* How far the wait bar of a slow link press is allowed to grow (Owner, 2026-10-26): a horizon of the wait, not a change of state; the bar is still under reduced motion. */
+  --ls-dur-wait: 10s;
+  --ls-stagger: 40ms;
+  --ls-reveal-shift: var(--ls-space-3);
+  /* The coordinated entrance of the blocks a page opens with and of a group of cards that comes into view (MOTION_SPEC.md 2: 350 to 450 ms and a rise of 8 to 12 px; Owner, 2026-10-26, motion system).
+     Proposals, not approved numbers. They live on the customer frame only, so POS and admin keep what they have. */
+  --ls-dur-enter: 420ms;
+  --ls-enter-shift: var(--ls-space-2);
+  /* A booking step slides in from the side of travel by at most 6 px (MOTION_SPEC.md 2). */
+  --ls-step-shift: 0.375rem;
+  /* The header's surface when the page scrolls under it and back (Owner, 2026-10-29: 250 to 350 ms; it was 180 to 220 ms in MOTION_SPEC.md 3 and unused). 300 ms is a proposal inside that range, not an approved number. */
+  --ls-dur-header-surface: 300ms;
+  /* The sign-in / register card (Owner, 2026-10-30, third order): one coloured panel slides between the two sides of the card while the two forms change places (about 650 to 800 ms, a soft in-out). 720 ms is a
+     proposal inside that range, not an approved number. `--ls-sw-panel` is the panel's share of the card in percent (a number, so a script can read it),
+     `--ls-sw-shift` how far a form travels sideways while it fades. (The card was redesigned the same day on the Owner's reference picture: a small card with a flat panel; the tokens below.) */
+  --ls-dur-auth-switch: 720ms;
+  /* Migration (Owner, 2026-10-30, the third message of the day: the desktop card follows the reference picture more closely; supersedes the numbers of the earlier messages): the card is at most 50 rem (800 px; the Owner's start is 760 to 820) and
+     480 px high at least (460 to 500; the natural height of the registration is about 450), the form 59 % and the panel 41 %, the padding of each part 1.5 rem (24 px), the sign-in form 19 rem (304 px; 280 to 320), the registration form the whole white part
+     (26.5 rem of its own box: two columns need 25 rem), the words of the panel 16 rem (256 px: a narrow centred cluster), the title and the greeting 1.5 rem (24 px), the outer corner 1.25 rem (20 px), the icon of a field 1.125 rem (18 px). Below 1024 px there is no card
+     at all (a single column of 22.5 rem = 360 px on a white page). All proposals inside the Owner's ranges, not approved numbers. */
+  --ls-sw-panel: 41;
+  --ls-sw-shift: 1.75rem;
+  /* Migration (Owner, 2026-10-30, fourth pasted message): the link line under the submit (40 px and its gap) makes the registration 514 px high, so the two modes keep ONE size at 32.5 rem = 520 px (was 30 rem = 480 px). */
+  /* Migration (Owner, 2026-10-31, eighth pasted message): the legal line the two forms keep under the switch line (the terms and privacy links of the footer these pages no longer have) makes the registration about 567 px high, so the two modes keep ONE size at 35.5 rem = 568 px (was 32.5 rem = 520 px: the card is 48 px taller than the Owner's compact size, a consequence the Owner decides on; the alternatives are the line on one form only, or a card whose two modes differ in height). A proposal. */
+  --ls-sw-min-h: 35.5rem;
+  /* A single-step card (code, forgot, reset): 22.5 rem = 360 px at least (a proposal; the content grows it). */
+  --ls-sw-min-h-single: 22.5rem;
+  --ls-sw-max-w: 50rem;
+  --ls-sw-form-w: 19rem;
+  --ls-sw-form-w-wide: 26.5rem;
+  --ls-sw-pad: 1.5rem;
+  /* Migration (Owner, 2026-10-30, the panel's typography after the blue reference): the panel's words are one light, narrow cluster centred in the panel, 15 rem (240 px; the Owner's 220 to 260): a 20 px title, a 14 px sentence,
+     a link-line (the panel has no button now: the mode switch is the line under each form's submit) with 16 px between the words (a 20 px title is on the DOM audit's type scale). Proposals inside the Owner's ranges, not approved numbers. */
+  --ls-sw-panel-title: 1.25rem;
+  /* Migration (Owner, 2026-10-31, eighth pasted message): the panel's sentence is no longer justified (the stretched gaps between words were the fault); it is a centred block of normal word spacing that breaks in balanced lines, so it needs more room than the
+     justified 11.25 rem (180 px): 16 rem (256 px) is a proposal, chosen by measuring the lines of the ten sentences the panel can carry in both languages (`.local/v2/ow41/wrap-tune.py`), not an approved number. */
+  --ls-sw-text-w: 16rem;
+  /* The wordmark in the panel (white on burgundy, beside the forms) and the gap under it (Owner, 2026-10-31: LUCY, greeting and sentence are one cluster): 28 px / 20 px, proposals, not approved numbers. A phone draws the wordmark in the page's own wordmark size. */
+  --ls-sw-brand: 2.2rem;
+  --ls-sw-brand-gap: var(--ls-space-5);
+  /* The height of a link of the legal line under the form (the terms and privacy links these pages keep inside the form): the control height (44 px on a phone or a touch screen, 40 px with a mouse), as every link target of the customer site. */
+  --ls-sw-legal-h: var(--ls-control-h);
+  --ls-sw-title: 1.5rem;
+  --ls-sw-icon: 1.125rem;
+  --ls-sw-col-w: 22.5rem;
+  --ls-radius-auth: 1.25rem;
+  /* The header's scrolled surface (Owner, 2026-10-29): white (#FFFFFF) at this share over what is behind it, blurred by this much. A white-glass look the text stays readable on (measured, DESIGN.md 18.4), not the 96 % of the staff bar
+     nor a see-through that shows the page's text through the menu. Proposals, not approved numbers. The fallback without blur is the near-opaque white (the first token). */
+  /* The corner of a large white block of the home page (the contact block; Owner, 2026-10-29: about 24 px). The same 24 px as the group hero card. */
+  --ls-radius-block: 1.5rem;
+  --ls-header-surface-fallback: 96%;
+  --ls-header-surface-glass: 82%;
+  --ls-header-surface-blur: 14px;
+  /* The depth of the glass: its hairline, then a very soft, short shadow under it (the only shadow of the customer site; it fades in and out with the glass). */
+  --ls-header-surface-depth: 0 10px 24px -20px rgb(29 29 31 / 0.35);
+  /* The promotional popup (MOTION_SPEC.md 6): the card rises in 280 ms and leaves in 140 ms, and is 672 px wide on a desktop (the spec's 640 to 720). */
+  --ls-dur-popup-in: 280ms;
+  --ls-dur-popup-out: 140ms;
+  --ls-promo-w: 42rem;
+  /* The overlay behind a customer popup: black at about 30 %, no blur (MOTION_SPEC.md 5 and 6). */
+  --ls-overlay-soft: rgb(0 0 0 / 0.3);
+  /* Marketing section rhythm (DESIGN_BRIEF.md 2): 40 on a phone, 48 from 768 px, 64 from 1024 px. */
+  --ls-band-pad: 2.5rem;
+}
+
+@media (min-width: 768px) {
+  .ls-site[data-ui='v2'] {
+    --ls-band-pad: 3rem;
+    --ls-type-display: 2.125rem;
+    --ls-type-hero-title: 1.875rem;
+    --ls-type-title-xl: 1.625rem;
+    --ls-type-title: 1.5rem;
+    --ls-type-lead: 1.125rem;
+    --ls-lh-lead: 1.55;
+    --ls-type-price-lg: 1.5rem;
+    --ls-type-wordmark: 2.375rem;
+    --ls-type-wordmark-scrolled: 2.125rem;
+    --ls-type-wordmark-auth: 2.625rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .ls-site[data-ui='v2'] {
+    --ls-band-pad: 5rem;
+    --ls-type-display: 2.5rem;
+    --ls-type-hero-title: 2rem;
+    --ls-type-title-xl: 1.75rem;
+    --ls-type-title: 1.625rem;
+    --ls-type-wordmark: 2.625rem;
+    --ls-type-wordmark-scrolled: 2.375rem;
+  }
+}
+
+/* With a mouse from 1024 px a control is 40 px high (it is 44 px on a phone, a tablet and any touch screen: the system's rule, which the staff screens already follow). The customer scope used to hold 44 px at every width. */
+@media (min-width: 1024px) and (pointer: fine) {
+  .ls-site[data-ui='v2'] {
+    --ls-control-h: 40px;
+  }
+}
+
+/* The document behind the customer frame (overscroll, safe-area strips, the page before the frame paints) is the grey page too: the root and
+   the body, which carries data-ui="v2" and would otherwise bring the staff grey back. The one colour is declared here, on the root, only while a
+   customer frame is in the document (the staff shells never get it), and the frame above inherits it. */
+:root:has(.ls-site[data-ui='v2']) {
+  --ls-customer-page: #f5f5f7;
+  /* The two faces of the customer site (Owner, 2026-10-21, a decision for the WHOLE system; the customer site first, the counter and the admin at their own stage):
+     Newsreader for the titles (page, section, card, dialog), Noto Serif for everything else (copy, menu, buttons, labels, forms, tables, prices, notices). Both are
+     self-hosted by next/font with the Vietnamese subset (root layout); the stacks end in a system serif, never a sans. Declared once here, read below. */
+  --ls-family-heading: var(--font-inter), system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+  --ls-family-body: var(--font-inter), system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+:root:has(.ls-site[data-ui='v2']),
+:root:has(.ls-site[data-ui='v2']) body {
+  --ls-bg-page: var(--ls-customer-page);
+  --ls-font-sans: var(--ls-family-body);
+  --ls-font-display: var(--ls-family-heading);
+  --ls-font-staff-title: var(--ls-family-heading);
+  --ls-font-marketing: var(--ls-family-heading);
+  /* No decorative line under words on the customer site (Owner, 2026-10-24); the frame itself repeats it (customer-boutique.css) because `[data-ui='v2']` sets the staff default on the frame. */
+  --ls-link-decoration: none;
 }
 
 /* The older size tokens (--ls-text-*) that the shared kit and the staff screens still read, mapped onto the DESIGN.md 6.3 scale (session 10,
@@ -683,5 +1050,26 @@
     --ls-dur-route: 0ms;
     --ls-dur-vt-fade: 0ms;
     --ls-dur-vt-morph: 0ms;
+  }
+}
+
+/* The boutique motion tokens sit on the customer frame, which out-ranks the block above: zeroed here for the same reason. */
+@media (prefers-reduced-motion: reduce) {
+  .ls-site[data-ui='v2'] {
+    --ls-dur-crossfade: 0ms;
+    --ls-dur-reveal-boutique: 0ms;
+    --ls-dur-zoom-boutique: 0ms;
+    --ls-dur-card-lift: 0ms;
+    --ls-dur-card-zoom: 0ms;
+    --ls-dur-state: 0ms;
+    --ls-stagger: 0ms;
+    --ls-dur-header-surface: 0ms;
+    --ls-dur-auth-switch: 0ms;
+    --ls-sw-shift: 0px;
+    --ls-dur-popup-in: 0ms;
+    --ls-dur-popup-out: 0ms;
+    --ls-dur-enter: 0ms;
+    --ls-enter-shift: 0px;
+    --ls-step-shift: 0px;
   }
 }

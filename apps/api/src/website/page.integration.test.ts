@@ -331,7 +331,12 @@ test(
                 const largest = 'ế'.repeat(WEBSITE_PAGE_LIMITS.body);
                 const page = await pages.create(
                   editor.session,
-                  draft({ slug: slug('dai'), bodyVi: largest, bodyEn: largest }),
+                  draft({
+                    slug: slug('dai'),
+                    bodyVi: largest,
+                    titleEn: 'Largest',
+                    bodyEn: largest,
+                  }),
                 );
                 assert.equal(
                   [...(await pages.get(editor.session, page.id)).bodyVi].length,
@@ -372,7 +377,12 @@ test(
               async () => {
                 const page = await pages.create(editor.session, draft({ slug: slug('phien') }));
                 const next = await pages.update(editor.session, page.id, {
-                  ...draft({ slug: slug('phien'), bodyVi: 'Nội dung mới.', bodyEn: 'New text.' }),
+                  ...draft({
+                    slug: slug('phien'),
+                    bodyVi: 'Nội dung mới.',
+                    titleEn: 'New title',
+                    bodyEn: 'New text.',
+                  }),
                   expectedVersion: page.version,
                 });
                 await fails(
@@ -455,12 +465,42 @@ test(
               },
             );
 
+            // Owner, 2026-10-31 (ninth pasted message): an English page is a whole page. The English title and the English text come together or not at all, so a half translation is refused on save
+            // (naming the missing field) and can never be served as a Vietnamese title over an English text, or the reverse.
             await context.test(
-              'without English text the English visitor reads the Vietnamese text, and the page says so',
+              'a half English page (only a title, or only a text) is refused, naming the missing field',
+              async () => {
+                await fails(
+                  pages.create(
+                    editor.session,
+                    draft({ slug: slug('nua-tieu-de'), titleEn: 'Only a title' }),
+                  ),
+                  'VALIDATION_FAILED',
+                  'bodyEn',
+                );
+                await fails(
+                  pages.create(
+                    editor.session,
+                    draft({ slug: slug('nua-noi-dung'), bodyEn: 'Only a text.' }),
+                  ),
+                  'VALIDATION_FAILED',
+                  'titleEn',
+                );
+                assert.equal(
+                  await tx.websitePage.count({
+                    where: { slug: { in: [slug('nua-tieu-de'), slug('nua-noi-dung')] } },
+                  }),
+                  0,
+                );
+              },
+            );
+
+            await context.test(
+              'without English text the English visitor reads the Vietnamese title and text, and the page and its link say so',
               async () => {
                 const page = await pages.create(
                   editor.session,
-                  draft({ slug: slug('chi-viet'), titleEn: 'Only a title', isPublished: true }),
+                  draft({ slug: slug('chi-viet'), isPublished: true }),
                 );
                 const en = await site.page('en', slug('chi-viet'));
                 assert.deepEqual(
@@ -471,7 +511,40 @@ test(
                   (row) => row.slug === slug('chi-viet'),
                 );
                 assert.equal(index?.englishAvailable, false);
+                // The links the site draws (footer, tabs, sign-in forms) carry the language their title is written in.
+                const link = (await site.site('en')).pages.find(
+                  (row) => row.slug === slug('chi-viet'),
+                );
+                assert.deepEqual([link?.language, link?.title], ['vi', 'Chính sách đổi trả']);
                 assert.ok(page.id);
+              },
+            );
+
+            await context.test(
+              'with an English title and text the English visitor reads English throughout, and the link is English',
+              async () => {
+                await pages.create(
+                  editor.session,
+                  draft({
+                    slug: slug('hai-ngon-ngu'),
+                    titleEn: 'Returns policy',
+                    bodyEn: 'English text of the policy.',
+                    isPublished: true,
+                  }),
+                );
+                const en = await site.page('en', slug('hai-ngon-ngu'));
+                assert.deepEqual(
+                  [en.language, en.title, en.body],
+                  ['en', 'Returns policy', 'English text of the policy.'],
+                );
+                const link = (await site.site('en')).pages.find(
+                  (row) => row.slug === slug('hai-ngon-ngu'),
+                );
+                assert.deepEqual([link?.language, link?.title], ['en', 'Returns policy']);
+                const vi = (await site.site('vi')).pages.find(
+                  (row) => row.slug === slug('hai-ngon-ngu'),
+                );
+                assert.deepEqual([vi?.language, vi?.title], ['vi', 'Chính sách đổi trả']);
               },
             );
 
@@ -583,6 +656,7 @@ test(
                     role: 'POLICY',
                     titleVi: 'Đổi trả',
                     titleEn: 'Returns',
+                    bodyEn: 'English text of the returns policy.',
                     isPublished: true,
                   }),
                 );
@@ -629,10 +703,14 @@ test(
                 );
                 const en = (await site.site('en')).pages;
                 assert.equal(en.find((link) => link.slug === slug('doi-tra'))?.title, 'Returns');
-                assert.equal(
-                  en.find((link) => link.slug === slug('bao-hanh'))?.title,
-                  'Bảo hành',
-                  'no English title: the Vietnamese one',
+                assert.equal(en.find((link) => link.slug === slug('doi-tra'))?.language, 'en');
+                assert.deepEqual(
+                  [
+                    en.find((link) => link.slug === slug('bao-hanh'))?.title,
+                    en.find((link) => link.slug === slug('bao-hanh'))?.language,
+                  ],
+                  ['Bảo hành', 'vi'],
+                  'no English page: the Vietnamese title, and the link says it is Vietnamese',
                 );
                 assert.ok(policy.id);
                 const index = (await site.pageIndex()).items.map((row) => row.slug);

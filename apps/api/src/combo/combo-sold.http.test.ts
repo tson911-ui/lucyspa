@@ -48,6 +48,7 @@ test('sold combos HTTP (P5-10b): read only, query passed on, unknown parameters 
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

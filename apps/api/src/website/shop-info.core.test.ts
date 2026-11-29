@@ -41,6 +41,8 @@ const valid = {
   whyTitleEn: null,
   whyCards: [] as WebsiteWhyCard[],
   footerBlocks: [] as WebsiteFooterBlock[],
+  accountPerks: { visible: false, titleVi: '', titleEn: '', items: [] },
+  cosmeticsFaq: { visible: false, titleVi: '', titleEn: '', items: [] },
 };
 
 const refused = (patch: object, field: string) =>

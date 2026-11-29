@@ -51,6 +51,7 @@ async function application(extra: NodeJS.ProcessEnv, resets?: Partial<PasswordRe
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: null,
   };
   let transactions = 0;

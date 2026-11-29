@@ -7,7 +7,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { getShopText } from '../../i18n/online-shop';
 import { CartLine, removedAfter } from './cart-screen';
 import { OrderStateBadge } from './orders-screens';
-import { PayBar } from './pay-bar';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -51,7 +50,7 @@ test('cart undo (C72): a removed line is kept with its old quantity so it can be
   assert.equal(s.cart.undo, 'Hoàn tác');
 });
 
-test('cart line: a problem is an icon and words under the name; a line only removing can fix has one remove button, no stepper', () => {
+test('cart line (28 PNG pair): a problem is an icon and words under the name; a line only removing can fix has one remove button, no stepper', () => {
   const props = {
     locale: 'vi' as const,
     s,
@@ -63,20 +62,30 @@ test('cart line: a problem is an icon and words under the name; a line only remo
   const shopOnly = paint(<CartLine {...props} first line={line({ problem: 'NOT_SOLD_ONLINE' })} />);
   assert.match(
     shopOnly,
-    /<p class="ls-shop-problem" id="cart-first-problem" tabindex="-1"><svg[^>]*>.*?<\/svg>Sản phẩm này chỉ bán tại cửa hàng\./,
+    /<p class="ls-sh-problem" id="cart-first-problem" tabindex="-1"><svg[^>]*>.*?<\/svg>Sản phẩm này chỉ bán tại cửa hàng\./,
   );
   assert.doesNotMatch(shopOnly, /ls-qty/);
   assert.match(
     shopOnly,
     /ls-btn-secondary[^"]*"[^>]*>(<svg[^>]*>.*?<\/svg>)?(<span[^>]*>)?Bỏ khỏi giỏ/,
   );
-  // A quantity problem keeps the stepper (lowering it fixes the line); the trash button is named after the line.
+  // The remove-only line has no second remove control (its one button is the stepper's place).
+  assert.doesNotMatch(shopOnly, /ls-sh-remove/);
+  // A quantity problem keeps the stepper (lowering it fixes the line); the trash button is named after the line and says "Xóa" for a phone.
   const over = paint(
     <CartLine {...props} first={false} line={line({ problem: 'OUT_OF_STOCK' })} />,
   );
   assert.match(over, /ls-qty/);
   assert.match(over, /aria-label="Bỏ Kem dưỡng ẩm khỏi giỏ hàng"/);
-  // A pre-order line: a neutral label (no blue, A3/R26) and the wait with a clock icon at 14 px.
+  assert.match(over, /class="ls-sh-remove">.*?Xóa/);
+  assert.match(over, /<span class="ls-visually-hidden">Đơn giá: <\/span>/);
+  // The line total row is for quantities above one (a phone shows it only then).
+  assert.match(over, /data-multi="true"/);
+  assert.doesNotMatch(
+    paint(<CartLine {...props} first={false} line={line({ quantity: 1 })} />),
+    /data-multi/,
+  );
+  // A pre-order line: the tinted box with its title and the wait (an estimate, never a promise); no blue badge (A3/R26).
   const pre = paint(
     <CartLine
       {...props}
@@ -84,9 +93,11 @@ test('cart line: a problem is an icon and words under the name; a line only remo
       line={line({ mode: 'PRE_ORDER', expectedDaysMin: 3, expectedDaysMax: 5 })}
     />,
   );
-  assert.match(pre, /<span class="ls-badge ls-badge-outline">Đặt trước<\/span>/);
   assert.doesNotMatch(pre, /ls-badge-info/);
-  assert.match(pre, /<span class="ls-shop-line-meta"><svg[^>]*>.*?<\/svg>Dự kiến 3–5\u00a0ngày/);
+  assert.match(
+    pre,
+    /<span class="ls-sh-preorder"><svg[^>]*>.*?<\/svg><span><strong>Sản phẩm đặt trước<\/strong><span>Dự kiến 3–5\u00a0ngày/,
+  );
 });
 
 test('order status badges carry an icon with the word (C5); shipped is a status colour, not the accent (B18)', () => {
@@ -99,31 +110,22 @@ test('order status badges carry an icon with the word (C5); shipped is a status 
   }
 });
 
-test('phone pay bar: a named region with the total and the one action, the kit action bar; the sheet shows it below 1024 px only', () => {
-  const html = renderToStaticMarkup(
-    <PayBar label={s.cart.payBar} totalLabel={s.cart.subtotal} total="300.000 ₫">
-      <button type="submit" className="ls-btn ls-btn-primary ls-btn-lg">
-        {s.cart.checkout}
-      </button>
-    </PayBar>,
-  );
-  assert.equal(
-    html,
-    '<div class="ls-action-bar ls-pay-bar" role="region" aria-label="Tạm tính và thanh toán"><p class="ls-pay-bar-total"><span class="ls-pay-bar-label">Tạm tính</span><strong>300.000 ₫</strong></p><div class="ls-pay-bar-action"><button type="submit" class="ls-btn ls-btn-primary ls-btn-lg">Thanh toán</button></div></div>',
-  );
+// Migration (DESIGN.md 18.7), Step 4: the old assertion pinned the phone's sticky pay bar (`PayBar`, `.ls-pay-bar`, hidden from 1024 px). The 28 and 30 phone PNGs
+// draw the summary and the one filled button IN the page, at the end of the content (no sticky bar), so the component and its rules are gone. The requirement
+// that replaced it: the way on is the summary card's own button on every width, one filled button per screen; the assertion below pins both facts.
+test('cart and checkout: no sticky pay bar; the summary card holds the one primary action', () => {
   const css = readFileSync(
     fileURLToPath(new URL('../../../../../packages/ui/src/s10-public.css', import.meta.url)),
     'utf8',
   );
-  // Hidden from 1024 px; below it the bar shows and the summary's copy of the button hides (one filled button in view); no entrance
-  // motion; at a large text size it stops sticking.
-  assert.match(css, /\.ls-pay-bar \{\s*display: none;/);
-  assert.match(
-    css,
-    /@media \(max-width: 1023\.98px\) \{\s*\[data-ui='v2'\] \.ls-pay-bar \{[^}]*display: flex;[^}]*animation: none;[^}]*\}\s*\[data-ui='v2'\] \.ls-pay-inline \{\s*display: none;/,
-  );
-  assert.match(
-    css,
-    /html\[data-text-large\] \[data-ui='v2'\] \.ls-pay-bar \{\s*position: relative;/,
-  );
+  assert.doesNotMatch(css, /ls-pay-bar|ls-pay-inline/);
+  for (const file of ['cart-screen.tsx', 'checkout-screen.tsx']) {
+    const source = readFileSync(fileURLToPath(new URL(file, import.meta.url)), 'utf8');
+    assert.doesNotMatch(source, /PayBar|pay-bar/, file);
+    assert.match(
+      source,
+      /className="ls-sh-action"/,
+      `${file}: the primary action sits in the summary card`,
+    );
+  }
 });

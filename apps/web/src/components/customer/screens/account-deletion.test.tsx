@@ -192,17 +192,17 @@ test('what is lost: the points as numbers and every booking that will be cancell
   assert.doesNotMatch(view(clear), /Số điểm hiện có/);
 });
 
-test('after the deletion: one heading, one sentence and the way home as an outline link', () => {
+// Migration (Step 5, 22 PNG pair). Old assertion: the way home is the outline (secondary) link and nothing is primary. Requirement that replaced it: the PNG draws the way home as the
+// page's one primary button, with one line to the contact page under it; the page has no other button.
+test('after the deletion: one heading, the sentences, the way home as the one primary link and a line to the contact page', () => {
   // A server component: no session, no provider needed.
   const html = renderToStaticMarkup(<AccountDeletedScreen locale="vi" />);
   assert.equal(html.match(/<h1/g)?.length, 1);
   assert.match(html, /Tài khoản đã được xóa/);
   assert.match(html, /Bạn đã được đăng xuất/);
-  assert.match(
-    html,
-    /<a[^>]*href="\/vi"[^>]*class="[^"]*ls-btn-secondary|<a[^>]*class="[^"]*ls-btn-secondary[^"]*"[^>]*href="\/vi"/,
-  );
-  assert.doesNotMatch(html, /ls-btn-primary/);
+  assert.match(html, /<a class="ls-btn ls-btn-primary ls-btn-lg" href="\/vi">Về trang chủ<\/a>/);
+  assert.equal(html.match(/ls-btn-primary/g)?.length, 1);
+  assert.match(html, /<a href="\/vi\/contact">liên hệ cửa hàng<\/a>/);
 });
 
 test('the helpers: counts, advice, links and error messages that name the fix', () => {

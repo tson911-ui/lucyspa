@@ -4,12 +4,11 @@ import type { CustomerAddressResponse } from '@lucy-spa/contracts';
 import { VIETNAM_PROVINCES } from '@lucy-spa/contracts';
 import {
   Button,
-  Card,
-  CardHeader,
   ChoiceCard,
   CheckField,
   Field,
   FormGrid,
+  Icon,
   Select,
   Stack,
   TextInput,
@@ -73,8 +72,11 @@ export function CheckoutAddress({
   const error = (field: AddressField) => (problems[field] ? s.problems[field] : undefined);
   const chosen = saved.find((address) => address.id === selected) ?? null;
   return (
-    <Card as="section" aria-label={s.address}>
-      <CardHeader title={s.address} />
+    <section className="ls-sh-sec" aria-labelledby="checkout-address-title">
+      <h2 id="checkout-address-title" className="ls-sh-sec-title">
+        <Icon name="map-pin" size={24} aria-hidden="true" />
+        {s.address}
+      </h2>
       <Stack gap="block">
         {saved.length > 0 ? (
           <div className="ls-shop-saved" role="radiogroup" aria-label={s.saved}>
@@ -147,7 +149,6 @@ export function CheckoutAddress({
             required
             requiredLabel={requiredLabel}
             error={error('provinceCode')}
-            full
           >
             {(control) => (
               <Select
@@ -175,7 +176,13 @@ export function CheckoutAddress({
               />
             )}
           </Field>
-          <Field label={s.street} required requiredLabel={requiredLabel} error={error('street')}>
+          <Field
+            label={s.street}
+            required
+            requiredLabel={requiredLabel}
+            error={error('street')}
+            full
+          >
             {(control) => (
               <TextInput
                 {...control}
@@ -210,6 +217,6 @@ export function CheckoutAddress({
           />
         )}
       </Stack>
-    </Card>
+    </section>
   );
 }

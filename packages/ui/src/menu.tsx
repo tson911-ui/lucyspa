@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { IconButton } from './button';
 import { cx } from './cx';
+import { focusWhenReady } from './focus-ready';
 import { Icon, type IconName } from './icons';
 import { nextEnabledIndex, orderActions, typeaheadIndex } from './menu-core';
 import { Popover } from './popover';
@@ -29,6 +30,8 @@ export interface MenuItem {
   disabled?: boolean | undefined;
   /** Why the item is unavailable; shown as text inside the item. */
   disabledReason?: string | undefined;
+  /** The item's page is the one shown (a link item only): it carries `aria-current="page"`, so a theme can mark it. Not a hover, not a selection. */
+  current?: boolean | undefined;
 }
 export interface MenuDivider {
   type: 'divider';
@@ -49,6 +52,7 @@ export type MenuLinkComponent = ComponentType<{
   className?: string | undefined;
   role: 'menuitem';
   tabIndex: number;
+  'aria-current'?: 'page' | undefined;
   onClick?: () => void;
   children?: ReactNode;
 }>;
@@ -86,10 +90,12 @@ export function Menu({
 
   useEffect(() => {
     if (!open) return;
-    // Wait for the panel to be placed, then focus the first enabled item.
+    // Wait for the panel to be placed, then focus the first enabled item (again while the panel is still hidden: see focus-ready.ts).
     const first = nextEnabledIndex(entries, -1, 'Home');
-    const handle = requestAnimationFrame(() => focusRow(first));
-    return () => cancelAnimationFrame(handle);
+    return focusWhenReady(
+      () => rows()[first],
+      () => panelRef.current,
+    );
   }, [open]);
 
   function onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
@@ -107,7 +113,7 @@ export function Menu({
     }
     if (event.key === 'Tab') {
       close();
-      triggerRef.current?.focus();
+      triggerRef.current?.focus({ preventScroll: true });
       return;
     }
     if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
@@ -127,7 +133,7 @@ export function Menu({
   function choose(item: MenuItem) {
     if (item.disabled) return;
     close();
-    triggerRef.current?.focus();
+    triggerRef.current?.focus({ preventScroll: true });
     item.onSelect?.();
   }
 
@@ -187,6 +193,7 @@ export function Menu({
                 tabIndex={-1}
                 href={entry.href}
                 className={itemClass}
+                aria-current={entry.current ? 'page' : undefined}
                 onClick={close}
               >
                 {content}

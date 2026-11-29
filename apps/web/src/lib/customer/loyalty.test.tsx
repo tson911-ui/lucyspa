@@ -10,6 +10,7 @@ import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   CustomerLoyaltyScreen,
+  PagedSection,
   TiersSection,
   WalletCard,
 } from '../../components/customer/screens/loyalty';
@@ -228,6 +229,37 @@ test('the tier table marks the customer tier of each wallet: one badge when equa
   assert.equal(same.match(/Hạng của bạn/g)?.length, different.match(/ở Lucy Spa/g)?.length);
   assert.doesNotMatch(same, /ở Lucy/);
   assert.doesNotMatch(render('NONE', 'NONE'), /của bạn/);
+});
+
+test('a paged block is drawn at the size of its empty line while its first read is out, never as a table placeholder', () => {
+  // Five tall placeholders collapsing one by one to a line each made the page 6948 px tall for about 150 ms on a phone (2516 px at rest) and
+  // moved whatever a reader on a slow link had scrolled into (layout shifts 0.66 to 0.84): the first paint of a block is heading, hint, one line.
+  const html = renderToStaticMarkup(
+    <CustomerContext.Provider
+      value={{
+        locale: 'vi',
+        t: getCustomerDictionary('vi'),
+        api: new ApiClient({ onUnauthenticated: () => undefined }),
+        base: '/vi/account',
+        sessionLost: false,
+      }}
+    >
+      <PagedSection
+        title="Combo của tôi"
+        hint="Lời giải thích"
+        icon="sparkles"
+        path="/api/v1/me/loyalty/combos"
+        pageParam="combosPage"
+        columns={[]}
+        empty="Bạn chưa có combo nào."
+      />
+    </CustomerContext.Provider>,
+  );
+  assert.match(html, /Combo của tôi/);
+  assert.match(html, /Lời giải thích/);
+  assert.match(html, /<p class="ls-empty-line" role="status">Đang tải/);
+  assert.doesNotMatch(html, /<table|ls-skeleton|aria-busy/);
+  assert.doesNotMatch(html, /Bạn chưa có combo nào/, 'it is not yet known to be empty');
 });
 
 test('the tier section says how points are earned, in both languages', () => {

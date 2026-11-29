@@ -33,6 +33,8 @@
     'content-overflow': 'FR11',
     'page-horizontal-scroll': 'FR11',
     'small-target': 'TGT',
+    // Owner, 2026-10-29 (third order): a control whose box did not follow its label (see check 9b).
+    'control-label-imbalance': 'FR6',
   };
   const vis = (el) => {
     const r = el.getBoundingClientRect();
@@ -116,6 +118,20 @@
   ].map((role) => '--ls-type-' + role);
   // The customer site (direction C) redefines the scale on its own frame and adds one larger title size: the probe reads it there.
   publicScale.push('--ls-type-feature');
+  // Owner, 2026-10-29 (second order): the customer type scale was reduced by tokens (page title 24 / 26 / 28, section title 22 / 24 / 26, heading and price 17, button and menu label 15, wordmark 26 / 30 / 34). The probe reads the
+  // tokens that define them on the customer frame, as it reads `feature`; a size written without a token is still off the scale. (Outside `.ls-site` the tokens are unset and nothing is accepted.)
+  publicScale.push(
+    '--ls-type-title-xl',
+    '--ls-type-title',
+    '--ls-type-heading',
+    '--ls-type-button',
+    '--ls-type-wordmark',
+    // Owner, 2026-11-02: the hero of the home page and the head of the services page have their own title token (26 / 30 / 32 px), read like the others; the sentence is 16 px, on the scale already.
+    '--ls-type-hero-title',
+    // Owner, 2026-11-02 (fourteenth pasted message): LUCY on the auth pages is about 10 % larger than the header's word (35.2 px; 42 px on a tablet's one-column page), by its own tokens.
+    '--ls-type-wordmark-auth',
+    '--ls-sw-brand',
+  );
   // These sizes are accepted only inside the public site frame (`.ls-site`); the staff area keeps the older scale.
   const publicSizes = new Set();
   const sizeOf = (token) => {
@@ -561,6 +577,32 @@
     smallGroups.set(key, (smallGroups.get(key) ?? 0) + 1);
   }
   for (const [key, count] of smallGroups) add('small-target', key, `under ${min}px (x${count})`);
+
+  // 9b. Owner, 2026-10-29 (third order): a control must follow its label. A single-line labelled control (a button, a pill link, a select trigger) that is taller than a touch target (44 px) and more than 3.1 times
+  // the size of its label is out of proportion (the large button was 52 px high with a 16 px label before the customer type scale came down). The touch-target minimum itself is never flagged (a 15 px label in
+  // a 44 px box is 2.9 times, a 14 px label 3.1), a label that wraps (the box grows by lines) and a control with no text (icon only) are skipped. The check is independent of the type scale above: a larger
+  // label size cannot hide a box that is too tall, and a label under 12 px is still an `off-scale-font` finding.
+  const imbalance = new Map();
+  for (const el of all) {
+    if (!el.matches('button, a.ls-btn, .ls-ps-trigger, select')) continue;
+    if (el.closest('.skip-link') || !(el.textContent || '').trim()) continue;
+    const s = getComputedStyle(el);
+    const size = px(s.fontSize);
+    const lineHeight =
+      Number.isFinite(px(s.lineHeight)) && px(s.lineHeight) > 0 ? px(s.lineHeight) : size * 1.4;
+    const box = el.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const text = range.getBoundingClientRect();
+    if (text.height > lineHeight * 1.6) continue;
+    if (box.height > 44.5 && box.height / size > 3.1) {
+      const key = `${region(el)}:${desc(el)} ${Math.round(box.height)}px box, ${size}px label`;
+      imbalance.set(key, (imbalance.get(key) ?? 0) + 1);
+    }
+  }
+  for (const [key, count] of imbalance) {
+    add('control-label-imbalance', key, `taller than 44 px and 3.1 times its label (x${count})`);
+  }
 
   // 10. Checks added by Step 7.5a (rules FR2, FR5, FR6, FR8, FR10 of section 21.4). Content region only.
   const scope = document.querySelector('main') ?? document.body;

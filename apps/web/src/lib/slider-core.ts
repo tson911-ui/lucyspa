@@ -62,7 +62,7 @@ export function asPublicSlides(value: unknown): PublicSlide[] {
 type PublicImage = PublicSlide['image'];
 
 /** One picture with its renditions as a `srcset` (the slider is as wide as the page). */
-function imageOf(image: PublicImage, alt: string): PromoImage {
+export function imageOf(image: PublicImage, alt: string): PromoImage {
   const first = image.sources[0];
   const many = image.sources.length > 1;
   return {

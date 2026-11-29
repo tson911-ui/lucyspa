@@ -48,6 +48,7 @@ test('customer booking HTTP: session identity, CSRF and Origin, strict bodies, s
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'CUSTOMER',
       status: 'ACTIVE',

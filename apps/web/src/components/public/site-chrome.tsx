@@ -1,21 +1,29 @@
-import type { PublicSiteResponse } from '@lucy-spa/contracts';
+import type {
+  PublicProductsResponse,
+  PublicServicesResponse,
+  PublicSiteResponse,
+} from '@lucy-spa/contracts';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { BrandIcon, BrandLogo, SiteFooter, type FooterColumn } from '@lucy-spa/ui';
+import { BrandIcon, SiteFooter, type FooterColumn } from '@lucy-spa/ui';
 import type { Locale } from '../../i18n/locales';
 import { getSiteText } from '../../i18n/site';
 import { fill } from '../../lib/fill';
 import { NAV_TRANSITION } from '../../lib/nav-transition';
-import { hoursHeadline, telHref } from '../../lib/public-site-core';
-import { footerDiscoverItems } from '../../lib/site-nav';
+import { homeGroups, homeProductCategories, serviceGroupHref } from '../../lib/public-site-core';
 import type { SiteDecorSpec } from '../../lib/season-core';
+import { PrepaintScript } from '../navigation/prepaint-script';
 import { SiteLogo } from '../season/site-frame-view';
 import { footerBlockItems } from './footer-blocks';
-import { PublicHeaderCta, PublicNav, PublicSiteHeader, PublicTools } from './site-chrome-client';
+import { HEADER_PREPAINT_CODE } from './header-prepaint';
+import { PublicMobileMenu } from './mobile-menu-content';
+import { PublicLang, PublicNav, PublicSiteHeader, PublicTools } from './site-chrome-client';
+
+/** The links under "Dịch vụ" and "Mỹ phẩm": the PNG draws four of each, which keeps the footer as compact as the mockup (every group is on the services page and in the menu). */
+const FOOTER_LINKS_MAX = 4;
 
 /**
- * The shared site header (Part 2 contract 3, 5.1): brand, menu, language/theme/account tools and the booking call to
- * action. The public layout, the member area and the admin's season preview draw the same piece, so what the Owner
+ * The shared site header (Part 2 contract 3, 5.1): brand, menu, language, account and cart tools (the header has no booking button: Owner, 2026-11-02). The public layout, the member area and the admin's season preview draw the same piece, so what the Owner
  * previews is the page a visitor gets.
  */
 export function PublicHeader({
@@ -36,17 +44,24 @@ export function PublicHeader({
   return (
     <PublicSiteHeader
       brand={
-        <Link
-          href={`/${locale}`}
-          aria-label={text.header.brand}
-          className="ls-logo-link"
-          prefetch
-          transitionTypes={NAV_TRANSITION}
-        >
-          <SiteLogo decor={decor}>
-            <BrandLogo />
-          </SiteLogo>
-        </Link>
+        <>
+          <Link
+            href={`/${locale}`}
+            aria-label={text.header.brand}
+            className="ls-logo-link"
+            prefetch
+            transitionTypes={NAV_TRANSITION}
+          >
+            {/* The header shows the wordmark alone (Owner, 2026-10-22; "LUCY" from 2026-10-29, the shop's name stays "Lucy Spa" in the link's label, and the footer shows "LUCY SPA"): live text centred on the bar, Inter 700 (2026-10-31); the L drawing is gone from the customer site and stays only in the favicon. The season's accent hangs off the text. The link's label names it. */}
+            <SiteLogo decor={decor}>
+              <span className="ls-logo-text" aria-hidden="true" translate="no">
+                Lucy
+              </span>
+            </SiteLogo>
+          </Link>
+          {/* The header surface's state before the first paint (see header-prepaint.ts); it draws nothing. */}
+          <PrepaintScript code={HEADER_PREPAINT_CODE} />
+        </>
       }
       nav={
         typeof hasProducts === 'boolean' ? (
@@ -57,8 +72,17 @@ export function PublicHeader({
           </Suspense>
         )
       }
+      lang={<PublicLang locale={locale} />}
       tools={<PublicTools locale={locale} />}
-      cta={<PublicHeaderCta locale={locale} />}
+      menu={
+        typeof hasProducts === 'boolean' ? (
+          <PublicMobileMenu locale={locale} hasProducts={hasProducts} />
+        ) : (
+          <Suspense fallback={<PublicMobileMenu locale={locale} />}>
+            <MenuWhenKnown locale={locale} hasProducts={hasProducts} />
+          </Suspense>
+        )
+      }
     />
   );
 }
@@ -73,39 +97,53 @@ async function NavWhenKnown({
   return <PublicNav locale={locale} hasProducts={await hasProducts} />;
 }
 
+async function MenuWhenKnown({
+  locale,
+  hasProducts,
+}: {
+  locale: Locale;
+  hasProducts: Promise<boolean>;
+}) {
+  return <PublicMobileMenu locale={locale} hasProducts={await hasProducts} />;
+}
+
 export function PublicFooter({
   locale,
   site,
+  services = null,
+  products = null,
   year,
   hasProducts = true,
 }: {
   locale: Locale;
-  /** The shop profile; null when it could not be read (the footer then has no contact column). */
+  /** The shop profile; null when it could not be read (the footer then has no tagline, social icons or policy links). */
   site: PublicSiteResponse | null;
+  /** The live service groups, for the "Dịch vụ" column (null: the column is left out). */
+  services?: PublicServicesResponse | null | undefined;
+  /** The cosmetics catalog's top-level categories, for the "Mỹ phẩm" column (null: the column is left out). */
+  products?: PublicProductsResponse | null | undefined;
   year?: number;
   hasProducts?: boolean;
 }) {
   const text = getSiteText(locale);
-  // The policy column lists every published policy page, the terms and privacy pages included (Owner, 2026-10-15); the legal line
-  // repeats those two, terms then privacy (a role holds at most one), under fixed labels.
+  // "Thông tin" holds the contact page and the terms and privacy pages by their role under fixed labels (Owner, 2026-10-15 for the labels, 2026-10-31 for the place: the "Chính sách" drop-down and the legal line of the base are gone). The privacy
+  // link opens the policy page on its privacy tab, and the terms link opens the terms; every other policy is one press away from the tabs of that page, so nothing is removed.
   const policyPages = site?.pages ?? [];
   const legalPages = (['TERMS', 'PRIVACY'] as const).flatMap((role) =>
     policyPages
       .filter((page) => page.role === role)
+      .slice(0, 1)
       .map((page) => ({
         slug: page.slug,
         label: role === 'TERMS' ? text.footer.legalTerms : text.footer.legalPrivacy,
       })),
   );
-  const hours = site ? hoursHeadline(site.hours, locale, getSiteText(locale).home.closed) : null;
-  // The shop's real data, in the order of the reference: brand and tagline, contact, links.
-  const [phoneBefore = '', phoneAfter = ''] = text.footer.phone.split('{value}');
-  // The Facebook page and Zalo icons next to the contact lines (Owner request 2026-10-06): monochrome like the other footer
+  // The Facebook page and Zalo icons under the tagline (Owner request 2026-10-06): monochrome like the other footer
   // links, the official colour on hover; an empty link leaves its icon out.
   const newTab = (name: string) => fill(text.footer.newTab, { name });
-  const contactIcons =
+  const socialIcons =
     site && (site.facebookUrl || site.zaloUrl) ? (
-      <span key="icons" className="ls-footer-icons" role="group" aria-label={text.footer.social}>
+      <span className="ls-footer-icons" role="group" aria-label={text.footer.social}>
         {site.facebookUrl ? (
           <a
             className="ls-footer-icon"
@@ -132,60 +170,65 @@ export function PublicFooter({
         ) : null}
       </span>
     ) : null;
+  const groups = services ? homeGroups(services, site) : [];
+  const categories = hasProducts ? homeProductCategories(products) : [];
   const columns: FooterColumn[] = [
-    ...(site
+    // The service groups, in the Owner's order (the real groups, not a fixed list).
+    ...(groups.length > 0
       ? [
           {
-            key: 'contact',
-            title: text.footer.contact,
-            items: [
-              site.address,
-              <span key="tel">
-                {phoneBefore}
-                <a href={telHref(site)} translate="no">
-                  {site.hotline}
-                </a>
-                {phoneAfter}
-              </span>,
-              ...(hours ? [`${hours.label}: ${hours.value}`] : []),
-              ...(contactIcons ? [contactIcons] : []),
-            ],
-          },
-        ]
-      : []),
-    {
-      key: 'links',
-      title: text.footer.links,
-      items: [
-        ...footerDiscoverItems(locale, text.nav, hasProducts).map((item) => (
-          <Link key={item.key} href={item.href} prefetch transitionTypes={NAV_TRANSITION}>
-            {item.label}
-          </Link>
-        )),
-        <Link key="in" href={`/${locale}/account/login`} prefetch transitionTypes={NAV_TRANSITION}>
-          {text.footer.signInUp}
-        </Link>,
-      ],
-    },
-    // The Owner's published policy pages (Admin > Website > Pages): a column only while there is one, so nothing is drawn for none.
-    ...(policyPages.length > 0
-      ? [
-          {
-            key: 'policies',
-            title: text.footer.policies,
-            items: policyPages.map((page) => (
+            key: 'services',
+            title: text.footer.services,
+            items: groups.slice(0, FOOTER_LINKS_MAX).map(({ group }) => (
               <Link
-                key={page.slug}
-                href={`/${locale}/${page.slug}`}
+                key={group.code}
+                href={serviceGroupHref(locale, group.code)}
                 prefetch
                 transitionTypes={NAV_TRANSITION}
               >
-                {page.title}
+                {group.name}
               </Link>
             )),
           },
         ]
       : []),
+    ...(categories.length > 0
+      ? [
+          {
+            key: 'products',
+            title: text.footer.products,
+            items: categories.slice(0, FOOTER_LINKS_MAX).map((category) => (
+              <Link
+                key={category.code}
+                href={`/${locale}/products?category=${encodeURIComponent(category.code)}`}
+                prefetch
+                transitionTypes={NAV_TRANSITION}
+              >
+                {category.name}
+              </Link>
+            )),
+          },
+        ]
+      : []),
+    {
+      key: 'info',
+      title: text.footer.info,
+      items: [
+        <Link key="contact" href={`/${locale}/contact`} prefetch transitionTypes={NAV_TRANSITION}>
+          {text.footer.contact}
+        </Link>,
+        ...legalPages.map((page) => (
+          <Link
+            key={page.slug}
+            href={`/${locale}/${page.slug}`}
+            prefetch
+            transitionTypes={NAV_TRANSITION}
+          >
+            {page.label}
+          </Link>
+        )),
+      ],
+    },
   ];
   const rights = text.footer.rights.replace('{year}', String(year ?? new Date().getFullYear()));
   return (
@@ -199,37 +242,20 @@ export function PublicFooter({
             prefetch
             transitionTypes={NAV_TRANSITION}
           >
-            <BrandLogo reuse />
+            {/* Owner, 2026-10-31: the footer shows the words alone, "LUCY SPA" in the burgundy; the L drawing is gone from the footer (and from the whole customer site). The link's label names the shop. */}
+            <span className="ls-logo-text" aria-hidden="true" translate="no">
+              LUCY SPA
+            </span>
           </Link>
           {/* The shop's own tagline (Admin > Website > Shop info), nothing written here. */}
           {site?.tagline ? <p className="ls-footer-tagline">{site.tagline}</p> : null}
+          {socialIcons}
         </>
       }
       blocks={footerBlockItems(site?.footerBlocks ?? [], locale)}
       columns={columns}
-      base={
-        <>
-          <span>{rights}</span>
-          {/* The legal line: the terms page, then the privacy page, only the ones that are published. */}
-          {legalPages.length > 0 ? (
-            <nav className="ls-site-footer-legal" aria-label={text.footer.legal}>
-              <ul>
-                {legalPages.map((page) => (
-                  <li key={page.slug}>
-                    <Link
-                      href={`/${locale}/${page.slug}`}
-                      prefetch
-                      transitionTypes={NAV_TRANSITION}
-                    >
-                      {page.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ) : null}
-        </>
-      }
+      // The last row is the copyright alone, centred (Owner, 2026-10-31): the legal links moved up into "Thông tin".
+      base={<span>{rights}</span>}
     />
   );
 }

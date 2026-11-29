@@ -68,6 +68,7 @@ test('My Account: session-only identity, CSRF on the write, strict allowlisted D
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: now,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

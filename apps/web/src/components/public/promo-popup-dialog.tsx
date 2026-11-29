@@ -25,11 +25,15 @@ export function PromoPopupDialog({
   popup,
   label,
   closeLabel,
+  dismissLabel,
+  onDismissToday,
   onClose,
 }: {
   popup: PublicPopupResponse;
   label: string;
   closeLabel: string;
+  dismissLabel: string;
+  onDismissToday: () => void;
   onClose: () => void;
 }) {
   return (
@@ -37,6 +41,8 @@ export function PromoPopupDialog({
       content={publicPopupContent(popup)}
       label={label}
       closeLabel={closeLabel}
+      dismissLabel={dismissLabel}
+      onDismissToday={onDismissToday}
       onClose={onClose}
       LinkComponent={RouterLink}
     />

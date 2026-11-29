@@ -49,6 +49,7 @@ test('attendance routes enforce CSRF/origin, strict DTOs and their contracts', a
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

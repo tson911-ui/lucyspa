@@ -45,6 +45,7 @@ import {
   FooterBlocksEditor,
   type FooterBlockEditor,
 } from './website-footer-blocks';
+import { PerksDialogs, PerksEditor, type PerkEditor } from './website-account-perks';
 import {
   FactsEditor,
   GroupsEditor,
@@ -82,6 +83,7 @@ function ShopInfoForm_() {
   const [picking, setPicking] = useState(false);
   const [listEditor, setListEditor] = useState<ShopListEditor>(null);
   const [footerEditor, setFooterEditor] = useState<FooterBlockEditor>(null);
+  const [perkEditor, setPerkEditor] = useState<PerkEditor>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   // A newly loaded answer (first load, a reload) resets the form while rendering, not in an effect
   // (rerender-derived-state-no-effect). `seen` is the loaded answer, apart from `info`, which a save replaces.
@@ -395,6 +397,19 @@ function ShopInfoForm_() {
                 onEdit={setFooterEditor}
                 problem={error('footerBlocks')}
               />
+              <PerksEditor
+                form={form}
+                onChange={change}
+                onEdit={setPerkEditor}
+                problem={error('accountPerks')}
+              />
+              <PerksEditor
+                form={form}
+                section="cosmeticsFaq"
+                onChange={change}
+                onEdit={setPerkEditor}
+                problem={error('cosmeticsFaq')}
+              />
               {message ? <Notice tone="error">{message}</Notice> : null}
             </Stack>
           </Card>
@@ -452,6 +467,12 @@ function ShopInfoForm_() {
         info={info}
         onChange={change}
         onClose={() => setListEditor(null)}
+      />
+      <PerksDialogs
+        editor={perkEditor}
+        form={form}
+        onChange={change}
+        onClose={() => setPerkEditor(null)}
       />
       <FooterBlockDrawer
         editor={footerEditor}

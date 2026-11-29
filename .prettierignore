@@ -9,3 +9,7 @@ packages/database/src/generated
 **/next-env.d.ts
 .claude/skills
 docs/policies.md
+docs/policies.en.md
+docs/redesign/proposal-inter/v2/approved-artifact-*.html
+docs/redesign/lucy-service-images-for-claude
+docs/redesign/lucy-services-demo.html

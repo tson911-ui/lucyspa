@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { MOTION_KILLED } from './motion';
+import { MOTION_KILLED, warmMotion } from './motion';
+import { primePresence } from './presence';
 import { resolveMotionState } from './motion-core';
 import { readMotionEnvironment } from './reveal-core';
 import { useSeasonFx } from './season-particles';
@@ -16,7 +17,14 @@ import { useSeasonFx } from './season-particles';
  * `staffSetting` is the staff-wide motion setting, stubbed: the staff shells will pass the real value when groups 2 and 3 add the
  * setting; until then it is always `on`.
  */
-export function MotionGate({ staffSetting = 'on' }: { staffSetting?: 'on' | 'off' | undefined }) {
+export function MotionGate({
+  staffSetting = 'on',
+  warm = false,
+}: {
+  staffSetting?: 'on' | 'off' | undefined;
+  /** The public site: load GSAP while the browser is idle so menus, dialogs and groups find it ready (the staff screens leave it to the pages that need it). */
+  warm?: boolean | undefined;
+}) {
   const { enabled: effectsEnabled } = useSeasonFx();
   useEffect(() => {
     const root = document.documentElement;
@@ -37,5 +45,18 @@ export function MotionGate({ staffSetting = 'on' }: { staffSetting?: 'on' | 'off
       delete root.dataset['lsMotion'];
     };
   }, [effectsEnabled, staffSetting]);
+  useEffect(() => {
+    if (!warm) return undefined;
+    warmMotion();
+    // The tokens a panel's opening needs are read now, while idle, so the click that opens it forces no style recalculation.
+    const idle = window.setTimeout(() => {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(primePresence, { timeout: 2500 });
+      } else {
+        primePresence();
+      }
+    }, 600);
+    return () => window.clearTimeout(idle);
+  }, [warm]);
   return null;
 }

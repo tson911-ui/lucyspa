@@ -28,7 +28,7 @@ html:has([data-ui='v2'] .ls-topbar) {
 
 /* Links inside running text are underlined at rest in both modes, so they never rely on colour alone (C5). */
 [data-ui='v2'] :is(.ls-prose a, .ls-info-article a) {
-  text-decoration-line: underline;
+  text-decoration-line: var(--ls-link-decoration);
 }
 
 /* The footer links are grey (R8), not the link colour: a list of links, not a link inside text. */
@@ -39,7 +39,7 @@ html:has([data-ui='v2'] .ls-topbar) {
 @media (hover: hover) and (pointer: fine) {
   [data-ui='v2'] :is(.ls-link, .ls-site-link, .ls-prose a, .ls-info-article a, .ls-crumbs a):hover {
     color: var(--ls-link);
-    text-decoration-line: underline;
+    text-decoration-line: var(--ls-link-decoration);
     text-decoration-thickness: 2px;
   }
 
@@ -49,7 +49,7 @@ html:has([data-ui='v2'] .ls-topbar) {
 }
 
 [data-ui='v2'] :is(.ls-link, .ls-site-link, .ls-prose a, .ls-info-article a, .ls-crumbs a):active {
-  text-decoration-line: underline;
+  text-decoration-line: var(--ls-link-decoration);
   text-decoration-thickness: 2px;
   background: var(--ls-hover-bg);
 }
@@ -200,15 +200,11 @@ html:has([data-ui='v2'] .ls-topbar) {
   background: var(--ls-pressed-bg);
 }
 
-/* ---- Phone tab bar: pressed ------------------------------------------------------------------------------------------------------ */
-[data-ui='v2'] .ls-tab-bar a:active {
-  background: var(--ls-pressed-bg);
-}
-
 /* ---- Skip link (C14): the label step ------------------------------------------------------------------------------------------- */
 [data-ui='v2'] .skip-link,
 .skip-link {
   font-size: var(--ls-type-label);
+  text-decoration-line: var(--ls-link-decoration);
 }
 
 /* ---- Staff sign-in (C8, C34, R5): a flat sunken canvas with one hairline card, no gradient, no botanical art ---------------------- */
@@ -316,7 +312,7 @@ html:has([data-ui='v2'] .ls-topbar) {
 /* ---- Footer (R8, B13; compact since the Owner's 2026-10-18 fix, after the reference footer) -----------------------------------------------
    Flat band, 12 px grey links in aligned columns, one line each. The row is 24 px with a mouse (a 24 px target, 8 px between two, WCAG 2.5.8),
    44 px on a touch or coarse pointer (R8, H3: the Owner's answer of 2026-10-18 reverses the 44 px row for fine pointers only). A link's
-   hover is a hairline that slides in under it (its ::after, a transform); no button in the footer. ---------------------------------------- */
+   hover and press are a colour step (customer-boutique.css); the hairline that slid in under it until 2026-10-24 is retired. ---------------- */
 [data-ui='v2'] :is(.ls-site-footer-list, .ls-site-footer-legal) {
   --ls-footer-row: var(--ls-space-6);
 }
@@ -351,8 +347,9 @@ html:has([data-ui='v2'] .ls-topbar) {
   row-gap: var(--ls-space-2);
 }
 
-/* The sliding hairline: 1 px, in the link's own colour, from the leading edge to the trailing edge in --ls-dur-base. Only a transform moves
-   (DESIGN 11.1); reduced motion, data saver and the off switch zero the duration, so the line is simply there while hovered. */
+/* No footer link is ever underlined (Owner, 2026-10-24: hover and press show a colour step only, the keyboard focus the ring only; the vertical bar between the two legal links is a
+   separate pseudo-element and stays). The sliding 1 px hairline that was drawn here until then is retired, and so is the bare-link underline for the legal row (the `:not(...)`
+   lists below name `.ls-site-footer-legal`): each source is closed where it is, never with a site-wide reset. */
 [data-ui='v2']
   :is(
     .ls-site-footer-list a:not(.ls-footer-icon),
@@ -361,30 +358,6 @@ html:has([data-ui='v2'] .ls-topbar) {
   ) {
   position: relative;
   text-decoration: none;
-}
-
-[data-ui='v2'] :is(.ls-site-footer-list a:not(.ls-footer-icon), .ls-site-footer-legal a)::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: calc((var(--ls-footer-row) - 1lh) / 2 - var(--ls-space-1) / 2);
-  block-size: 1px;
-  background: currentcolor;
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform var(--ls-dur-base) var(--ls-ease-premium);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  [data-ui='v2']
-    :is(.ls-site-footer-list a:not(.ls-footer-icon), .ls-site-footer-legal a):hover::after {
-    transform: scaleX(1);
-  }
-}
-
-[data-ui='v2']
-  :is(.ls-site-footer-list a:not(.ls-footer-icon), .ls-site-footer-legal a):focus-visible::after {
-  transform: scaleX(1);
 }
 
 /* ---- Native select (B9, WIG): explicit colours (the open list is drawn from these), the icon-set chevron ---- */
@@ -436,7 +409,7 @@ html:has([data-ui='v2'] .ls-topbar) {
   }
 
   .skip-link:hover {
-    text-decoration-line: underline;
+    text-decoration-line: var(--ls-link-decoration);
   }
 }
 
@@ -528,10 +501,6 @@ html:has([data-ui='v2'] .ls-topbar) {
 
 [data-ui='v2'] :is(.ls-site-nav, .ls-tablist) {
   gap: var(--ls-space-2);
-}
-
-[data-ui='v2'] .ls-tab-bar {
-  column-gap: var(--ls-space-2);
 }
 
 [data-ui='v2'] .ls-slider-dots {
@@ -687,7 +656,7 @@ html:has([data-ui='v2'] .ls-topbar) {
 
 @media (hover: hover) and (pointer: fine) {
   [data-ui='v2'] .ls-media-title:hover {
-    text-decoration-line: underline;
+    text-decoration-line: var(--ls-link-decoration);
   }
 }
 
@@ -817,8 +786,9 @@ html[data-text-large]
   margin-block-start: var(--ls-space-2);
 }
 
-/* The public booking ticket is a document of its own: no footer and no contact button (plan customer/ticket). */
-[data-ui='v2']:has(.ls-ticket-page) :is(.ls-site-footer, .ls-contact) {
+/* The public pick-up ticket is a document of its own: no contact button (plan customer/ticket). The footer is drawn on screen since Step 4 (the 42 PNG
+   pair draws it; Owner contract DESIGN.md 18.5.3) and is left out of the print (pages-v2.css). */
+[data-ui='v2']:has(.ls-ticket-page) .ls-contact {
   display: none;
 }
 
@@ -904,7 +874,7 @@ html[data-text-large]
 
 @media (hover: hover) and (pointer: fine) {
   [data-ui='v2'] .ls-media-row-title:hover {
-    text-decoration-line: underline;
+    text-decoration-line: var(--ls-link-decoration);
   }
 }
 
@@ -926,20 +896,36 @@ html[data-text-large]
 }
 
 /* A plain link with no state of its own (a card's stretched name link, a list link): it underlines on hover and dims slightly when
-   pressed, so every link answers the pointer (B23). Links with their own states (buttons, menus, tabs, chips, the footer list) keep
-   theirs, and never underline like this (Owner, 2026-10-18). */
+   pressed, so every link answers the pointer (B23). Links with their own states (buttons, menus, tabs, chips, the footer list and the footer's legal row) keep
+   theirs, and never underline like this (Owner, 2026-10-18; the legal row added 2026-10-24: "Điều khoản sử dụng" was a bare link and was underlined on hover). */
 @media (hover: hover) and (pointer: fine) {
   [data-ui='v2']
     a:not([class]):not(
-      :is(.ls-pills, .ls-site-nav, .ls-subnav, .ls-tab-bar, .ls-tablist, .ls-site-footer-list) a
+      :is(
+          .ls-pills,
+          .ls-site-nav,
+          .ls-subnav,
+          .ls-tablist,
+          .ls-site-footer-list,
+          .ls-site-footer-legal
+        )
+        a
     ):hover {
-    text-decoration-line: underline;
+    text-decoration-line: var(--ls-link-decoration);
   }
 }
 
 [data-ui='v2']
   a:not([class]):not(
-    :is(.ls-pills, .ls-site-nav, .ls-subnav, .ls-tab-bar, .ls-tablist, .ls-site-footer-list) a
+    :is(
+        .ls-pills,
+        .ls-site-nav,
+        .ls-subnav,
+        .ls-tablist,
+        .ls-site-footer-list,
+        .ls-site-footer-legal
+      )
+      a
   ):active {
   opacity: 0.72;
 }
@@ -1112,7 +1098,7 @@ html[data-text-large]
 /* Whole-row and line links answer the pointer themselves (the measure and keyboard users hover the link, not the row). */
 @media (hover: hover) and (pointer: fine) {
   [data-ui='v2'] :is(.ls-mem-row-link, .ls-shop-line-name):hover {
-    text-decoration-line: underline;
+    text-decoration-line: var(--ls-link-decoration);
   }
 
   [data-ui='v2'] .ls-shop-line-thumb:hover {
@@ -1330,7 +1316,15 @@ html[data-text-large] [data-ui='v2'] .ls-svc-chips {
 @media (hover: hover) and (pointer: fine) {
   [data-ui='v2']
     a:not([class]):not(
-      :is(.ls-pills, .ls-site-nav, .ls-subnav, .ls-tab-bar, .ls-tablist, .ls-site-footer-list) a
+      :is(
+          .ls-pills,
+          .ls-site-nav,
+          .ls-subnav,
+          .ls-tablist,
+          .ls-site-footer-list,
+          .ls-site-footer-legal
+        )
+        a
     ):hover {
     text-decoration-thickness: 2px;
   }
@@ -1395,7 +1389,7 @@ html[data-text-large] [data-ui='v2'] .ls-svc-chips {
 
 @media (hover: hover) and (pointer: fine) {
   [data-ui='v2'] .ls-table .ls-inbox-message .ls-link:hover {
-    text-decoration-line: underline;
+    text-decoration-line: var(--ls-link-decoration);
   }
 }
 
@@ -1459,6 +1453,21 @@ html[data-text-large] [data-ui='v2'] :is(.ls-site-cart, .ls-site-bell) {
 
 html[data-text-large] [data-ui='v2'] :is(.ls-site-cart, .ls-site-bell) > .ls-bell-count {
   position: static;
+}
+
+/* A narrow phone has no bell in the header (it is in the account menu, C24): the rule above must not bring it back at a large text size. The unread
+   badge on the account button stays a small overlay at any text size (it only repeats the count that the menu entry and the button's name say, in text that
+   does scale), so it never pushes the account button off the screen. */
+@media (max-width: 479px) {
+  html[data-text-large] [data-ui='v2'] .ls-site-bell {
+    display: none;
+  }
+
+  html[data-text-large] [data-ui='v2'] .ls-site-account-count {
+    min-width: 16px;
+    font-size: 12px;
+    line-height: 16px;
+  }
 }
 
 /* At a large text size a side column sized in rem (the cart and checkout summary 24 rem, the booking and order summaries 22 rem, a member

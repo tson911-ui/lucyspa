@@ -173,7 +173,7 @@ test(
                 assert.equal(challenge.registrationIntent.emailDelivery, `${run}-a@example.com`);
                 assert.equal(challenge.registrationIntent.passwordHash, fixtureHash);
                 assert.equal(
-                  challenge.registrationIntent.dateOfBirth.toISOString(),
+                  challenge.registrationIntent.dateOfBirth?.toISOString(),
                   '1990-02-28T00:00:00.000Z',
                 );
                 assert.equal(challenge.deliveries.length, 1);
@@ -292,6 +292,46 @@ test(
                 const unchanged = await tx.user.findUnique({ where: { id: user.id } });
                 assert.equal(unchanged?.passwordHash, fixtureHash);
                 assert.equal(unchanged?.rowVersion, user.rowVersion);
+              },
+            );
+
+            // Owner, 2026-10-30 (fourth message of the day): the registration form no longer asks for a birthday or an address; the schema and the API accept none, and nothing is invented.
+            await context.test(
+              'a registration without a birthday and an address stores none and activates a customer with an empty profile',
+              async () => {
+                const mail = email('nobirth');
+                const bare = { ...registration(mail), dateOfBirth: undefined, address: undefined };
+                const flow = await service.register(bare, peer);
+                const challenge = await challengeFor(flow.flowToken);
+                assert.equal(challenge?.registrationIntent?.dateOfBirth, null);
+                assert.equal(challenge?.registrationIntent?.address, null);
+                const code = await deliverLatest(flow.flowToken);
+                await service.verify(flow.flowToken, code, peer, randomUUID());
+                // The deferred kind/profile constraint and the erasure guard accept the empty profile of a live customer.
+                await tx.$executeRaw`SET CONSTRAINTS ALL IMMEDIATE`;
+                await tx.$executeRaw`SET CONSTRAINTS ALL DEFERRED`;
+                const user = await tx.user.findUnique({
+                  where: { emailCanonical: `${run}-nobirth@example.com` },
+                  include: { customerProfile: true },
+                });
+                assert.ok(user);
+                assert.equal(user.kind, 'CUSTOMER');
+                assert.equal(user.status, 'ACTIVE');
+                assert.ok(user.customerProfile, 'a customer always has its profile row');
+                assert.equal(user.customerProfile.dateOfBirth, null);
+                assert.equal(user.customerProfile.address, null);
+                // A birthday and an address that are absent may be filled in as a pair (nothing here builds that path); a value is never erased from a live account.
+                await tx.customerProfile.update({
+                  where: { userId: user.id },
+                  data: { dateOfBirth: new Date('1990-02-28'), address: '12 Lê Lợi' },
+                });
+                // (A refused statement aborts the transaction, so it runs behind a savepoint.)
+                await tx.$executeRaw`SAVEPOINT erase_refused`;
+                await assert.rejects(
+                  tx.$executeRaw`UPDATE customer_profiles SET date_of_birth = NULL, address = NULL WHERE user_id = ${user.id}::uuid`,
+                  /Only the profile of a deleted account is erased/,
+                );
+                await tx.$executeRaw`ROLLBACK TO SAVEPOINT erase_refused`;
               },
             );
 

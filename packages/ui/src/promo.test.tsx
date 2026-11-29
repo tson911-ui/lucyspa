@@ -43,6 +43,8 @@ function mount(node: ReactNode) {
 }
 
 test('PromoDialog: a named modal with the title, body, image and link; the close button and Escape close it', () => {
+  // With motion off every way out closes at once (the exit animation has its own test below).
+  window.document.documentElement.dataset['lsMotion'] = 'reduced';
   const closed: string[] = [];
   const { container, unmount } = mount(
     <ui.PromoDialog
@@ -94,6 +96,79 @@ test('PromoDialog: a named modal with the title, body, image and link; the close
   assert.equal(closed.length, 4, 'following the link closes the popup behind the navigation');
   unmount();
   assert.equal(window.document.body.style.overflow, '', 'the page scrolls again');
+  delete window.document.documentElement.dataset['lsMotion'];
+});
+
+test('PromoDialog: leaving plays a short exit first (the end of the animation, or a timer, closes it) and a second way out does nothing', async () => {
+  const closed: string[] = [];
+  const dismissed: string[] = [];
+  const { container, unmount } = mount(
+    <ui.PromoDialog
+      content={content}
+      label="Khuyến mãi"
+      closeLabel="Đóng"
+      dismissLabel="Không hiện lại hôm nay"
+      onDismissToday={() => dismissed.push('today')}
+      onClose={() => closed.push('closed')}
+    />,
+  );
+  const backdrop = container.querySelector('.ls-backdrop');
+  const dialog = container.querySelector('[role="dialog"]');
+  assert.ok(backdrop?.classList.contains('ls-promo-backdrop'));
+  assert.equal(backdrop?.getAttribute('data-closing'), null);
+  act(() => {
+    container
+      .querySelector('button[aria-label="Đóng"]')
+      ?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  });
+  assert.equal(backdrop?.getAttribute('data-closing'), 'true', 'the exit animation is on');
+  assert.equal(closed.length, 0, 'not closed yet');
+  act(() => {
+    dialog?.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  });
+  act(() => {
+    dialog?.dispatchEvent(new window.Event('animationend', { bubbles: true }));
+  });
+  assert.deepEqual(closed, ['closed'], 'the end of the animation closes it, once');
+  unmount();
+
+  // The caller remembers the day, then the dialog leaves; a browser that never reports the end still closes it.
+  const again = mount(
+    <ui.PromoDialog
+      content={content}
+      label="Khuyến mãi"
+      closeLabel="Đóng"
+      dismissLabel="Không hiện lại hôm nay"
+      onDismissToday={() => dismissed.push('today')}
+      onClose={() => closed.push('closed again')}
+    />,
+  );
+  const button = [...again.container.querySelectorAll('button')].find(
+    (candidate) => candidate.textContent === 'Không hiện lại hôm nay',
+  );
+  assert.ok(button, 'the quiet button is drawn');
+  act(() => {
+    button?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  });
+  assert.deepEqual(dismissed, ['today']);
+  await new Promise((resolve) => setTimeout(resolve, 480));
+  assert.deepEqual(closed, ['closed', 'closed again'], 'the timer closes it');
+  again.unmount();
+
+  const preview = mount(
+    <ui.PromoCard
+      content={content}
+      mode="preview"
+      dismissLabel="x"
+      onDismissToday={() => undefined}
+    />,
+  );
+  assert.equal(
+    preview.container.querySelector('button'),
+    null,
+    'the preview never draws the button',
+  );
+  preview.unmount();
 });
 
 test('PromoDialog: an image-only popup is named by the given label; a text-only one has no image', () => {

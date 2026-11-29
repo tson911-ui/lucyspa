@@ -50,6 +50,7 @@ test('change email: session-only identity, CSRF/Origin, strict DTOs, rotated coo
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

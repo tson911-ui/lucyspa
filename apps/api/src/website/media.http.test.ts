@@ -50,6 +50,7 @@ test('media HTTP: multipart only on the upload route, CSRF/Origin, bounded body,
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

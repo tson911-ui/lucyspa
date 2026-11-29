@@ -54,6 +54,7 @@ test('product import HTTP: guards, bounded multipart, exact fields, stable codes
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

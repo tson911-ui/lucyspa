@@ -221,7 +221,9 @@
   z-index: var(--ls-z-popover);
   min-width: 12rem;
   max-width: min(22rem, calc(100vw - 16px));
-  max-height: min(24rem, calc(100vh - 16px));
+  /* `--ls-popover-room`: written by `Popover` for a panel that opens under a bar (the customer header): the room left under the bar, so a low window gets a shorter panel that scrolls inside. */
+  --ls-popover-room: 100vh;
+  max-height: min(24rem, calc(100vh - 16px), var(--ls-popover-room));
   overflow-y: auto;
   padding: var(--ls-space-1);
   border: 1px solid var(--ls-border);
@@ -2000,6 +2002,7 @@
   max-height: calc(100vh - 2 * var(--ls-space-4));
   max-height: calc(100dvh - 2 * var(--ls-space-4));
   overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: var(--ls-radius-md);
 }
 
@@ -2068,8 +2071,12 @@
   white-space: pre-line;
 }
 
-.ls-promo-body > .ls-btn {
+.ls-promo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-self: start;
+  gap: var(--ls-space-2) var(--ls-space-4);
 }
 
 .ls-promo-previews {
@@ -3601,7 +3608,7 @@
 .ls-link {
   color: var(--ls-brand);
   font-weight: 600;
-  text-decoration: underline;
+  text-decoration: var(--ls-link-decoration);
   text-underline-offset: 0.2em;
 }
 
@@ -3655,7 +3662,7 @@ button.ls-link {
   padding: 0;
   border: 0;
   background: transparent;
-  text-decoration: underline;
+  text-decoration: var(--ls-link-decoration);
   cursor: pointer;
 }
 
@@ -4782,7 +4789,7 @@ button.ls-link {
 
 .ls-calendar-day[data-today='true'] {
   font-weight: 700;
-  text-decoration: underline;
+  text-decoration: var(--ls-link-decoration);
 }
 
 .ls-calendar-day[aria-disabled='true'] {
@@ -5155,6 +5162,6 @@ button.ls-link {
 
 .ls-prose a {
   color: var(--ls-brand);
-  text-decoration: underline;
+  text-decoration: var(--ls-link-decoration);
   text-underline-offset: var(--ls-space-1);
 }

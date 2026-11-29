@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import { IconButton } from './button';
 import { buttonClass } from './button-class';
+import { useInViewport, usePageHidden } from './carousel-gate';
 import { cx } from './cx';
 import { fillTemplate } from './paging-core';
 import type { PromoImage, PromoLink } from './promo';
@@ -67,10 +68,24 @@ export function Slider({
   const [focused, setFocused] = useState(false);
   const [touching, setTouching] = useState(false);
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const rootRef = useRef<HTMLElement | null>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
+  // True from a pointer press to its release: a focus that arrives in between came from the mouse or a finger, not the keyboard.
+  const pressing = useRef(false);
+  const pageHidden = usePageHidden();
+  const inView = useInViewport(rootRef);
   const current = Math.min(index, Math.max(count - 1, 0));
 
-  const running = isAutoplaying({ count, reducedMotion, userPaused, hovering, focused, touching });
+  const running = isAutoplaying({
+    count,
+    reducedMotion,
+    userPaused,
+    hovering,
+    focused,
+    touching,
+    pageHidden,
+    inView,
+  });
   useEffect(() => {
     if (!running) return;
     // Re-armed on every change of slide, so a manual move gets a full interval before the next one.
@@ -81,7 +96,11 @@ export function Slider({
   if (count === 0) return null;
   const many = count > 1;
   const hasPhoneImage = slides.some((slide) => slide.mobileImage !== null);
-  const go = (delta: number) => setIndex(stepIndex(current, count, delta));
+  // A manual move (previous, next, a dot, a swipe) is a pause until Play (MOTION_SPEC.md 2): leaving with the mouse or the keyboard does not start it again.
+  const go = (delta: number) => {
+    setUserPaused(true);
+    setIndex(stepIndex(current, count, delta));
+  };
 
   function onTouchEnd(event: TouchEvent) {
     const start = touchStart.current;
@@ -97,6 +116,7 @@ export function Slider({
   const ctaClass = buttonClass(ctaVariant, 'md');
   return (
     <section
+      ref={rootRef}
       className={cx('ls-slider', hasPhoneImage && 'ls-slider-tall', className)}
       aria-roledescription="carousel"
       aria-label={labels.region}
@@ -107,7 +127,17 @@ export function Slider({
       onPointerLeave={(event) => {
         if (event.pointerType === 'mouse') setHovering(false);
       }}
-      onFocus={() => setFocused(true)}
+      // Only keyboard focus holds it: a mouse press on Play leaves focus on that button, and Play must start it.
+      onPointerDown={() => {
+        pressing.current = true;
+      }}
+      onPointerUp={() => {
+        pressing.current = false;
+      }}
+      onPointerCancel={() => {
+        pressing.current = false;
+      }}
+      onFocus={() => setFocused(!pressing.current)}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
       }}
@@ -204,7 +234,10 @@ export function Slider({
                   className="ls-slider-dot"
                   aria-label={fillTemplate(labels.goTo, { position: position + 1 })}
                   aria-current={position === current ? 'true' : undefined}
-                  onClick={() => setIndex(position)}
+                  onClick={() => {
+                    setUserPaused(true);
+                    setIndex(position);
+                  }}
                 />
               ))}
             </div>
@@ -214,7 +247,7 @@ export function Slider({
             <IconButton
               icon={userPaused ? 'play' : 'pause'}
               label={userPaused ? labels.play : labels.pause}
-              onClick={() => setUserPaused(!userPaused)}
+              onClick={() => setUserPaused((paused) => !paused)}
             />
           )}
         </div>

@@ -12,6 +12,7 @@ import type { ReactNode } from 'react';
 import type { Locale } from '../../i18n/locales';
 import { seasonText } from '../../i18n/season';
 import type { SiteDecorSpec } from '../../lib/season-core';
+import { ChromeGate } from '../public/chrome-gate';
 
 /**
  * The greeting strip with the per-device effects switch inside its trailing edge (when effects exist). An event that
@@ -94,29 +95,38 @@ export function SeasonSiteFrame({
     <div className="ls-site-page" data-tint={slots.tint ? undefined : 'off'}>
       {slots.tint ? <SeasonTintImage image={images.tint} /> : null}
       <SiteParticles decor={decor} clearHeaderRow />
-      <SeasonHeaderRow
-        kit={decor.kit}
-        header={slots.header}
-        corners={slots.corners}
-        images={images}
-      />
+      {/* The sign-in, registration and recovery pages draw none of the seasonal chrome either (Owner, 2026-10-31): the header row, the strip, the dividers around the page and the footer scene go through the same gate as the header and the footer. */}
+      <ChromeGate>
+        <SeasonHeaderRow
+          kit={decor.kit}
+          header={slots.header}
+          corners={slots.corners}
+          images={images}
+        />
+      </ChromeGate>
       <div className="site-shell">
         {header}
-        <SeasonDivider kit={decor.kit} plain={!slots.dividers} image={images.dividers} />
-        <SiteSeasonStrip decor={decor} locale={locale} />
+        <ChromeGate>
+          <SeasonDivider kit={decor.kit} plain={!slots.dividers} image={images.dividers} />
+          <SiteSeasonStrip decor={decor} locale={locale} />
+        </ChromeGate>
         {children}
-        <SeasonDivider kit={decor.kit} plain={!slots.dividers} image={images.dividers} />
+        <ChromeGate>
+          <SeasonDivider kit={decor.kit} plain={!slots.dividers} image={images.dividers} />
+        </ChromeGate>
       </div>
-      <SeasonFooterScene
-        kit={decor.kit}
-        line={decor.footer.line}
-        sub={decor.footer.sub}
-        zodiac={decor.zodiac}
-        art={slots.footer}
-        greeting={decor.greetingFooter}
-        corners={slots.corners}
-        images={images}
-      />
+      <ChromeGate>
+        <SeasonFooterScene
+          kit={decor.kit}
+          line={decor.footer.line}
+          sub={decor.footer.sub}
+          zodiac={decor.zodiac}
+          art={slots.footer}
+          greeting={decor.greetingFooter}
+          corners={slots.corners}
+          images={images}
+        />
+      </ChromeGate>
       <div className="site-shell site-shell-foot">{footer}</div>
     </div>
   );

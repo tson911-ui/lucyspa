@@ -1,3 +1,4 @@
+import type { ProductPriceRange } from '../lib/public-products-core';
 import type { Locale } from './locales';
 
 // Text of the shared site chrome and the public pages (home, services): header, menu, tab bar, footer, sections.
@@ -19,6 +20,8 @@ export interface SiteText {
     /** The contact page (footer link). */
     contact: string;
   };
+  /** The accessible name of the breadcrumb of a detail page. */
+  breadcrumb: string;
   /** The account menu in the header: sign-in and registration, or the account page, rewards and sign-out. */
   member: {
     signIn: string;
@@ -37,6 +40,13 @@ export interface SiteText {
     errorTitle: string;
     errorBody: string;
     retry: string;
+    /** 404: the second way on (the services), and the small status code above the title. */
+    viewServices: string;
+    /** The error page's "what you can try" list (a phone). */
+    tryTitle: string;
+    tryNetwork: string;
+    tryReload: string;
+    tryHome: string;
     /** A pre-order ticket link that is wrong or revoked (the same words as the ticket page, here so the 404 needs no shop dictionary). */
     ticketTitle: string;
     ticketBody: string;
@@ -44,11 +54,19 @@ export interface SiteText {
   header: {
     brand: string;
     language: string;
+    /** The two languages' own names in the phone menu's language switch (each in its own language: they do not change with the page's language). */
+    languageVi: string;
+    languageEn: string;
+    /** The hamburger's name and the panel's, and the panel's close button. */
+    menu: string;
+    menuClose: string;
     switchLanguage: string;
     account: string;
     /** Signed out, the account control is one link to the sign-in page (C47), whose switch also offers registration. */
     signInOrRegister: string;
     bookNow: string;
+    /** The hero's one centred call to action on the home and the services page (Owner, 2026-11-02, fifteenth message): "Đặt lịch ngay" / "Book now"; every other booking label keeps `bookNow`. */
+    heroBookNow: string;
     /** The notification bell and its panel (the list's own wording is in the notifications dictionary). */
     bell: {
       /** The bell button and the panel's name. */
@@ -58,24 +76,36 @@ export interface SiteText {
       /** The link to the full notifications page. */
       viewAll: string;
     };
+    /** The announcement bar above the header (Owner 2026-10-21): the messages written in the Website admin, one at a time. */
+    announcement: {
+      /** The bar's accessible name. */
+      label: string;
+      pause: string;
+      play: string;
+      next: string;
+      previous: string;
+    };
   };
   /** Information pages the Owner writes (policies, terms): the table of contents, and the page that is not there. */
   /** `updated` with {date}: the sentence under a page title when the page has no description of its own. */
-  infoPage: { toc: string; notFoundTitle: string; newTab: string; updated: string };
+  infoPage: {
+    toc: string;
+    notFoundTitle: string;
+    newTab: string;
+    updated: string;
+    /** Said above a page that is written in the other language than the visitor's (Owner, 2026-10-31: an English visitor is never shown Vietnamese as if it were English); the tabs and path of that page are in that language too. */
+    otherLanguage: string;
+  };
   /** The contact page: the map, the address, the hours and the ways to reach the spa. */
   contactPage: {
     title: string;
     lead: string;
     mapTitle: string;
-    openMap: string;
-    /** The name of the row of contact pills (call, Zalo, Messenger). */
-    quickContact: string;
     address: string;
     hotline: string;
     hours: string;
-    call: string;
-    zalo: string;
-    messenger: string;
+    /** The short status over the map's foot when the frame has not loaded (Owner, 2026-11-01: no button or link comes with it). */
+    mapFailed: string;
     loadError: string;
   };
   /** The floating contact button (Owner request 2026-10-06): the button, its group and the three ways to reach the spa. */
@@ -133,19 +163,31 @@ export interface SiteText {
       discardKeep: string;
     };
   };
+  /** The banner that closes the HOME page only (Owner, 2026-11-01): a heading and two links, to the cosmetics list and to the services list. */
+  exploreBanner: {
+    title: string;
+    cosmetics: string;
+    services: string;
+  };
+  /** The banner that closes the cosmetics list (Owner, 2026-11-01, second message): its own picture, a heading, one line and ONE link to the contact page. Never the home banner's words or buttons. */
+  cosmeticsBanner: {
+    title: string;
+    lead: string;
+    cta: string;
+  };
   footer: {
-    links: string;
-    /** The column of the shop's published policy pages, and the label of the legal line under the columns. */
+    /** The three footer groups of the PNG: the service groups, the cosmetics categories, and contact plus the policy pages. */
+    services: string;
+    products: string;
+    info: string;
+    /** The name of the policy page's list of tabs (the footer's "Chính sách" drop-down is gone, 2026-10-31). */
     policies: string;
+    /** The name of the legal links' navigation on the sign-in and registration forms (the footer's own legal row is gone, 2026-10-31). */
     legal: string;
-    /** The legal line names the two pages by their role, so the line reads the same whatever the pages are titled. */
+    /** The footer's two legal links name the pages by their role, so they read the same whatever the pages are titled. */
     legalTerms: string;
     legalPrivacy: string;
     contact: string;
-    /** One entry for both: Đăng nhập / Đăng ký. */
-    signInUp: string;
-    /** With {value}: "Điện thoại: 0934 936 101". */
-    phone: string;
     /** With {year}. */
     rights: string;
     /** The group name of the row of social icons. */
@@ -166,6 +208,12 @@ export interface SiteText {
     };
   };
   home: {
+    /** The account section at the foot of the page (Owner, 2026-10-30): a title and four accordion rows (what a member can do, and the support row with its link). */
+    perks: {
+      title: string;
+      items: readonly { title: string; text: string }[];
+      help: { title: string; text: string; link: string };
+    };
     /** The hero heading while the shop has no tagline (C41: the brand name is not a page title). */
     fallbackTitle: string;
     /** The product, in one factual sentence under the tagline. */
@@ -173,9 +221,6 @@ export interface SiteText {
     bookNow: string;
     viewServices: string;
     factsLabel: string;
-    brandBandLabel: string;
-    /** The strip's pause control: visually hidden until a keyboard user focuses it (Owner, 2026-10-18). */
-    brandPause: string;
     brandLink: string;
     groupsTitle: string;
     groupsLead: string;
@@ -208,6 +253,27 @@ export interface SiteText {
     categoryProducts: string;
     /** The address fact's link to the map (opens in a new tab). */
     directions: string;
+    /** The two hero panels (DESIGN.md 18.2): each has its own heading, one line under it and its one link; the carousel inside has a region name. */
+    heroServicesTitle: string;
+    heroServicesLead: string;
+    heroServicesRegion: string;
+    heroProductsTitle: string;
+    heroProductsLead: string;
+    heroProductsCta: string;
+    heroProductsRegion: string;
+    /** The controls of a card's pictures (Owner, 2026-10-26, third round: previous and next only, no dots and no pause button; the pictures also rotate by themselves): previous, next, and the polite announcement after a change by hand ("{label}" is the group or category of that picture). */
+    heroPrevious: string;
+    heroNext: string;
+    heroPosition: string;
+    rowServicesTitle: string;
+    rowProductsTitle: string;
+    /** The pair's two discovery lists under the heroes (the group tiles and the category tiles). */
+    discoverServicesTitle: string;
+    discoverServicesTitleNarrow: string;
+    discoverServicesLead: string;
+    discoverProductsTitle: string;
+    discoverProductsTitleNarrow: string;
+    discoverProductsLead: string;
   };
   services: {
     title: string;
@@ -217,6 +283,11 @@ export interface SiteText {
     book: string;
     /** Time estimate label. */
     estimate: string;
+    /** The number of services of a group or of the whole list, `{count}`; `countOne` is the singular. */
+    count: string;
+    countOne: string;
+    /** The quiet link of a menu row to the service's own page (its accessible name adds the service). */
+    details: string;
     price: string;
     /** The heading of the empty list (the sentence is `empty`). */
     emptyTitle: string;
@@ -235,6 +306,8 @@ export interface SiteText {
     searchLabel: string;
     /** An example of what to type, ending with "…" (never the label repeated). */
     searchPlaceholder: string;
+    /** The placeholder of the list's search box (the demo's words); the example above stays its hint. */
+    searchField: string;
     searchClear: string;
     /** The heading of the empty search result (the sentence is `noMatch`). */
     noMatchTitle: string;
@@ -247,6 +320,23 @@ export interface SiteText {
     ctaTitle: string;
     ctaLead: string;
     bookBar: string;
+    /** The page's one h1 (02-services PNG); `title` stays the short name used by the page title and the metadata. */
+    heading: string;
+    /** The sentence under the h1 of the list (the PNG's); `lead` stays the metadata description. */
+    intro: string;
+    /** The small label over the h1 (built from the Owner's demo, 2026-10-23; the sentences are listed for the Owner as content, not approved). */
+    eyebrow: string;
+    /** The link under a FAQ answer that quotes a policy page. */
+    faqPolicyLink: string;
+    /** The three column heads of a group's price table (a desktop table, aria-hidden: each cell names itself for a reader). */
+    colName: string;
+    colTime: string;
+    colPrice: string;
+    /** The service page (03-service-detail PNG): the heading of the Owner's description, the two facts and the link to the group's list. */
+    infoTitle: string;
+    durationLabel: string;
+    priceLabel: string;
+    viewAll: string;
   };
   /** The public cosmetics catalog (Phase 6 P6-6). Hero and commitment words are the Owner's, from the admin, never from here. */
   products: {
@@ -264,10 +354,26 @@ export interface SiteText {
     filterTitle: string;
     filterDone: string;
     filterReset: string;
+    /** The panel of a filter: back to "nothing chosen" (the approved filter demo's "Đặt lại"). */
+    pickerReset: string;
+    /** The chips under the filters: the group's name and a chip's removal ("{name}", "{value}"). */
+    activeFilters: string;
+    removeFilter: string;
     categories: string;
     allCategories: string;
     brands: string;
     allBrands: string;
+    /** The price ranges of the sidebar (and a phone's select): the title, the "no choice" word and one label per range. */
+    priceTitle: string;
+    allPrices: string;
+    /** When the whole catalog is not there (C23): what is unavailable, the price range chosen but not applied, and the way out. */
+    limitedNotice: string;
+    limitedPrice: string;
+    limitedPriceTitle: string;
+    limitedPriceText: string;
+    clearPrice: string;
+    retry: string;
+    priceRanges: Record<ProductPriceRange, string>;
     /** The accessible name of the second chip row (the sub-categories of the chosen category). */
     subCategories: string;
     badgeNew: string;
@@ -276,6 +382,8 @@ export interface SiteText {
     /** "Còn {days} ngày {time}" / "Còn {time}": the countdown of a sale that has an end date. */
     saleLeftDays: string;
     saleLeft: string;
+    /** The availability line of an in-stock variant on the product page (an icon and the words; a quantity is never shown). */
+    inStock: string;
     outOfStock: string;
     /** With {days}: "Đặt trước, dự kiến 3–5 ngày". */
     preOrder: string;
@@ -296,6 +404,9 @@ export interface SiteText {
       last: string;
       pageNumber: string;
       summary: string;
+      /** The accessible name of the page-size select, and its options with {size}. */
+      pageSize: string;
+      pageSizeOption: string;
     };
     backLabel: string;
     back: string;
@@ -305,6 +416,9 @@ export interface SiteText {
     pictureN: string;
     galleryPrevious: string;
     galleryNext: string;
+    /** The enlarge button over a real picture and the name of the large view's close button (v2, DESIGN.md 18.0.3). */
+    galleryZoom: string;
+    galleryClose: string;
     variants: string;
     descriptionTitle: string;
     /** The fixed headings of the four description sections (Claude integration); the text under each comes from the product. */
@@ -314,6 +428,18 @@ export interface SiteText {
     similar: string;
     notFoundTitle: string;
     notFoundBody: string;
+    /** The number of products the filters match, `{count}` (04-products PNG pair); `countOne` is the singular. */
+    count: string;
+    countOne: string;
+    /** The sidebar's search block heading (a desktop) and the name of the whole filter column. */
+    searchTitle: string;
+    /** The product page's labels over the price and over the availability line, the tab list's name and the link to the whole list. */
+    priceLabel: string;
+    availabilityLabel: string;
+    /** The product page's list of facts under the buy row: the row label of the product code (the brand and the variant reuse `brands` and `variants`). */
+    productCode: string;
+    infoLabel: string;
+    viewAll: string;
     store: {
       title: string;
       body: string;
@@ -327,6 +453,7 @@ export interface SiteText {
 
 const text = {
   vi: {
+    breadcrumb: 'Đường dẫn',
     nav: {
       menu: 'Menu chính',
       phone: 'Menu điện thoại',
@@ -355,6 +482,11 @@ const text = {
       errorBody:
         'Có trục trặc khi mở trang này, bạn thử tải lại sau ít phút hoặc gọi hotline của tiệm.',
       retry: 'Tải lại',
+      viewServices: 'Xem dịch vụ',
+      tryTitle: 'Bạn có thể thử',
+      tryNetwork: 'Kiểm tra kết nối mạng',
+      tryReload: 'Thử tải lại trang',
+      tryHome: 'Quay về trang chủ',
       ticketTitle: 'Không tìm thấy phiếu',
       ticketBody:
         'Liên kết này không đúng, đã bị thu hồi hoặc đã hết hạn. Hãy hỏi cửa hàng để nhận liên kết mới.',
@@ -362,30 +494,39 @@ const text = {
     header: {
       brand: 'Lucy Spa, về trang chủ',
       language: 'Ngôn ngữ',
+      languageVi: 'Tiếng Việt',
+      languageEn: 'English',
+      menu: 'Menu',
+      menuClose: 'Đóng menu',
       switchLanguage: 'English',
       account: 'Tài khoản của tôi',
       signInOrRegister: 'Đăng nhập hoặc đăng ký',
       bookNow: 'Đặt lịch',
+      heroBookNow: 'Đặt lịch ngay',
       bell: { label: 'Thông báo', unread: '{count} chưa đọc', viewAll: 'Xem tất cả' },
+      announcement: {
+        label: 'Thông báo của cửa hàng',
+        pause: 'Tạm dừng chuyển tin',
+        play: 'Tiếp tục chuyển tin',
+        next: 'Tin tiếp theo',
+        previous: 'Tin trước',
+      },
     },
     infoPage: {
       toc: 'Trong trang này',
       notFoundTitle: 'Không tìm thấy trang này',
       newTab: 'mở trong tab mới',
       updated: 'Cập nhật ngày {date}.',
+      otherLanguage: 'Trang này chưa có bản tiếng Việt nên được hiển thị bằng tiếng Anh.',
     },
     contactPage: {
       title: 'Liên hệ',
       lead: 'Địa chỉ, giờ mở cửa và các cách liên hệ với Lucy Spa.',
       mapTitle: 'Bản đồ đường đến Lucy Spa',
-      openMap: 'Chỉ đường',
-      quickContact: 'Liên hệ nhanh',
       address: 'Địa chỉ',
       hotline: 'Điện thoại',
       hours: 'Giờ mở cửa',
-      call: 'Gọi ngay',
-      zalo: 'Nhắn Zalo',
-      messenger: 'Nhắn Messenger',
+      mapFailed: 'Bản đồ chưa tải được.',
       loadError: 'Chưa đọc được thông tin liên hệ. Vui lòng tải lại trang.',
     },
     contactFab: {
@@ -439,16 +580,26 @@ const text = {
         discardKeep: 'Tiếp tục nhập',
       },
     },
+    exploreBanner: {
+      title: 'Khám phá Lucy Spa tại đây',
+      cosmetics: 'Mỹ phẩm',
+      services: 'Dịch vụ',
+    },
+    cosmeticsBanner: {
+      title: 'Tìm sản phẩm phù hợp với bạn',
+      lead: 'Liên hệ Lucy Spa để được tư vấn lựa chọn mỹ phẩm.',
+      cta: 'Tư vấn mỹ phẩm',
+    },
     footer: {
-      links: 'Liên kết',
+      services: 'Dịch vụ',
+      products: 'Mỹ phẩm',
+      info: 'Thông tin',
       policies: 'Chính sách',
       legal: 'Thông tin pháp lý',
       legalTerms: 'Điều khoản sử dụng',
       legalPrivacy: 'Chính sách bảo mật',
       contact: 'Liên hệ',
-      signInUp: 'Đăng nhập / Đăng ký',
-      phone: 'Điện thoại: {value}',
-      rights: '© {year} Lucy Spa',
+      rights: '© {year} Lucy Spa. Tất cả quyền được bảo lưu.',
       social: 'Mạng xã hội',
       newTab: '{name} (mở trong tab mới)',
       googlePlay: 'Tải trên Google Play',
@@ -463,13 +614,24 @@ const text = {
       },
     },
     home: {
+      perks: {
+        title: 'Tiện ích tài khoản Lucy Spa',
+        items: [
+          { title: 'Quản lý lịch hẹn', text: 'Xem lịch hẹn của bạn và đặt lịch mới.' },
+          { title: 'Theo dõi đơn hàng', text: 'Xem trạng thái đơn mua mỹ phẩm online.' },
+          { title: 'Hóa đơn và điểm thưởng', text: 'Xem hóa đơn và điểm tích lũy của bạn.' },
+        ],
+        help: {
+          title: 'Cần hỗ trợ?',
+          text: 'Liên hệ với chúng tôi để được tư vấn.',
+          link: 'Liên hệ hỗ trợ',
+        },
+      },
       fallbackTitle: 'Khoảnh khắc dành riêng cho bạn',
       lead: 'Chọn dịch vụ, chọn giờ còn trống và giữ chỗ trực tuyến trong vài phút.',
       bookNow: 'Đặt lịch',
       viewServices: 'Xem dịch vụ',
       factsLabel: 'Thông tin nhanh',
-      brandBandLabel: 'Thương hiệu mỹ phẩm tại Lucy Spa',
-      brandPause: 'Tạm dừng dải thương hiệu',
       brandLink: 'Xem sản phẩm {name}',
       groupsTitle: 'Bảng giá dịch vụ',
       groupsLead:
@@ -495,6 +657,24 @@ const text = {
       categoryServices: 'Dịch vụ',
       categoryProducts: 'Mỹ phẩm',
       directions: 'Chỉ đường',
+      heroServicesTitle: 'Dịch vụ tại Lucy Spa',
+      heroServicesLead: 'Gội đầu · Chăm sóc da · Nail · Massage',
+      heroServicesRegion: 'Ảnh dịch vụ tại Lucy Spa',
+      heroProductsTitle: 'Mỹ phẩm dành cho bạn',
+      heroProductsLead: 'Khám phá sản phẩm phù hợp với bạn',
+      heroProductsCta: 'Khám phá mỹ phẩm',
+      heroProductsRegion: 'Ảnh mỹ phẩm',
+      heroPrevious: 'Ảnh trước',
+      heroNext: 'Ảnh sau',
+      heroPosition: 'Ảnh {n} trên {count}: {label}',
+      rowServicesTitle: 'Một số dịch vụ',
+      rowProductsTitle: 'Một số mỹ phẩm',
+      discoverServicesTitle: 'Một chút thư giãn',
+      discoverServicesTitleNarrow: 'Dịch vụ nổi bật',
+      discoverServicesLead: 'Các nhóm dịch vụ tại Lucy Spa.',
+      discoverProductsTitle: 'Chăm sóc tại nhà',
+      discoverProductsTitleNarrow: 'Nhóm mỹ phẩm',
+      discoverProductsLead: 'Các nhóm mỹ phẩm đang bán tại Lucy Spa.',
     },
     services: {
       title: 'Dịch vụ',
@@ -503,18 +683,22 @@ const text = {
       all: 'Tất cả',
       book: 'Đặt lịch',
       estimate: 'Dự kiến',
+      count: '{count} dịch vụ',
+      countOne: '1 dịch vụ',
+      details: 'Chi tiết',
       price: 'Giá',
       emptyTitle: 'Bảng giá đang được cập nhật',
       empty: 'Chưa có dịch vụ nào để hiển thị.',
       detailLead: 'Giá và thời gian dự kiến của dịch vụ.',
       back: 'Tất cả dịch vụ',
       backLabel: 'Quay lại Dịch vụ',
-      related: 'Dịch vụ cùng nhóm',
+      related: 'Dịch vụ liên quan',
       included: 'Dịch vụ bao gồm',
       steps: 'Các bước thực hiện',
       faq: 'Câu hỏi thường gặp',
       searchLabel: 'Tìm dịch vụ',
       searchPlaceholder: 'Ví dụ: gội đầu, sơn gel…',
+      searchField: 'Tìm kiếm dịch vụ…',
       searchClear: 'Xóa nội dung tìm',
       noMatchTitle: 'Không có dịch vụ phù hợp',
       noMatch: 'Không có dịch vụ nào khớp “{query}”. Thử một tên khác hoặc bỏ nội dung tìm.',
@@ -525,6 +709,17 @@ const text = {
       ctaTitle: 'Sẵn sàng đặt lịch?',
       ctaLead: 'Chọn giờ còn trống và giữ chỗ trực tuyến trong vài phút.',
       bookBar: 'Đặt lịch dịch vụ này',
+      heading: 'Một khoảng nghỉ, dành riêng cho bạn.',
+      intro: 'Chọn cách chăm sóc phù hợp với bạn tại Lucy Spa.',
+      eyebrow: 'Dịch vụ tại Lucy',
+      faqPolicyLink: 'Xem chính sách đặt lịch',
+      colName: 'Tên dịch vụ',
+      colTime: 'Thời gian',
+      colPrice: 'Giá (VNĐ)',
+      infoTitle: 'Thông tin dịch vụ',
+      durationLabel: 'Thời gian thực hiện',
+      priceLabel: 'Giá dịch vụ',
+      viewAll: 'Xem tất cả dịch vụ',
     },
     products: {
       title: 'Mỹ phẩm',
@@ -544,15 +739,35 @@ const text = {
       filterTitle: 'Lọc sản phẩm',
       filterDone: 'Xong',
       filterReset: 'Xóa bộ lọc',
+      pickerReset: 'Đặt lại',
+      activeFilters: 'Bộ lọc đang chọn',
+      removeFilter: 'Bỏ lọc {name}: {value}',
       categories: 'Danh mục',
-      allCategories: 'Tất cả',
+      allCategories: 'Tất cả mỹ phẩm',
       brands: 'Thương hiệu',
       allBrands: 'Tất cả thương hiệu',
+      priceTitle: 'Khoảng giá',
+      allPrices: 'Mọi mức giá',
+      limitedNotice:
+        'Chưa tải đủ danh mục nên số đếm và lọc theo khoảng giá tạm thời chưa dùng được. Tìm kiếm, danh mục, thương hiệu, sắp xếp và số sản phẩm mỗi trang vẫn dùng bình thường.',
+      limitedPrice: 'Lọc theo khoảng giá tạm thời chưa dùng được.',
+      limitedPriceTitle: 'Chưa lọc được theo khoảng giá',
+      limitedPriceText:
+        'Danh mục chưa tải đủ, nên chưa thể lọc theo khoảng giá {range} cho toàn bộ sản phẩm. Danh sách không được hiện để tránh cho bạn thấy kết quả sai. Hãy thử lại sau ít giây hoặc bỏ lọc giá.',
+      clearPrice: 'Bỏ lọc giá',
+      retry: 'Thử lại',
+      priceRanges: {
+        lt500: 'Dưới 500.000\u00a0₫',
+        '500-1000': '500.000\u00a0₫ – 1.000.000\u00a0₫',
+        '1000-2000': '1.000.000\u00a0₫ – 2.000.000\u00a0₫',
+        gte2000: 'Từ 2.000.000\u00a0₫',
+      },
       subCategories: 'Danh mục con',
       badgeNew: 'Mới',
       saleSave: 'Tiết kiệm {amount}',
       saleLeftDays: 'Còn {days}\u00a0ngày {time}',
       saleLeft: 'Còn {time}',
+      inStock: 'Còn hàng',
       outOfStock: 'Hết hàng',
       preOrder: 'Đặt trước, dự kiến {days}\u00a0ngày',
       emptyTitle: 'Mỹ phẩm sắp có',
@@ -568,7 +783,9 @@ const text = {
         next: 'Trang sau',
         last: 'Trang cuối',
         pageNumber: 'Trang {page}',
-        summary: 'Hiển thị {from}–{to} trong {total}',
+        summary: 'Hiển thị {from}–{to} của {total} sản phẩm',
+        pageSize: 'Số sản phẩm mỗi trang',
+        pageSizeOption: '{size} sản phẩm/trang',
       },
       backLabel: 'Quay lại Mỹ phẩm',
       back: 'Tất cả mỹ phẩm',
@@ -577,8 +794,10 @@ const text = {
       pictureN: 'Xem ảnh {n}',
       galleryPrevious: 'Ảnh trước',
       galleryNext: 'Ảnh tiếp theo',
+      galleryZoom: 'Xem ảnh lớn',
+      galleryClose: 'Đóng ảnh lớn',
       variants: 'Loại',
-      descriptionTitle: 'Mô tả',
+      descriptionTitle: 'Mô tả sản phẩm',
       sections: {
         benefits: 'Công dụng',
         ingredients: 'Thành phần',
@@ -590,6 +809,14 @@ const text = {
       notFoundTitle: 'Không tìm thấy sản phẩm',
       notFoundBody:
         'Sản phẩm này không còn bán hoặc đang tạm ngưng. Xem các sản phẩm khác của tiệm.',
+      count: '{count} sản phẩm',
+      countOne: '1 sản phẩm',
+      searchTitle: 'Tìm kiếm',
+      priceLabel: 'Giá sản phẩm',
+      availabilityLabel: 'Tình trạng',
+      productCode: 'Mã sản phẩm',
+      infoLabel: 'Thông tin sản phẩm',
+      viewAll: 'Xem tất cả',
       store: {
         title: 'Mua trực tiếp tại cửa hàng',
         body: 'Đến Lucy Spa để xem và mua sản phẩm. Nên gọi trước để biết tình trạng hàng.',
@@ -601,6 +828,7 @@ const text = {
     },
   },
   en: {
+    breadcrumb: 'Breadcrumb',
     nav: {
       menu: 'Main menu',
       phone: 'Phone menu',
@@ -629,6 +857,11 @@ const text = {
       errorBody:
         'Something went wrong opening this page; try again in a few minutes or call the shop hotline.',
       retry: 'Try again',
+      viewServices: 'View services',
+      tryTitle: 'You can try',
+      tryNetwork: 'Check your connection',
+      tryReload: 'Reload the page',
+      tryHome: 'Back to home',
       ticketTitle: 'Ticket not found',
       ticketBody:
         'This link is not valid, has been revoked or has expired. Ask the shop for a new link.',
@@ -636,30 +869,39 @@ const text = {
     header: {
       brand: 'Lucy Spa, back to the home page',
       language: 'Language',
+      languageVi: 'Tiếng Việt',
+      languageEn: 'English',
+      menu: 'Menu',
+      menuClose: 'Close menu',
       switchLanguage: 'Tiếng Việt',
       account: 'My account',
       signInOrRegister: 'Sign in or create an account',
       bookNow: 'Book now',
+      heroBookNow: 'Book now',
       bell: { label: 'Notifications', unread: '{count} unread', viewAll: 'View all' },
+      announcement: {
+        label: 'Shop announcements',
+        pause: 'Pause the changing messages',
+        play: 'Resume the changing messages',
+        next: 'Next message',
+        previous: 'Previous message',
+      },
     },
     infoPage: {
       toc: 'On this page',
       notFoundTitle: 'This page could not be found',
       newTab: 'opens in a new tab',
       updated: 'Updated {date}.',
+      otherLanguage: 'This page is not available in English yet, so it is shown in Vietnamese.',
     },
     contactPage: {
       title: 'Contact',
       lead: 'The address, opening hours and ways to reach Lucy Spa.',
       mapTitle: 'Map to Lucy Spa',
-      openMap: 'Directions',
-      quickContact: 'Quick contact',
       address: 'Address',
       hotline: 'Phone',
       hours: 'Opening hours',
-      call: 'Call now',
-      zalo: 'Message on Zalo',
-      messenger: 'Message on Messenger',
+      mapFailed: 'The map could not load.',
       loadError: 'The contact details could not be loaded. Please reload the page.',
     },
     contactFab: {
@@ -713,16 +955,26 @@ const text = {
         discardKeep: 'Keep typing',
       },
     },
+    exploreBanner: {
+      title: 'Discover Lucy Spa',
+      cosmetics: 'Cosmetics',
+      services: 'Services',
+    },
+    cosmeticsBanner: {
+      title: 'Find the right skincare for you',
+      lead: 'Contact Lucy Spa for help choosing your skincare.',
+      cta: 'Get skincare advice',
+    },
     footer: {
-      links: 'Links',
+      services: 'Services',
+      products: 'Cosmetics',
+      info: 'Information',
       policies: 'Policies',
       legal: 'Legal',
       legalTerms: 'Terms of use',
       legalPrivacy: 'Privacy policy',
       contact: 'Contact',
-      signInUp: 'Sign in / Create account',
-      phone: 'Phone: {value}',
-      rights: '© {year} Lucy Spa',
+      rights: '© {year} Lucy Spa. All rights reserved.',
       social: 'Social media',
       newTab: '{name} (opens in a new tab)',
       googlePlay: 'Get it on Google Play',
@@ -737,13 +989,27 @@ const text = {
       },
     },
     home: {
+      perks: {
+        title: 'Lucy Spa account features',
+        items: [
+          { title: 'Manage appointments', text: 'See your appointments and book a new one.' },
+          { title: 'Track orders', text: 'See the status of your online cosmetics orders.' },
+          {
+            title: 'Invoices and reward points',
+            text: 'See your invoices and the points you have earned.',
+          },
+        ],
+        help: {
+          title: 'Need help?',
+          text: 'Contact us for advice.',
+          link: 'Contact support',
+        },
+      },
       fallbackTitle: 'A moment just for you',
       lead: 'Choose your services, pick a free time and book online in minutes.',
       bookNow: 'Book now',
       viewServices: 'View services',
       factsLabel: 'Quick facts',
-      brandBandLabel: 'Cosmetics brands at Lucy Spa',
-      brandPause: 'Pause the brand band',
       brandLink: 'See {name} products',
       groupsTitle: 'Service price list',
       groupsLead: 'Clear listed prices for every service. Pick one to see the details and book.',
@@ -768,6 +1034,24 @@ const text = {
       categoryServices: 'Services',
       categoryProducts: 'Cosmetics',
       directions: 'Directions',
+      heroServicesTitle: 'Services at Lucy Spa',
+      heroServicesLead: 'Hair wash · Skin care · Nails · Massage',
+      heroServicesRegion: 'Lucy Spa service photos',
+      heroProductsTitle: 'Cosmetics for you',
+      heroProductsLead: 'Discover products that suit you',
+      heroProductsCta: 'Explore cosmetics',
+      heroPrevious: 'Previous photo',
+      heroNext: 'Next photo',
+      heroPosition: 'Photo {n} of {count}: {label}',
+      rowServicesTitle: 'Some of our services',
+      rowProductsTitle: 'Some of our cosmetics',
+      heroProductsRegion: 'Cosmetics photos',
+      discoverServicesTitle: 'A little time to unwind',
+      discoverServicesTitleNarrow: 'Featured services',
+      discoverServicesLead: 'The service groups at Lucy Spa.',
+      discoverProductsTitle: 'Care at home',
+      discoverProductsTitleNarrow: 'Cosmetics groups',
+      discoverProductsLead: 'The cosmetics groups on sale at Lucy Spa.',
     },
     services: {
       title: 'Services',
@@ -776,18 +1060,22 @@ const text = {
       all: 'All',
       book: 'Book',
       estimate: 'Estimated',
+      count: '{count} services',
+      countOne: '1 service',
+      details: 'Details',
       price: 'Price',
       emptyTitle: 'The price list is being updated',
       empty: 'There are no services to show yet.',
       detailLead: 'Price and estimated time of this service.',
       back: 'All services',
       backLabel: 'Back to Services',
-      related: 'More in this group',
+      related: 'Related services',
       included: 'What is included',
       steps: 'How it goes',
       faq: 'Frequently asked questions',
       searchLabel: 'Search services',
       searchPlaceholder: 'For example: hair wash…',
+      searchField: 'Search services…',
       searchClear: 'Clear the search',
       noMatchTitle: 'No matching services',
       noMatch: 'No service matches “{query}”. Try another name or clear the search.',
@@ -800,6 +1088,17 @@ const text = {
       ctaTitle: 'Ready to book?',
       ctaLead: 'Pick a free time and book online in minutes.',
       bookBar: 'Book this service',
+      heading: 'A pause, just for you.',
+      intro: 'Choose the care that suits you at Lucy Spa.',
+      eyebrow: 'Services at Lucy',
+      faqPolicyLink: 'See the booking policy',
+      colName: 'Service',
+      colTime: 'Time',
+      colPrice: 'Price (VND)',
+      infoTitle: 'About this service',
+      durationLabel: 'Time it takes',
+      priceLabel: 'Service price',
+      viewAll: 'See all services',
     },
     products: {
       title: 'Cosmetics',
@@ -819,15 +1118,35 @@ const text = {
       filterTitle: 'Filter products',
       filterDone: 'Done',
       filterReset: 'Clear filters',
+      pickerReset: 'Reset',
+      activeFilters: 'Filters applied',
+      removeFilter: 'Remove filter {name}: {value}',
       categories: 'Category',
-      allCategories: 'All',
+      allCategories: 'All cosmetics',
       brands: 'Brand',
       allBrands: 'All brands',
+      priceTitle: 'Price range',
+      allPrices: 'Any price',
+      limitedNotice:
+        'The whole catalog could not be loaded, so counts and the price range are temporarily unavailable. Search, category, brand, sort and products per page still work.',
+      limitedPrice: 'The price range is temporarily unavailable.',
+      limitedPriceTitle: 'Cannot filter by price yet',
+      limitedPriceText:
+        'The catalog is not fully loaded, so the price range {range} cannot be applied to every product. The list is not shown so you are not given a wrong result. Try again in a few seconds or clear the price filter.',
+      clearPrice: 'Clear price filter',
+      retry: 'Try again',
+      priceRanges: {
+        lt500: 'Under 500,000\u00a0₫',
+        '500-1000': '500,000\u00a0₫ – 1,000,000\u00a0₫',
+        '1000-2000': '1,000,000\u00a0₫ – 2,000,000\u00a0₫',
+        gte2000: 'From 2,000,000\u00a0₫',
+      },
       subCategories: 'Sub-categories',
       badgeNew: 'New',
       saleSave: 'You save {amount}',
       saleLeftDays: '{days}\u00a0days {time} left',
       saleLeft: '{time} left',
+      inStock: 'In stock',
       outOfStock: 'Out of stock',
       preOrder: 'Pre-order, expected {days}\u00a0days',
       empty:
@@ -844,7 +1163,9 @@ const text = {
         next: 'Next page',
         last: 'Last page',
         pageNumber: 'Page {page}',
-        summary: 'Showing {from}–{to} of {total}',
+        summary: 'Showing {from}–{to} of {total} products',
+        pageSize: 'Products per page',
+        pageSizeOption: '{size} products/page',
       },
       backLabel: 'Back to Cosmetics',
       back: 'All cosmetics',
@@ -853,8 +1174,10 @@ const text = {
       pictureN: 'Show picture {n}',
       galleryPrevious: 'Previous picture',
       galleryNext: 'Next picture',
+      galleryZoom: 'View larger picture',
+      galleryClose: 'Close the large picture',
       variants: 'Option',
-      descriptionTitle: 'Description',
+      descriptionTitle: 'Product description',
       sections: {
         benefits: 'Benefits',
         ingredients: 'Ingredients',
@@ -865,6 +1188,14 @@ const text = {
       similar: 'Similar products',
       notFoundTitle: 'Product not found',
       notFoundBody: "This product is no longer sold or is paused. See the shop's other products.",
+      count: '{count} products',
+      countOne: '1 product',
+      searchTitle: 'Search',
+      priceLabel: 'Price',
+      availabilityLabel: 'Availability',
+      productCode: 'Product code',
+      infoLabel: 'Product information',
+      viewAll: 'See all',
       store: {
         title: 'Buy in the shop',
         body: 'Visit Lucy Spa to see and buy the product. Call first to check availability.',

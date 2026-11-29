@@ -1,7 +1,7 @@
 'use client';
 
 import type { NotificationItem, NotificationPage } from '@lucy-spa/contracts';
-import { buttonClass, IconButton, Popover, VisuallyHidden } from '@lucy-spa/ui';
+import { buttonClass, focusWhenReady, IconButton, Popover, VisuallyHidden } from '@lucy-spa/ui';
 import Link from 'next/link';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { getNotificationDictionary } from '../../i18n/notifications';
@@ -85,9 +85,10 @@ function SignedInBell({ locale }: { locale: Locale }) {
         if (current === request.current) setError(true);
       });
     // Focus moves into the panel (the first thing to act on), and Escape or leaving returns it to the bell.
-    requestAnimationFrame(() => {
-      panelRef.current?.querySelector<HTMLElement>('a, button')?.focus();
-    });
+    focusWhenReady(
+      () => panelRef.current?.querySelector<HTMLElement>('a, button'),
+      () => panelRef.current,
+    );
   }
 
   async function markRead(id: string) {

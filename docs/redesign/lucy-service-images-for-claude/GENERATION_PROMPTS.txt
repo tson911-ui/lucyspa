@@ -1,0 +1,33 @@
+Built-in image generation.
+Massage: four professional wellness photographs in a 2x2 grid, Vietnamese/Southeast Asian adults, white uniforms/robes, two distinct foot massages and two shoulder-over-robe treatments, soft natural daylight, no writing.
+GOI_CAO_CAP: one adult Southeast Asian woman at black shampoo basin, therapist washing hair, paired unbranded shampoo/conditioner bottles, white towel, soft warm daylight, one client only.
+Other images: see previous source prompts in outputs/lucy-services-assets/GENERATION_PROMPTS.txt.
+
+MASSAGE FINAL SOURCE: exec-fd55c829-8f58-4cfd-b27e-34ac2d4ab018.png
+Exact 2x2 photo grid: two distinct foot treatments, rear-view shoulder treatment and wider rear-view shoulder banner. All heads entirely outside frame, no face features of client or therapist, opaque white cotton spa clothing, Southeast Asian adult skin tones, soft daylight, no text/logo.
+
+NECK SHOULDER FINAL: exec-408d1771-582a-499f-9ba7-ab877cc4ff85.png — standalone horizontal close rear three-quarter photograph, adult Southeast Asian client, opaque white cotton spa top, head out of frame, asymmetric professional hands kneading shoulder and base of neck, natural window light, pale wood and blurred greenery, no text/logo. Replaces only MASSAGE_CO_VAI_GAY, not category banner.
+
+NAIL CHARM FINAL: exec-11629c4d-460f-495e-b65e-b188d1b266d1.png — top-down macro, three tiny clear rhinestones at CENTER of glossy nude pink NAIL PLATE, visible pink polish margin on all sides, precision tweezers touching a gem ON nail, no stones on skin/cuticle, white towel, adult hands, realistic anatomy, no text/logo.
+
+PHA_GEL FINAL: exec-ba7bb04d-d111-4836-b292-b8d1d670d43d.png — reference D:/Temp/codex-clipboard-81ee0cdf-577f-4f0c-a607-0cfef81f1f9b.png, top-down two adult hands on white towel, small silver foil packets cover only nail-bearing distal fingertips, bare proximal/middle finger sections and knuckles, realistic anatomy, white cotton pads corner, soft daylight, no text/logo.
+
+PHA_GEL FINAL EDIT: exec-f624049a-6c95-4964-b0cb-40d2c68e4617.png — edit reference D:/Temp/codex-clipboard-504eb554-f1b1-4bf5-b12c-f505095d8a4d.png. Preserve original composition, towel, client hand and right-side technician hand. Cover four visible client nail-bearing fingertips with silver foil caps, middle finger segments stay bare, remove wooden stick, right hand adjusts foil. No other scene replacement.
+
+PHA_GEL FINAL: exec-109992d8-6a75-4a7e-b374-1ef080c21468.png — reference D:/Temp/codex-clipboard-836d2761-a51e-46aa-9990-207f7261aa33.png. Low three-quarter angle, two complete adult hands resting on towel, naturally long fingers, slender elongated crinkled foil sleeves extend beyond nail tip, softly folded tapered ends not short square caps, white salon clothing, soft daylight, no watermark or text.
+
+PHA_GEL FINAL: exec-eb4204e1-1c50-42a3-8aa9-70b5046a4d8c.png — edit previous foil-wrap photo into close-up one adult hand only, almost overhead diagonal framing, long natural fingers and elongated silver foil fingertip sleeves, towel fills every background edge, no torso/sleeve/seated person/room/second hand/table edge, soft daylight, no text/logo.
+
+PHA_GEL FINAL: exec-519461b0-7ee1-42b8-b7b8-c47f089debe1.png — style references FRENCH_DAU_MONG.webp and COMBO_CAT_DA_SON_GEL.webp. Tight low three-quarter macro of four foil-wrapped fingertips, natural long fingers, softly folded slender foil, warm window daylight, creamy cotton towel/pale stone, olive-green foliage bokeh. No people/torso/sleeves in background, no text/logo.
+
+PHA_GEL OWNER SELECTION: codex-clipboard-cd222d1f-5252-4b13-9166-0035f5086e9d.png — user selected this existing attached image, no new generation or creative edits. Exported to WebP for delivery. This choice supersedes earlier generated variants.
+
+HAIR FINAL FOUR: exec-37826d86-5953-4bb7-94ce-93aa5f14f2d0.png; 2x2 individual hairwashing photographs for basic wash, premium shampoo-conditioner wash, shortened scalp-care, full herbal head-spa rinse. One adult Asian client each, black shampoo basin, actual treatment hands, white towel, soft natural warm light, no text or logos.
+
+HAIR DISTINCT FINAL — five individual built-in image generations:
+GOI_THUONG exec-740dfa6c-24c5-4532-991d-d1353f393b8f.png Góc từ trên, bọt gội và bàn tay trên tóc.
+GOI_CAO_CAP exec-ca11374f-8499-4aa7-a817-7e3dbccc1d02.png Góc ngang, chăm sóc thân tóc và cặp chai dầu gội/xả.
+RUT_GON_PENDING exec-ac1759b1-bc1f-4b1b-ad2f-a7aa1d131417.png Cận chếch sau, thao tác massage da đầu, không bọt.
+GOI_DUONG_SINH exec-d7c62c6f-12c4-452c-a4e7-b5a280477cf4.png Góc chéo, dòng nước thảo mộc đổ từ bát đồng.
+CATEGORY_GOI_DAU exec-b9025102-b33a-4597-84b5-e545565a38a6.png Banner ngang rộng 3:1, khách phía trái, khoảng thoáng bên phải.
+Prompts: basic overhead shampoo foam; premium side conditioner-through-lengths with paired unbranded bottles; shortened head-spa rear close-up scalp massage without foam; full head-spa diagonal herbal water pour; separate wide 3:1 banner with client on left and quiet space right. Adult Vietnamese/Southeast Asian people, correct anatomy, warm natural daylight, white cotton/black basin/pale wood/green accents, no lettering/logo/collage.

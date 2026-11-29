@@ -4,35 +4,32 @@ import type {
   CustomerBookingDetail,
   CustomerBookingListResponse,
   CustomerBookingSummary,
-  CustomerInvoiceListResponse,
-  CustomerLoyaltySummaryResponse,
 } from '@lucy-spa/contracts';
 import {
-  Badge,
   Button,
   buttonClass,
-  Card,
-  CardHeader,
   ConfirmDialog,
   DataTable,
-  DescriptionList,
   ErrorState,
   Icon,
-  ListSection,
   Notice,
   Skeleton,
   type DataTableColumn,
+  type IconName,
+  useExitHold,
 } from '@lucy-spa/ui';
 import Link from 'next/link';
+import { CTA_SHEEN } from '../../../lib/cta';
 import { NAV_TRANSITION } from '../../../lib/nav-transition';
-import { useCallback, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { bookingHref } from '../../../lib/site-nav';
+import { BookingLink } from '../../public/booking-link';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { fill } from '../../../i18n/customer';
-import { customerLoyaltyDictionary } from '../../../i18n/customer-loyalty';
-import { loyaltyNames as loyaltyDictionary } from '../../../i18n/loyalty-names';
 import { ApiError } from '../../../lib/api/client';
 import {
   customerErrorMessage,
   formatDateTime,
+  formatDay,
   formatTime,
   formatVndRange,
   statusTone,
@@ -42,13 +39,11 @@ import {
   invalidateCachedReads,
   peekCachedRead,
 } from '../../../lib/customer/fetch-cache';
-import { formatBusinessDate, formatVnd, invoiceTone } from '../../../lib/customer/invoice';
-import { useUnreadCount } from '../../notifications/unread';
-import { AccountScreen, accountSections } from '../account-frame';
-import { formatPoints } from '../member-format';
+import { AcCard } from '../account-ui';
+import { AccountScreen } from '../account-frame';
 import { useMemberPaging } from '../member-paging';
 import { MemberEmpty, RowLink, StatusBadge } from '../member-ui';
-import { useCustomer, useCustomerAccount } from '../session';
+import { useCustomer } from '../session';
 
 /**
  * Loads data for a screen; a change of `key` (every input of `load`) loads again. With `cache` (the request's own identity: its path
@@ -151,10 +146,13 @@ function BookingStatus({ status }: { status: CustomerBookingSummary['status'] })
 }
 
 /**
- * Bookings as one hairline table (DESIGN.md 8.4): the whole row opens the booking (the time is its name), so there is no row menu that
- * repeats the link. Below 640 px the rows stay in one surface (`phoneRows="compact"`), not one card per booking.
+ * The past appointments as one table (the 12 PNG: the day, the services, the time, the state and "Xem chi tiết"); the "Xem chi tiết" link is the whole row's one
+ * target (a stretched link), so the row has no second link. A phone shows each as a card (the kit's card rows).
  */
-function BookingsTable({
+/** U+00A0 written by its code, so no invisible character sits in the source. */
+const NO_BREAK_SPACE = String.fromCharCode(0xa0);
+
+function PastBookings({
   items,
   listName,
   pageParam,
@@ -168,24 +166,13 @@ function BookingsTable({
   const paging = useMemberPaging(t, listName, pageParam);
   // One branch only: a column that says the same thing on every row is left out.
   const oneBranch = new Set(items.map((item) => item.branch.name)).size <= 1;
-  // One column set per language, area and branch case (not per render): a client table re-sorts when its columns change (rbp-ui).
   const columns = useMemo<DataTableColumn<CustomerBookingSummary>[]>(() => {
     const all: DataTableColumn<CustomerBookingSummary>[] = [
       {
-        key: 'when',
-        header: t.bookings.columns.when,
+        key: 'day',
+        header: t.bookings.columns.day,
         mobileTitle: true,
-        cell: (item) => {
-          const when = formatDateTime(item.startsAt, item.branch.timezone, locale);
-          return (
-            <RowLink
-              href={`${base}/bookings/${item.id}`}
-              label={`${when}, ${servicesText(item, locale)}`}
-            >
-              {when}
-            </RowLink>
-          );
-        },
+        cell: (item) => formatDay(item.startsAt, item.branch.timezone, locale),
       },
       {
         key: 'services',
@@ -193,9 +180,16 @@ function BookingsTable({
         cell: (item) => servicesText(item, locale) || '—',
       },
       {
+        key: 'time',
+        header: t.bookings.columns.time,
+        // A no-break space before the dash: beside a long list of services the column broke the time into three lines ("14:00", "–", "15:00"); now it may break once, after the dash, the start and the end each whole.
+        cell: (item) =>
+          `${formatTime(item.startsAt, item.branch.timezone, locale)}${NO_BREAK_SPACE}– ${formatTime(item.endsAt, item.branch.timezone, locale)}`,
+      },
+      {
         key: 'branch',
         header: t.bookings.columns.branch,
-        hideBelow: 'lg',
+        hideBelow: 'xl',
         cell: (item) => item.branch.name,
       },
       {
@@ -203,15 +197,26 @@ function BookingsTable({
         header: t.bookings.columns.status,
         cell: (item) => <BookingStatus status={item.status} />,
       },
+      {
+        key: 'open',
+        header: t.bookings.columns.actions,
+        actions: true,
+        cell: (item) => (
+          <RowLink
+            href={`${base}/bookings/${item.id}`}
+            label={`${t.bookings.open}: ${formatDateTime(item.startsAt, item.branch.timezone, locale)}, ${servicesText(item, locale)}`}
+          >
+            {t.bookings.open}
+          </RowLink>
+        ),
+      },
     ];
     return oneBranch ? all.filter((column) => column.key !== 'branch') : all;
   }, [t, locale, base, oneBranch]);
   return (
     <DataTable
       mode="client"
-      className="ls-mem-rows"
-      phoneRows="compact"
-      drillDown
+      className={`ls-ac-table ls-mem-rows ls-ac-table-fit${oneBranch ? '' : ' ls-ac-table-branch'}`}
       caption={fill(t.list.table, { list: listName })}
       columns={columns}
       rows={items}
@@ -221,206 +226,105 @@ function BookingsTable({
   );
 }
 
-/**
- * One summary card of the account home (DESIGN.md 9.2, B19): the whole card is one link (its heading and a chevron say where it goes);
- * nothing inside it is a button.
- */
-function SummaryCard({
-  href,
-  title,
-  children,
-}: {
-  href: string;
-  title: string;
-  children: ReactNode;
-}) {
+/** One upcoming appointment as a row of its own: the day and time, the services, the branch, the state and the way to its page. */
+function UpcomingItem({ item }: { item: CustomerBookingSummary }) {
+  const { t, locale, base } = useCustomer();
+  const zone = item.branch.timezone;
+  const facts: { icon: IconName; label: string; value: string }[] = [
+    { icon: 'calendar', label: t.book.when, value: formatDay(item.startsAt, zone, locale) },
+    {
+      icon: 'clock',
+      label: t.bookings.durationLabel,
+      value: `${formatTime(item.startsAt, zone, locale)} – ${formatTime(item.endsAt, zone, locale)}`,
+    },
+    { icon: 'map-pin', label: t.book.branch, value: item.branch.name },
+  ];
   return (
-    <Link href={href} className="ls-acct-card ls-mem-card" transitionTypes={NAV_TRANSITION}>
-      <div className="ls-mem-card-head">
-        <h2 className="ls-acct-card-title">{title}</h2>
-        <Icon name="chevron-right" size={20} aria-hidden="true" />
+    <li className="ls-ac-booking">
+      <div className="ls-ac-booking-main">
+        <p className="ls-ac-booking-name">{servicesText(item, locale) || '—'}</p>
+        <dl className="ls-ac-next-facts">
+          {facts.map((fact) => (
+            <div key={fact.icon}>
+              <dt>
+                <Icon name={fact.icon} size={18} aria-hidden="true" />
+                <span className="ls-visually-hidden">{fact.label}</span>
+              </dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
-      <div className="ls-acct-card-body">{children}</div>
-    </Link>
+      <div className="ls-ac-booking-side">
+        <BookingStatus status={item.status} />
+        <Link
+          href={`${base}/bookings/${item.id}`}
+          className={buttonClass('secondary')}
+          aria-label={`${t.bookings.open}: ${formatDateTime(item.startsAt, zone, locale)}, ${servicesText(item, locale)}`}
+          transitionTypes={NAV_TRANSITION}
+        >
+          {t.bookings.open}
+        </Link>
+      </div>
+    </li>
   );
 }
 
-/** The member area home: a greeting and four cards (next appointment, points, latest invoice, notifications), each one link. */
-export function CustomerHomeScreen() {
-  const { api, t, locale, base } = useCustomer();
-  const { account } = useCustomerAccount();
-  const bookings = useFetch(
-    () => api.get<CustomerBookingListResponse>('/api/v1/me/bookings'),
-    'home',
-    { cache: '/api/v1/me/bookings' },
-  );
-  const loyalty = useFetch(
-    () => api.get<CustomerLoyaltySummaryResponse>('/api/v1/me/loyalty'),
-    'home-loyalty',
-    { cache: '/api/v1/me/loyalty' },
-  );
-  const invoices = useFetch(
-    () => api.get<CustomerInvoiceListResponse>('/api/v1/me/invoices'),
-    'home-invoices',
-    { cache: '/api/v1/me/invoices' },
-  );
-  const unread = useUnreadCount(api);
-  const points = customerLoyaltyDictionary(locale);
-  const l = loyaltyDictionary(locale);
-  const next = bookings.data?.upcoming[0];
-  const latest = invoices.data?.invoices[0];
-  const quiet = (text: string) => <p className="ls-acct-card-note">{text}</p>;
-  const loading = <Skeleton lines={2} />;
-  return (
-    <AccountScreen
-      title={fill(t.home.greetingTitle, { name: account.displayName })}
-      description={t.home.intro}
-    >
-      <div className="ls-acct-grid ls-mem-grid">
-        <SummaryCard
-          href={next ? `${base}/bookings/${next.id}` : `${base}/book`}
-          title={t.home.upcoming}
-        >
-          {bookings.error ? (
-            quiet(customerErrorMessage(bookings.error, t))
-          ) : !bookings.data ? (
-            loading
-          ) : next ? (
-            <>
-              <p className="ls-acct-card-figure">
-                {formatDateTime(next.startsAt, next.branch.timezone, locale)}
-              </p>
-              <p className="ls-acct-card-note">{servicesText(next, locale)}</p>
-              <BookingStatus status={next.status} />
-            </>
-          ) : (
-            <>
-              {quiet(t.home.none)}
-              {quiet(t.home.bookHint)}
-            </>
-          )}
-        </SummaryCard>
-        <SummaryCard href={`${base}/loyalty`} title={t.home.hubRewards}>
-          {loyalty.error ? (
-            quiet(customerErrorMessage(loyalty.error, t))
-          ) : !loyalty.data ? (
-            loading
-          ) : !loyalty.data.live ? (
-            quiet(points.notLive)
-          ) : (
-            <dl className="ls-mem-facts">
-              {loyalty.data.wallets.map((wallet) => (
-                <div key={wallet.wallet}>
-                  <dt>{l.wallets[wallet.wallet]}</dt>
-                  <dd>
-                    <span>
-                      {fill(t.home.points, { n: formatPoints(wallet.balancePoints, locale) })}
-                    </span>
-                    <Badge tone="neutral" icon="award">
-                      {l.tiers[wallet.tier]}
-                    </Badge>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </SummaryCard>
-        <SummaryCard
-          href={latest ? `${base}/invoices/${latest.id}` : `${base}/invoices`}
-          title={t.home.lastInvoice}
-        >
-          {invoices.error ? (
-            quiet(customerErrorMessage(invoices.error, t))
-          ) : !invoices.data ? (
-            loading
-          ) : latest ? (
-            <>
-              <p className="ls-acct-card-figure">{formatVnd(latest.totalVnd, locale)}</p>
-              <p className="ls-acct-card-note">{formatBusinessDate(latest.businessDate, locale)}</p>
-              <StatusBadge
-                tone={invoiceTone(latest.status)}
-                icon={latest.status === 'CANCELLED' ? 'x-circle' : undefined}
-              >
-                {t.invoices.status[latest.status]}
-              </StatusBadge>
-            </>
-          ) : (
-            quiet(t.home.noInvoice)
-          )}
-        </SummaryCard>
-        <SummaryCard href={`${base}/notifications`} title={t.home.hubNotifications}>
-          {unread.failed
-            ? quiet(t.errors.unavailable)
-            : unread.count === null
-              ? loading
-              : quiet(
-                  unread.count > 0
-                    ? fill(t.home.unreadCount, { count: unread.count })
-                    : t.home.unreadNone,
-                )}
-        </SummaryCard>
-      </div>
-      {/* A phone has no tabs: the same six places as one list (below 768 px only; the tabs take over from there). */}
-      <nav aria-label={t.nav.menu} className="ls-acct-list">
-        <ul className="ls-hub">
-          {accountSections(t, base)
-            .filter((section) => section.key !== 'home')
-            .map((section) => (
-              <li key={section.key}>
-                <Link href={section.href} transitionTypes={NAV_TRANSITION}>
-                  <span>{section.label}</span>
-                  <Icon name="chevron-right" size={16} aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-        </ul>
-      </nav>
-    </AccountScreen>
-  );
-}
-
-/** "Lịch hẹn của tôi": upcoming and history, both from the server. */
+/** "Lịch hẹn của tôi": upcoming and past, both from the server. The page's one action is "Đặt lịch" at the trailing edge of the title row. */
 export function CustomerBookingsScreen() {
-  const { api, t, base } = useCustomer();
+  const { api, t, locale } = useCustomer();
   const list = useFetch(() => api.get<CustomerBookingListResponse>('/api/v1/me/bookings'), 'list', {
     cache: '/api/v1/me/bookings',
   });
+  const bookAction = (
+    <BookingLink locale={locale} className={buttonClass('primary', 'md', CTA_SHEEN)}>
+      {t.home.bookCta}
+    </BookingLink>
+  );
+  // With nothing booked and nothing past the page's one way on is the "Đặt lịch" under the empty message: the same button above it, at the corner of the title, was a second copy (Owner, 2026-10-26).
+  // While the list is loading or failed, and whenever there is something to list, the title row keeps it: the way to book is always on the page.
+  const nothingYet =
+    !!list.data && list.data.upcoming.length === 0 && list.data.history.length === 0;
   return (
-    <AccountScreen title={t.bookings.title}>
+    <AccountScreen
+      title={t.bookings.title}
+      description={t.bookings.intro}
+      actions={nothingYet ? undefined : bookAction}
+    >
       {list.data && list.data.upcoming.length === 0 && list.data.history.length === 0 ? (
         <MemberEmpty
           icon="calendar-check"
           title={t.bookings.emptyTitle}
-          actionHref={`${base}/book`}
+          actionHref={bookingHref(locale)}
           actionLabel={t.home.bookCta}
         >
           {t.bookings.emptyAll}
         </MemberEmpty>
       ) : list.data ? (
-        <div className="ls-mem-sections">
-          <ListSection title={t.bookings.upcoming}>
+        <>
+          <AcCard title={t.bookings.upcomingTitle} icon="calendar">
             {list.data.upcoming.length === 0 ? (
-              <p className="ls-empty-line">{t.bookings.emptyUpcoming}</p>
+              <p className="ls-ac-quiet">{t.bookings.emptyUpcoming}</p>
             ) : (
-              <BookingsTable
-                items={list.data.upcoming}
-                listName={t.bookings.upcoming}
-                pageParam="upcomingPage"
-              />
+              <ul className="ls-ac-bookings">
+                {list.data.upcoming.map((item) => (
+                  <UpcomingItem key={item.id} item={item} />
+                ))}
+              </ul>
             )}
-          </ListSection>
-          <ListSection title={t.bookings.history}>
+          </AcCard>
+          <AcCard title={t.bookings.pastTitle} icon="clock">
             {list.data.history.length === 0 ? (
-              <p className="ls-empty-line">{t.bookings.emptyHistory}</p>
+              <p className="ls-ac-quiet">{t.bookings.emptyHistory}</p>
             ) : (
-              <BookingsTable
+              <PastBookings
                 items={list.data.history}
                 listName={t.bookings.history}
                 pageParam="historyPage"
               />
             )}
-          </ListSection>
-        </div>
+          </AcCard>
+        </>
       ) : (
         <LoadState error={list.error} retry={list.retry} />
       )}
@@ -435,6 +339,7 @@ export function CustomerBookingDetailScreen({ id }: { id: string }) {
     cache: `/api/v1/me/bookings/${id}`,
   });
   const [cancelling, setCancelling] = useState(false);
+  const heldCancelling = useExitHold(cancelling);
   const [message, setMessage] = useState<{
     tone: 'success' | 'danger' | 'warning';
     text: string;
@@ -451,14 +356,19 @@ export function CustomerBookingDetailScreen({ id }: { id: string }) {
       );
     }
     return (
-      <AccountScreen title={t.bookings.detailTitle} backLabel={t.bookings.back} narrow>
+      <AccountScreen
+        title={t.bookings.detailTitle}
+        backLabel={t.bookings.back}
+        parentLabel={t.bookings.tabLabel}
+        hold={{ lead: 1, action: 'badge' }}
+        narrow
+      >
         <LoadState error={detail.error} retry={detail.retry} />
       </AccountScreen>
     );
   }
   const booking = detail.data;
   const zone = booking.branch.timezone;
-  const when = `${formatDateTime(booking.startsAt, zone, locale)}–${formatTime(booking.endsAt, zone, locale)}`;
   const cancelled = booking.status === 'CANCELLED';
   const recipient = (key: string) => {
     const entry = booking.recipients.find((item) => item.key === key);
@@ -467,6 +377,15 @@ export function CustomerBookingDetailScreen({ id }: { id: string }) {
       ? t.book.self
       : `${entry.displayName ?? ''} (${t.book.relations[entry.relation]})`;
   };
+  const totalMinutes = booking.lines.reduce((sum, line) => sum + line.durationMinutes, 0);
+  const staffNames = [
+    ...new Set(
+      booking.lines.map(
+        (line) =>
+          `${line.employee.displayName}${line.assignmentMode === 'ANY' ? ` (${t.bookings.anyAssigned})` : ''}`,
+      ),
+    ),
+  ];
 
   async function cancel(reason?: string) {
     try {
@@ -493,90 +412,134 @@ export function CustomerBookingDetailScreen({ id }: { id: string }) {
     }
   }
 
+  const lineColumns: DataTableColumn<CustomerBookingDetail['lines'][number]>[] = [
+    {
+      key: 'service',
+      header: t.bookings.services,
+      mobileTitle: true,
+      cell: (line) => (locale === 'vi' ? line.serviceNameVi : line.serviceNameEn),
+    },
+    {
+      key: 'recipient',
+      header: t.bookings.recipient,
+      cell: (line) => recipient(line.recipientKey),
+    },
+    {
+      key: 'time',
+      header: t.book.when,
+      cell: (line) =>
+        `${formatTime(line.startsAt, zone, locale)} – ${formatTime(line.endsAt, zone, locale)}`,
+    },
+    {
+      key: 'duration',
+      header: t.bookings.durationLabel,
+      cell: (line) => fill(t.book.duration, { minutes: line.durationMinutes }),
+    },
+    {
+      key: 'price',
+      header: t.bookings.priceLabel,
+      numeric: true,
+      cell: (line) =>
+        `${formatVndRange(line.priceMinVnd, line.priceMaxVnd, locale)}${line.pricingUnit === 'PER_NAIL' ? ` ${t.book.perNail}` : ''}`,
+    },
+  ];
+  const infoRows: { icon: IconName; label: string; value: string }[] = [
+    { icon: 'map-pin', label: t.book.branch, value: booking.branch.name },
+    {
+      icon: 'calendar',
+      label: t.bookings.dayLabel,
+      value: formatDay(booking.startsAt, zone, locale),
+    },
+    {
+      icon: 'clock',
+      label: t.bookings.slotLabel,
+      value: `${formatTime(booking.startsAt, zone, locale)} – ${formatTime(booking.endsAt, zone, locale)}`,
+    },
+    { icon: 'user', label: t.bookings.staff, value: staffNames.join(', ') },
+  ];
+
   return (
-    <AccountScreen title={t.bookings.detailTitle} description={when} backLabel={t.bookings.back}>
+    <AccountScreen
+      title={t.bookings.detailTitle}
+      description={t.bookings.codeLine.replace('{code}', booking.code)}
+      actions={<BookingStatus status={booking.status} />}
+      backLabel={t.bookings.back}
+      parentLabel={t.bookings.tabLabel}
+    >
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
-      {cancelled && !message ? (
-        <p className="ls-mem-status-line">
-          <Icon name="x-circle" size={20} aria-hidden="true" />
-          {t.bookings.cancelledLine}
-        </p>
-      ) : null}
-      <div className="ls-mem-split">
-        <Card as="section" aria-label={t.bookings.services} className="ls-mem-main">
-          <CardHeader title={t.bookings.services} />
-          <ul className="ls-mem-lines">
-            {booking.lines.map((line) => (
-              <li key={line.sequence} className="ls-mem-line">
-                <div className="ls-mem-line-head">
-                  <p className="ls-mem-line-name">
-                    {locale === 'vi' ? line.serviceNameVi : line.serviceNameEn}
-                  </p>
-                  <p className="ls-mem-line-price">
-                    {formatVndRange(line.priceMinVnd, line.priceMaxVnd, locale)}
-                    {line.pricingUnit === 'PER_NAIL' ? ` ${t.book.perNail}` : ''}
-                  </p>
-                </div>
-                <dl className="ls-mem-facts">
-                  <div>
-                    <dt>{t.book.when}</dt>
-                    <dd>
-                      {formatTime(line.startsAt, zone, locale)}–
-                      {formatTime(line.endsAt, zone, locale)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t.bookings.durationLabel}</dt>
-                    <dd>{fill(t.book.duration, { minutes: line.durationMinutes })}</dd>
-                  </div>
-                  <div>
-                    <dt>{t.bookings.recipient}</dt>
-                    <dd>{recipient(line.recipientKey)}</dd>
-                  </div>
-                  <div>
-                    <dt>{t.bookings.staff}</dt>
-                    <dd>
-                      {line.employee.displayName}
-                      {line.assignmentMode === 'ANY' ? ` (${t.bookings.anyAssigned})` : ''}
-                    </dd>
-                  </div>
-                </dl>
-              </li>
-            ))}
-          </ul>
-          <p className="ls-mem-note">{t.book.priceNote}</p>
-        </Card>
-        <Card as="section" aria-label={t.bookings.detailTitle} className="ls-mem-aside">
-          <BookingStatus status={booking.status} />
-          <DescriptionList
-            className="ls-mem-summary"
-            items={[
-              { label: t.bookings.code, value: <span translate="no">{booking.code}</span> },
-              { label: t.book.branch, value: booking.branch.name },
-              { label: t.book.when, value: when },
-            ]}
-          />
+      <AcCard title={t.bookings.servicesBooked} icon="sparkles">
+        <DataTable
+          mode="client"
+          className="ls-ac-table"
+          caption={t.bookings.services}
+          columns={lineColumns}
+          rows={booking.lines}
+          rowKey={(line) => String(line.sequence)}
+          paging={{ off: 'the services of one booking: a handful of lines' }}
+        />
+      </AcCard>
+      <AcCard title={t.bookings.infoTitle} icon="calendar-check">
+        <dl className="ls-ac-facts">
+          {infoRows.map((row) => (
+            <div key={row.icon}>
+              <dt>
+                <Icon name={row.icon} size={20} aria-hidden="true" />
+                <span>{row.label}</span>
+              </dt>
+              <dd>{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </AcCard>
+      <div className="ls-ac-split">
+        <AcCard title={t.bookings.summaryTitle} icon="clipboard">
+          <dl className="ls-ac-facts" data-plain="true">
+            <div>
+              <dt>{t.bookings.countLabel}</dt>
+              <dd>{booking.lines.length}</dd>
+            </div>
+            <div>
+              <dt>{t.bookings.totalDuration}</dt>
+              <dd>{fill(t.book.duration, { minutes: totalMinutes })}</dd>
+            </div>
+            <div>
+              <dt>{t.bookings.statusLabel}</dt>
+              <dd>
+                <BookingStatus status={booking.status} />
+              </dd>
+            </div>
+            <div>
+              <dt>{t.bookings.code}</dt>
+              <dd translate="no">{booking.code}</dd>
+            </div>
+          </dl>
+        </AcCard>
+        <AcCard title={t.bookings.noteTitle} icon="info">
+          {cancelled && !message ? (
+            <p className="ls-mem-status-line">
+              <Icon name="x-circle" size={20} aria-hidden="true" />
+              {t.bookings.cancelledLine}
+            </p>
+          ) : null}
+          <p className="ls-ac-quiet">{t.book.priceNote}</p>
           {booking.canCancel ? (
-            <div className="ls-mem-aside-actions">
+            <div className="ls-ac-actions-row">
               <Button variant="danger-outline" onClick={() => setCancelling(true)}>
                 {t.bookings.cancelOpen}
               </Button>
             </div>
           ) : cancelled ? (
-            <div className="ls-mem-aside-actions">
-              <Link
-                href={`${base}/book`}
-                className={buttonClass('primary')}
-                transitionTypes={NAV_TRANSITION}
-              >
+            <div className="ls-ac-actions-row">
+              <BookingLink locale={locale} className={buttonClass('primary')}>
                 {t.bookings.bookAgain}
-              </Link>
+              </BookingLink>
             </div>
           ) : null}
-        </Card>
+        </AcCard>
       </div>
-      {cancelling ? (
+      {heldCancelling ? (
         <ConfirmDialog
+          open={cancelling}
           title={t.bookings.cancelTitle}
           description={t.bookings.cancelIntro}
           facts={[

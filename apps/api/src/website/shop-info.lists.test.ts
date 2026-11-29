@@ -25,8 +25,8 @@ const custom = (patch: object = {}) => ({
   kind: 'CUSTOM',
   visible: true,
   icon: 'sparkles',
-  textVi: 'Miễn phí gửi xe',
-  textEn: 'Free parking',
+  textVi: 'Thông tin bổ sung',
+  textEn: 'Additional information',
   ...patch,
 });
 const refused = (action: () => unknown, field: string) =>
@@ -82,8 +82,8 @@ test('facts: custom items need an icon from the list and both languages; everyth
   );
   // Whitespace is normalized; stored text is what the visitor sees.
   assert.equal(
-    parseFacts([custom({ textVi: '  Miễn   phí   gửi xe ' })])[0]?.textVi,
-    'Miễn phí gửi xe',
+    parseFacts([custom({ textVi: '  Thông   tin   bổ sung ' })])[0]?.textVi,
+    'Thông tin bổ sung',
   );
 });
 
@@ -105,11 +105,11 @@ test('public facts: hidden strip is empty, hidden items are left out, custom tex
   ]);
   assert.deepEqual(publicFacts(false, facts, 'vi'), []);
   assert.deepEqual(publicFacts(true, facts, 'vi'), [
-    { kind: 'CUSTOM', icon: 'sparkles', text: 'Miễn phí gửi xe' },
+    { kind: 'CUSTOM', icon: 'sparkles', text: 'Thông tin bổ sung' },
     { kind: 'ADDRESS', icon: 'map-pin', text: null },
     { kind: 'HOTLINE', icon: 'phone', text: null },
   ]);
-  assert.equal(publicFacts(true, facts, 'en')[0]?.text, 'Free parking');
+  assert.equal(publicFacts(true, facts, 'en')[0]?.text, 'Additional information');
 });
 
 test('featured groups: strict request, unique codes, optional descriptions, 120 characters', () => {

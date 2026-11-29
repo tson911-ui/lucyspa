@@ -1,51 +1,12 @@
 import type { ReactNode } from 'react';
 import { cx } from './cx';
-import { Icon, type IconName } from './icons';
-import { PlainLink, type SiteLinkComponent } from './site-link';
+import { Icon } from './icons';
 
 // Public site and member-area frame (docs/UXUI_REDESIGN_PART2_DESIGN.md section 3-5). Text always comes from
 // props; the styles are in `site.css` under `.ls-site`. Router links are injected (`LinkComponent`), as in the Slider.
 // The route menus (SiteNav, SiteSubNav) are client components in `site-nav.tsx`: their pill slides between entries.
 
 export type { SiteLinkComponent, SiteNavItem } from './site-link';
-
-export interface TabBarItem {
-  key: string;
-  label: string;
-  href: string;
-  icon: IconName;
-  current: boolean;
-  /** The one tab that is the call to action (the booking tab): brand colour and weight even when not current. */
-  emphasis?: boolean | undefined;
-}
-
-/** The phone tab bar (below 1024 px): at most five destinations, 44 px targets, the current one marked. */
-export function TabBar({
-  label,
-  items,
-  LinkComponent = PlainLink,
-}: {
-  label: string;
-  items: readonly TabBarItem[];
-  LinkComponent?: SiteLinkComponent | undefined;
-}) {
-  const Link = LinkComponent;
-  return (
-    <nav aria-label={label} className="ls-tab-bar">
-      {items.slice(0, 5).map((item) => (
-        <Link
-          key={item.key}
-          href={item.href}
-          aria-current={item.current ? 'page' : undefined}
-          data-emphasis={item.emphasis ? 'true' : undefined}
-        >
-          <Icon name={item.icon} />
-          <span>{item.label}</span>
-        </Link>
-      ))}
-    </nav>
-  );
-}
 
 export interface FooterColumn {
   key: string;
@@ -209,7 +170,11 @@ export function Steps({
           aria-current={step.key === current ? 'step' : undefined}
           data-done={position < at ? 'true' : undefined}
         >
-          <span className="ls-steps-long">{`${position + 1}. ${step.label}`}</span>
+          {/* The number sits in a circle (a check once the step is done); the step's name is the text, its place is the list's own order. */}
+          <span className="ls-steps-num" aria-hidden="true">
+            {position < at ? <Icon name="check" size={16} /> : position + 1}
+          </span>
+          <span className="ls-steps-long">{step.label}</span>
           <span className="ls-steps-short">{step.shortLabel}</span>
         </li>
       ))}

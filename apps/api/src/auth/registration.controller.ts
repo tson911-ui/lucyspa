@@ -13,8 +13,13 @@ import { RateLimitedError, RegistrationService } from './registration.service.js
 
 class RegisterCustomerDto implements RegisterCustomerRequest {
   @ApiProperty() @IsString() @MaxLength(1_024) fullName!: string;
-  @ApiProperty({ example: '1990-01-31' }) @IsString() @MaxLength(10) dateOfBirth!: string;
-  @ApiProperty() @IsString() @MaxLength(2_048) address!: string;
+  // Optional since 2026-10-30 (Owner: the registration form no longer asks for them); both or neither, validated by `normalizeRegistration`.
+  @ApiProperty({ example: '1990-01-31', required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(10)
+  dateOfBirth?: string;
+  @ApiProperty({ required: false }) @IsOptional() @IsString() @MaxLength(2_048) address?: string;
   @ApiProperty() @IsString() @MaxLength(1_024) email!: string;
   @ApiProperty() @IsString() @MaxLength(128) phone!: string;
   @ApiProperty({ writeOnly: true }) @IsString() @MaxLength(1_024) password!: string;

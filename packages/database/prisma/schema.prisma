@@ -492,7 +492,10 @@ model User {
   updatedShopInfo                WebsiteShopInfo[]                @relation("WebsiteShopInfoUpdater")
   createdWebsiteSlides           WebsiteSlide[]                   @relation("WebsiteSlideCreator")
   updatedWebsiteSlides           WebsiteSlide[]                   @relation("WebsiteSlideUpdater")
-  createdWebsiteSeasons          WebsiteSeason[]                  @relation("WebsiteSeasonCreator")
+  createdWebsiteAnnouncements    WebsiteAnnouncement[]            @relation("WebsiteAnnouncementCreator")
+  updatedWebsiteAnnouncements    WebsiteAnnouncement[]            @relation("WebsiteAnnouncementUpdater")
+  updatedAnnouncementSettings    WebsiteAnnouncementSettings[]    @relation("WebsiteAnnouncementSettingsUpdater")
+  createdWebsiteSeasons         WebsiteSeason[]                  @relation("WebsiteSeasonCreator")
   updatedWebsiteSeasons          WebsiteSeason[]                  @relation("WebsiteSeasonUpdater")
   createdWebsitePages            WebsitePage[]                    @relation("WebsitePageCreator")
   updatedWebsitePages            WebsitePage[]                    @relation("WebsitePageUpdater")
@@ -629,7 +632,7 @@ model User {
 model CustomerProfile {
   userId      String   @id @map("user_id") @db.Uuid
   user        User      @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  /// NULL only for a deleted account (session 10 A2; guarded in SQL): both are erased together and never written again.
+  /// NULL when never given (registration no longer asks, 2026-10-30, migration 20261218000000) or erased with a deleted account (session 10 A2; guarded in SQL on `users.deleted_at`): both are NULL or both set, and an erased one is never written again.
   dateOfBirth DateTime? @map("date_of_birth") @db.Date
   address     String?
 
@@ -731,8 +734,9 @@ model RegistrationIntent {
   normalizationVersion   Int             @map("normalization_version")
   passwordHash           String          @map("password_hash")
   fullName               String          @map("full_name")
-  dateOfBirth            DateTime        @map("date_of_birth") @db.Date
-  address                String
+  /// NULL when the registration did not carry them (Owner, 2026-10-30: the form no longer asks; migration 20261218000000).
+  dateOfBirth            DateTime?       @map("date_of_birth") @db.Date
+  address                String?
   preferredLocale        PreferredLocale @map("preferred_locale")
   createdAt              DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   expiresAt              DateTime        @map("expires_at") @db.Timestamptz(3)
@@ -850,6 +854,8 @@ model Session {
   absoluteExpiresAt DateTime    @map("absolute_expires_at") @db.Timestamptz(3)
   revokedAt         DateTime?   @map("revoked_at") @db.Timestamptz(3)
   reauthenticatedAt DateTime?   @map("reauthenticated_at") @db.Timestamptz(3)
+  // "Ghi nhớ đăng nhập" (Owner, 2026-10-30): a customer who chose it has the longer idle and absolute lifetimes of the remember policy; fixed for the life of the row.
+  remembered        Boolean     @default(false)
 
   @@index([userId, revokedAt, absoluteExpiresAt], map: "sessions_user_revocation_expiry_idx")
   @@index([absoluteExpiresAt, id], map: "sessions_expiry_idx")
@@ -2535,6 +2541,10 @@ model WebsiteShopInfo {
   // The blocks under the footer logo (social icons, app badges, text, links, image, slogan): empty until the Owner adds
   // some, so the footer shows only the logo (nothing is seeded). An image block names a media asset inside this JSON.
   footerBlocks     Json        @default("[]") @map("footer_blocks") @db.JsonB
+  // The account section ("Tiện ích tài khoản Lucy Spa", Owner 2026-10-31): title, place and accordion rows as one JSON object; the default is the words the site had before the Owner could edit them.
+  accountPerks     Json        @default(dbgenerated("'{\"visible\":true,\"placement\":\"HOME\",\"titleVi\":\"Tiện ích tài khoản Lucy Spa\",\"titleEn\":\"Lucy Spa account features\",\"items\":[{\"id\":\"3c0f9c1e-6a47-4d52-9a1b-2f8e7d4c0a01\",\"visible\":true,\"titleVi\":\"Quản lý lịch hẹn\",\"titleEn\":\"Manage appointments\",\"bodyVi\":\"Xem lịch hẹn của bạn và đặt lịch mới.\",\"bodyEn\":\"See your appointments and book a new one.\"},{\"id\":\"3c0f9c1e-6a47-4d52-9a1b-2f8e7d4c0a02\",\"visible\":true,\"titleVi\":\"Theo dõi đơn hàng\",\"titleEn\":\"Track orders\",\"bodyVi\":\"Xem trạng thái đơn mua mỹ phẩm online.\",\"bodyEn\":\"See the status of your online cosmetics orders.\"},{\"id\":\"3c0f9c1e-6a47-4d52-9a1b-2f8e7d4c0a03\",\"visible\":true,\"titleVi\":\"Hóa đơn và điểm thưởng\",\"titleEn\":\"Invoices and reward points\",\"bodyVi\":\"Xem hóa đơn và điểm tích lũy của bạn.\",\"bodyEn\":\"See your invoices and the points you have earned.\"},{\"id\":\"3c0f9c1e-6a47-4d52-9a1b-2f8e7d4c0a04\",\"visible\":true,\"titleVi\":\"Cần hỗ trợ?\",\"titleEn\":\"Need help?\",\"bodyVi\":\"Liên hệ với chúng tôi để được tư vấn. [Liên hệ hỗ trợ](/{locale}/contact)\",\"bodyEn\":\"Contact us for advice. [Contact support](/{locale}/contact)\"}]}'::jsonb")) @map("account_perks") @db.JsonB
+  // The cosmetics list's own questions ("Câu hỏi thường gặp", Owner 2026-11-01): the same object shape as the account section without a place; the default is OFF and empty (a migration writes no question).
+  cosmeticsFaq     Json        @default(dbgenerated("'{\"visible\":false,\"titleVi\":\"\",\"titleEn\":\"\",\"items\":[]}'::jsonb")) @map("cosmetics_faq") @db.JsonB
   rowVersion       Int         @default(1) @map("row_version")
   updatedByUserId  String?     @map("updated_by_user_id") @db.Uuid
   updatedBy        User?       @relation("WebsiteShopInfoUpdater", fields: [updatedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -2619,6 +2629,43 @@ model WebsiteSlide {
   @@index([mobileMediaId], map: "website_slides_mobile_media_idx")
   @@index([seasonId], map: "website_slides_season_idx")
   @@map("website_slides")
+}
+
+// The announcement bar above the customer header (Owner, 2026-10-21): short messages the Owner writes, in the Owner's order, each with an optional link, and one settings
+// row (the whole bar on or off, the seconds between two messages). Marketing content, not history: a real delete is allowed, the audit event keeps it. The order is `sortOrder`,
+// dense integers rewritten in one transaction (deliberately not unique, so a rewrite never trips over itself). Authority: MANAGE_WEBSITE_CONTENT, global only.
+model WebsiteAnnouncement {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  textVi          String?  @map("text_vi")
+  textEn          String?  @map("text_en")
+  linkUrl         String?  @map("link_url")
+  linkLabelVi     String?  @map("link_label_vi")
+  linkLabelEn     String?  @map("link_label_en")
+  sortOrder       Int      @map("sort_order")
+  isEnabled       Boolean  @default(false) @map("is_enabled")
+  rowVersion      Int      @default(1) @map("row_version")
+  createdByUserId String   @map("created_by_user_id") @db.Uuid
+  createdBy       User     @relation("WebsiteAnnouncementCreator", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  updatedByUserId String   @map("updated_by_user_id") @db.Uuid
+  updatedBy       User     @relation("WebsiteAnnouncementUpdater", fields: [updatedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([sortOrder, id], map: "website_announcements_order_idx")
+  @@map("website_announcements")
+}
+
+/// The one settings row of the bar (`id` is always 1, a CHECK in the migration): off by default, 6 seconds between messages.
+model WebsiteAnnouncementSettings {
+  id              Int      @id @default(1)
+  enabled         Boolean  @default(false)
+  intervalSeconds Int      @default(6) @map("interval_seconds")
+  rowVersion      Int      @default(1) @map("row_version")
+  updatedByUserId String?  @map("updated_by_user_id") @db.Uuid
+  updatedBy       User?    @relation("WebsiteAnnouncementSettingsUpdater", fields: [updatedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("website_announcement_settings")
 }
 
 // UX/UI Step S3: a scheduled seasonal theme (design 20.4). Marketing content, not history: a real delete is

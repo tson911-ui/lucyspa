@@ -49,6 +49,7 @@ test('discount HTTP: strict bodies (no amount typed at the POS, no unknown field
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

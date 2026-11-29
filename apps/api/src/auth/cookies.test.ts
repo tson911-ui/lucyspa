@@ -55,3 +55,27 @@ test('cookie parser accepts only one strict canonical capability under the confi
     assert.equal(sessionCookie(header, 'lucy_session_dev'), undefined);
   }
 });
+
+test('a remembered sign-in gets a cookie with Max-Age; every other cookie stays a browser-session cookie', () => {
+  const keys = {
+    AUTH_CSRF_KEYS: JSON.stringify({ 1: randomBytes(32).toString('base64url') }),
+    AUTH_CSRF_ACTIVE_VERSION: '1',
+    AUTH_THROTTLE_KEYS: JSON.stringify({ 1: randomBytes(32).toString('base64url') }),
+    AUTH_THROTTLE_ACTIVE_VERSION: '1',
+  };
+  const config = parseAuthEnvironment(keys, 'production', 'https://spa.example');
+  const token = generateCapability();
+  const issue = (maxAge?: number) => {
+    const values: string[] = [];
+    const response = {
+      append: (_header: string, value: string) => values.push(value),
+    } as unknown as Response;
+    setSessionCookie(response, config, token, maxAge);
+    return values[0]!;
+  };
+  assert.match(issue(2_592_000), /; Max-Age=2592000$/);
+  assert.doesNotMatch(issue(), /Max-Age/);
+  // A missing, zero, negative or fractional lifetime never produces a malformed or session-long cookie by accident.
+  for (const bad of [0, -5, 1.5, Number.NaN]) assert.doesNotMatch(issue(bad), /Max-Age/);
+  assert.match(issue(60), /HttpOnly; SameSite=Lax; Secure; Max-Age=60$/);
+});

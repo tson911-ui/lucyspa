@@ -47,15 +47,15 @@
   }
 }
 
-/* A keyboard-focused control or an in-page link never lands under the sticky header or the fixed contact button (desktop: the window scrolls; the
+/* A keyboard-focused control or an in-page link never lands under the sticky header (there is no bottom bar or fixed contact button on the customer site: the bottom keeps 16 px, Owner 2026-10-29) (desktop: the window scrolls; the
    phone scroller sets its own top in site.css). */
 html:has([data-ui='v2'] .ls-site-header) {
   scroll-padding-top: calc(var(--ls-space-10) + var(--ls-space-4));
-  scroll-padding-bottom: calc(var(--ls-space-9) + var(--ls-space-2) + var(--ls-space-4) * 3);
+  scroll-padding-bottom: var(--ls-space-4);
 }
 
 [data-ui='v2'] .ls-site-scroll {
-  scroll-padding-bottom: calc(var(--ls-space-9) + var(--ls-space-2) + var(--ls-space-4) * 3);
+  scroll-padding-bottom: var(--ls-space-4);
 }
 
 /* ---- Logo: the L mark takes the wordmark colour (the brand solid), header and footer alike. ---- */
@@ -247,53 +247,11 @@ html:has([data-ui='v2'] .ls-site-header) {
   text-decoration: none;
 }
 
-/* ---- Phone tab bar (8.5) ------------------------------------------------------------------------------ */
-/* The app shell is unchanged (in flow, opaque, the safe area as padding inside it). The bar is the page color under a hairline; tabs are 12 / 500
-   with the label under the icon, the current one is accent. The booking tab is a flat accent disc raised over the hairline, no shadow; on the
-   booking page the disc carries an accent ring (an outline, not a shadow). */
-[data-ui='v2'] .ls-tab-bar {
-  background: var(--ls-bg-raised);
-  box-shadow: none;
-}
-
-/* The hairline sits just above the bar, outside its box: the bar stays exactly its tabs plus the safe area, and every row of it is its own color. */
-[data-ui='v2'] .ls-tab-bar::before {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  top: -1px;
-  height: 1px;
-  background: var(--ls-border);
-  pointer-events: none;
-}
-
+/* The document behind the phone's app shell (overscroll, the strip a browser bar leaves) is the page colour. */
 @media (max-width: 1023.98px) {
   html:has([data-ui='v2'] .ls-site-scroll) {
     background: var(--ls-bg-page);
   }
-}
-
-[data-ui='v2'] .ls-tab-bar a {
-  font-size: var(--ls-type-caption);
-  line-height: var(--ls-lh-caption);
-  font-weight: var(--ls-weight-label);
-}
-
-[data-ui='v2'] .ls-tab-bar a[aria-current='page'],
-[data-ui='v2'] .ls-tab-bar a[data-emphasis='true'][aria-current='page'] {
-  color: var(--ls-brand);
-}
-
-[data-ui='v2'] .ls-tab-bar a[data-emphasis='true'] svg {
-  box-shadow: none;
-  background: var(--ls-brand-fill);
-  color: var(--ls-on-brand);
-}
-
-[data-ui='v2'] .ls-tab-bar a[data-emphasis='true'][aria-current='page'] svg {
-  box-shadow: none;
-  outline: 2px solid var(--ls-brand);
-  outline-offset: var(--ls-space-1);
 }
 
 /* ---- Contact button (8.9): a primary icon pill with the shop's ways to reach it ------------------------ */

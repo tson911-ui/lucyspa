@@ -144,7 +144,9 @@ async function pageSocket() {
 }
 
 // Runs in the page: horizontal overflow and too-small interactive targets (inline text links exempt).
-const AUDIT = `(() => {
+const AUDIT = `(async () => {
+  // A block of the once-only reveal still fading has its own stacking context, which changes what a hit test finds: give it time to finish.
+  if (document.querySelector('.ls-reveal-once')) await new Promise((done) => setTimeout(done, 800));
   const min = window.innerWidth < 1024 ? 44 : 40;
   const visible = (el) => {
     const r = el.getBoundingClientRect();
@@ -167,9 +169,23 @@ const AUDIT = `(() => {
       // A checkbox or radio inside its label is tapped through the label: the label is the target.
       const wrapper = el.tagName === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio') ? el.closest('label') : null;
       const r = (wrapper ?? el).getBoundingClientRect();
-      return { tag: el.tagName.toLowerCase(), label: (el.getAttribute('aria-label') || el.textContent || el.name || '').trim().slice(0, 40), w: Math.round(r.width), h: Math.round(r.height) };
+      return { el: wrapper ?? el, tag: el.tagName.toLowerCase(), label: (el.getAttribute('aria-label') || el.textContent || el.name || '').trim().slice(0, 40), w: Math.round(r.width), h: Math.round(r.height) };
     })
-    .filter((item) => item.h < min || item.w < min);
+    .filter((item) => item.h < min || item.w < min)
+    // A target is what a pointer can hit, not only the element's own box (a ::after may extend it): measure the area where a hit lands on the element or inside it.
+    .map((item) => {
+      item.el.scrollIntoView({ block: 'center', inline: 'center' });
+      const r = item.el.getBoundingClientRect();
+      let left = 1e9, top = 1e9, right = -1e9, bottom = -1e9;
+      const x0 = Math.max(0, Math.floor(r.left - 40)), x1 = Math.min(window.innerWidth - 1, Math.ceil(r.right + 40));
+      const y0 = Math.max(0, Math.floor(r.top - 40)), y1 = Math.min(window.innerHeight - 1, Math.ceil(r.bottom + 40));
+      for (let y = y0; y <= y1; y += 2) for (let x = x0; x <= x1; x += 2) {
+        const hit = document.elementFromPoint(x, y);
+        if (hit && (hit === item.el || item.el.contains(hit))) { left = Math.min(left, x); right = Math.max(right, x + 2); top = Math.min(top, y); bottom = Math.max(bottom, y + 2); }
+      }
+      return { tag: item.tag, label: item.label, w: item.w, h: item.h, realW: right > left ? Math.round(right - left) : 0, realH: bottom > top ? Math.round(bottom - top) : 0 };
+    })
+    .filter((item) => item.realH < min || item.realW < min);
   return { overflowX: document.documentElement.scrollWidth > window.innerWidth + 1, scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth, min, small };
 })()`;
 
@@ -369,8 +385,13 @@ try {
           Buffer.from(crop.data, 'base64'),
         );
       }
-      const audit = (await send('Runtime.evaluate', { expression: AUDIT, returnByValue: true }))
-        .result.value;
+      const audit = (
+        await send('Runtime.evaluate', {
+          expression: AUDIT,
+          returnByValue: true,
+          awaitPromise: true,
+        })
+      ).result.value;
       const problems = [];
       if (audit.overflowX)
         problems.push(`horizontal scroll (${audit.scrollWidth} > ${audit.innerWidth})`);
@@ -378,7 +399,10 @@ try {
         problems.push(
           `${audit.small.length} target(s) under ${audit.min}px: ${audit.small
             .slice(0, 6)
-            .map((item) => `${item.tag} "${item.label}" ${item.w}x${item.h}`)
+            .map(
+              (item) =>
+                `${item.tag} "${item.label}" own ${item.w}x${item.h}, real ${item.realW}x${item.realH}`,
+            )
             .join('; ')}`,
         );
       if (evalExpression) {

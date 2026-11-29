@@ -30,6 +30,25 @@ test('the layout self-hosts a display font with the Vietnamese subset in normal 
   assert.match(layout, /playfairDisplay\.variable/);
 });
 
+// Migration (Owner, 2026-10-22, DESIGN.md 18.0.3): the old assertions pinned two self-hosted faces, Newsreader (titles) and Noto Serif (text, upright and italic), each with its own variable. The
+// requirement that replaced them: Inter is the ONLY face of the customer interface, self-hosted as one variable file (upright and italic) with the latin, latin-ext and Vietnamese subsets, preloaded for
+// the home h1, exposed as `--font-inter`; the serif faces are gone from the layout (Playfair stays for the season greetings, Be Vietnam Pro for the counter and the admin).
+test('the layout self-hosts Inter alone for the customer interface (Owner, 2026-10-22): one variable file, upright and italic, Vietnamese subset', () => {
+  const layout = readFileSync(new URL('[locale]/layout.tsx', here), 'utf8');
+  const inter = /Inter\(\{([^}]*)\}\)/.exec(layout)?.[1] ?? '';
+  assert.match(inter, /subsets:\s*\['latin',\s*'latin-ext',\s*'vietnamese'\]/);
+  assert.match(inter, /style:\s*\['normal',\s*'italic'\]/);
+  assert.match(inter, /variable:\s*'--font-inter'/);
+  assert.match(inter, /preload:\s*true/);
+  assert.doesNotMatch(
+    inter,
+    /weight:/,
+    'the variable file: 400, 500 and 600 are real masters, never a synthetic bold',
+  );
+  assert.match(layout, /\$\{inter\.variable\}/);
+  assert.doesNotMatch(layout, /Newsreader|Noto_Serif|marketingSerif|notoSerif/);
+});
+
 test('each area loads only its own session 10 sheets, from its area layout (Step 7)', () => {
   const read = (path: string) => readFileSync(new URL(path, here), 'utf8');
   const customer = ['s10-public', 's10-member', 's10-account'];

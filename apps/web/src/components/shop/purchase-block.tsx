@@ -119,6 +119,10 @@ export function PurchaseBlock({
   return (
     <div className="ls-shop-buy">
       <div className="ls-shop-buy-row">
+        {/* The visible label of the stepper (04/05 PNG pair); the stepper's own accessible name is the same word. */}
+        <span className="ls-shop-qty-label" aria-hidden="true">
+          {t.purchase.quantity}
+        </span>
         <QuantityStepper
           value={quantity}
           max={open.maxLineQuantity}

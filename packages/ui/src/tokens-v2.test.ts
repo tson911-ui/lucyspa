@@ -359,6 +359,153 @@ test('motion: customer durations of DESIGN.md 11.3, all zero under reduced motio
   }
 });
 
+// DESIGN.md 18.2 (Owner, 2026-10-20): the customer frame alone takes its own page, warm ink and the 12 px radius; the staff scope above is untouched.
+// Owner, 2026-10-21 (final): the page is #F5F5F7 and every surface #FFFFFF (it replaced the cream #FAF7F3, the off-white #FFFFF0 and #FAFAF8), ONE token declared on the root
+// while a customer frame exists. The staff page is the same hex, so the customer scope is told from the staff one by the frame, not by the colour.
+const customer = block(/^\.ls-site\[data-ui='v2'\]\s*\{/m);
+const customerRoot = block(/^:root:has\(\.ls-site\[data-ui='v2'\]\)\s*\{/m);
+const customerReduced = block(
+  /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.ls-site\[data-ui='v2'\]\s*\{/,
+);
+const PAGE = 'var(--ls-customer-page)';
+
+// Migration (Owner, 2026-10-22, the approved v2 design, DESIGN.md 18.0.3): the old assertions pinned the warm ink #292421, muted #6c625c, hairline #e5ded7 and radius 12 (cards, photos) with the
+// small fields left to the staff 8. The requirement that replaced them: neutral ink #1D1D1F, muted #5B5B61, hairline #E3E3E8, cards and photos 16, fields 12, dialogs 20, the 6 px picture mat and a
+// pill for every text button. The page colour, the white surfaces and "no cream fill" are unchanged, as are the contrast tests below (ink AAA, muted AA, a control edge 3:1).
+test('customer boutique scope (DESIGN.md 18.0.3, 18.4): grey page #F5F5F7 in one token, white surfaces, neutral ink, radius 16 / 12 / pill, no cream fill', () => {
+  assert.equal(customerRoot['--ls-customer-page'], '#f5f5f7');
+  // Every token that stands for "the page" reads the one token: no second copy of the colour.
+  for (const name of [
+    '--ls-bg-page',
+    '--ls-bg-sunken',
+    '--ls-band-base',
+    '--ls-band-alt',
+    '--ls-row-hover-bg',
+    '--ls-auth-flat',
+    '--ls-gray-2',
+  ]) {
+    assert.equal(customer[name], PAGE, `${name} reads the page token`);
+  }
+  assert.doesNotMatch(
+    css.replace(/\/\*[\s\S]*?\*\//g, ''),
+    /#faf7f3|#fffff0|#fafaf8/i,
+    'the superseded cream and off-white values are gone',
+  );
+  assert.equal(
+    css.match(/--ls-customer-page:\s*#/g)?.length,
+    1,
+    'the page hex is declared once (the token), not copied',
+  );
+  // No cream FILL is left in the customer scope: the filled steps are the neutral greys (the same as the staff scope's), the surfaces are white.
+  for (const [name, value] of [
+    ['--ls-gray-3', '#ececef'],
+    ['--ls-gray-4', '#e2e2e5'],
+    ['--ls-hover-bg', '#ececef'],
+    ['--ls-nav-hover-bg', '#ececef'],
+    ['--ls-bg-pressed', '#e2e2e5'],
+    ['--ls-pressed-bg', '#e2e2e5'],
+    ['--ls-bg-band', '#ececef'],
+  ] as const) {
+    assert.equal(customer[name], value, `${name} is a neutral grey step, not a cream`);
+  }
+  assert.equal(
+    customer['--ls-bg-surface'],
+    undefined,
+    'surfaces are the staff-shared white #FFFFFF',
+  );
+  assert.equal(light['--ls-bg-surface'], '#ffffff');
+  assert.equal(customer['--ls-photo-ctl-bg'], 'rgb(255 255 255 / 0.9)');
+  assert.equal(customer['--ls-text'], '#1d1d1f');
+  assert.equal(customer['--ls-text-muted'], '#5b5b61');
+  assert.equal(customer['--ls-border'], '#e3e3e8');
+  assert.equal(customer['--ls-border-control'], '#86868b');
+  assert.equal(customer['--ls-radius-lg'], '16px');
+  assert.equal(customer['--ls-radius-md'], '16px');
+  assert.equal(customer['--ls-radius-sm'], '12px');
+  assert.equal(customer['--ls-radius-dialog'], '20px');
+  assert.equal(customer['--ls-radius-mat'], '6px');
+  assert.equal(
+    customer['--ls-radius-button'],
+    'var(--ls-radius-full)',
+    'a text button is a pill at every width',
+  );
+  // Surfaces stay white (inherited from the staff-shared v2 block) and the burgundy accent is not redefined for the customer.
+  assert.equal(customer['--ls-bg-surface'], undefined);
+  assert.equal(customer['--ls-brand-fill'], undefined);
+  // v2 hover and pressed of the primary button: the burgundy mixed with black at 85 % and 69 % (it was 70 % and 52 %, a jump to near black).
+  assert.match(customer['--ls-boutique-primary-hover'] ?? '', /85%, black/);
+  assert.match(customer['--ls-boutique-primary-pressed'] ?? '', /69%, black/);
+  assert.match(
+    css,
+    /:root:has\(\.ls-site\[data-ui='v2'\]\),\s*:root:has\(\.ls-site\[data-ui='v2'\]\) body \{\s*--ls-bg-page: var\(--ls-customer-page\);/,
+  );
+});
+
+// Migration (Owner, 2026-10-22, DESIGN.md 18.0.3): the old assertion pinned Newsreader for titles and Noto Serif for all other text (the Owner's 2026-10-21 decision, a stack ending in a serif and
+// never a sans). The requirement that replaced it: Inter is the ONLY face of the customer interface (one variable file), so both tokens are the same Inter stack ending in a system sans, and
+// neither serif nor Be Vietnam Pro / Lora remains in them. The tokens are still declared once on the root and read by the frame, the body and the portals; the staff scope keeps Be Vietnam Pro.
+test('customer faces: Inter alone for titles, dialogs and all other text, declared once on the root and read by the frame, the body and the portals', () => {
+  assert.match(
+    customerRoot['--ls-family-heading'] ?? '',
+    /^var\(--font-inter\), system-ui, .*sans-serif$/,
+  );
+  assert.equal(customerRoot['--ls-family-body'], customerRoot['--ls-family-heading']);
+  assert.doesNotMatch(
+    `${customerRoot['--ls-family-heading']} ${customerRoot['--ls-family-body']}`,
+    /Newsreader|Noto|Georgia|Times|Be Vietnam|Lora|Playfair/,
+  );
+  const bodyScope = block(
+    /^:root:has\(\.ls-site\[data-ui='v2'\]\),\s*:root:has\(\.ls-site\[data-ui='v2'\]\) body\s*\{/m,
+  );
+  for (const scope of [customer, bodyScope]) {
+    assert.equal(scope['--ls-font-sans'], 'var(--ls-family-body)');
+    assert.equal(scope['--ls-font-display'], 'var(--ls-family-heading)');
+    assert.equal(
+      scope['--ls-font-staff-title'],
+      'var(--ls-family-heading)',
+      'the kit title classes (cards, dialogs) follow',
+    );
+    assert.equal(scope['--ls-font-marketing'], 'var(--ls-family-heading)');
+  }
+  // The staff scope is untouched for now: still Be Vietnam Pro (its own stage).
+  assert.match(light['--ls-font-sans'] ?? '', /var\(--font-be-vietnam-pro\)/);
+});
+
+test('customer boutique scope: text and control borders keep their contrast on the grey page and on white', () => {
+  const page = hex(customerRoot['--ls-customer-page'], '--ls-customer-page');
+  const white = token(light, 'bg-surface');
+  for (const background of [page, white]) {
+    assert.ok(ratio(token(customer, 'text'), background) >= 7, 'ink is AAA');
+    assert.ok(ratio(token(customer, 'text-muted'), background) >= 4.5, 'muted text is AA');
+    assert.ok(ratio(token(customer, 'border-control'), background) >= 3, 'a control edge is 3:1');
+  }
+  assert.ok(
+    ratio(token(light, 'on-brand'), token(light, 'brand-fill')) >= 4.5,
+    'white on the burgundy fill',
+  );
+});
+
+test('customer boutique motion tokens exist and are zeroed under reduced motion', () => {
+  assert.equal(customer['--ls-dur-crossfade'], '700ms');
+  for (const name of [
+    '--ls-dur-crossfade',
+    '--ls-dur-reveal-boutique',
+    '--ls-stagger',
+    '--ls-dur-popup-in',
+    '--ls-dur-popup-out',
+  ]) {
+    assert.ok(customer[name], `${name} is declared`);
+    assert.equal(customerReduced[name], '0ms', `${name} is zeroed under reduced motion`);
+  }
+});
+
+test('the promotional popup follows MOTION_SPEC.md 6: 280 ms in, 140 ms out, 640 to 720 px wide', () => {
+  assert.equal(customer['--ls-dur-popup-in'], '280ms');
+  assert.equal(customer['--ls-dur-popup-out'], '140ms');
+  assert.equal(customer['--ls-promo-w'], '42rem', '672 px at the 16 px root');
+  assert.equal(customer['--ls-overlay-soft'], 'rgb(0 0 0 / 0.3)', 'black at about 30 %');
+});
+
 test('one surface rule: no alternating bands; the document behind the frame takes the page grey', () => {
   assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /ls-band--(alt|base)/);
   assert.match(css, /:root:has\(\[data-ui='v2'\]\) \{\s*--ls-bg-page: #f5f5f7;/);

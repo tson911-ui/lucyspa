@@ -49,6 +49,7 @@ test('leave routes enforce CSRF/origin, strict DTOs and their contracts', async 
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

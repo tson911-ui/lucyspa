@@ -1,25 +1,26 @@
 import type { PublicSiteResponse } from '@lucy-spa/contracts';
-import { buttonClass, ContactPage, Icon, Notice, PublicMain } from '@lucy-spa/ui';
+import { ContactPage, Icon, Notice, PublicMain, RevealOnce } from '@lucy-spa/ui';
 import type { Locale } from '../../i18n/locales';
 import { getSiteText } from '../../i18n/site';
-import { directionsUrl, telHref } from '../../lib/public-site-core';
 import { hoursLines } from '../../lib/hours';
+import { Breadcrumb } from './breadcrumb';
+import { ContactMap } from './contact-map';
 
 /**
  * The address on a map with no key and no paid service: Google's own embed of a search for the address
- * (`maps?q=...&output=embed`). It only loads when the visitor scrolls to it, and "Chỉ đường" under it is the same place as a plain link
- * for anyone whose browser blocks the frame.
+ * (`maps?q=...&output=embed`). It only loads when the visitor scrolls to it; the frame's own controls are the provider's and are not touched.
  */
 export function mapEmbedUrl(address: string, locale: Locale): string {
   return `https://www.google.com/maps?q=${encodeURIComponent(address)}&hl=${locale}&output=embed`;
 }
 
 /**
- * The contact page (DESIGN.md 9.2, contact plan): an editorial split, the words leading and the framed map trailing (stacked on a phone,
- * words first). The address reads as a heading-weight line; the phone and the opening hours are plain lines with their icons (no small
- * labels above the values: the labels are spoken only); the ways to reach the spa are one row of pills of one size, "Gọi ngay" the one
- * filled button, Zalo and Messenger secondaries (new tab, said so); "Chỉ đường" sits under the map. The phone number stays selectable
- * text (the call button dials it). The shop's own data comes from the shop profile; without it the page says so under its h1.
+ * The contact page (33 PNG pair, v2 Step 6): the path and the title, then two blocks: the facts on the left (a white card as tall as its three facts),
+ * the framed map on the right (stacked on a phone, facts first). Each fact is a round icon, a small label ("Địa chỉ", "Giờ mở cửa", "Điện thoại": as the
+ * PNG draws them) and its value; the phone number stays selectable text. Owner, 2026-11-01: the page draws NO call, Zalo, Messenger or directions button
+ * and no note about the map; the only status it may say is a short line over the map's foot when the frame has not loaded (`ContactMap`). There is no
+ * email line and no message form: the shop profile has no email and the API has no contact form, and nothing is drawn that could not be sent. The shop's
+ * own data comes from the shop profile; without it the page says so under its h1.
  */
 export function ContactView({ locale, site }: { locale: Locale; site: PublicSiteResponse | null }) {
   const text = getSiteText(locale);
@@ -35,94 +36,72 @@ export function ContactView({ locale, site }: { locale: Locale; site: PublicSite
     );
   }
   const hours = hoursLines(site.hours, locale, text.home.closed);
-  const newTab = text.infoPage.newTab;
   return (
     <ContactPage
       title={page.title}
       lead={page.lead}
+      back={
+        <Breadcrumb
+          label={text.breadcrumb}
+          crumbs={[{ label: text.nav.home, href: `/${locale}` }, { label: page.title }]}
+        />
+      }
       className="ls-contact-band"
       place={
-        <div className="ls-contact-text">
-          <p className="ls-contact-address">
-            <span className="ls-visually-hidden">{page.address}: </span>
-            {site.address}
-          </p>
-          <ul className="ls-contact-lines">
-            <li>
-              <Icon name="phone" size={20} aria-hidden="true" />
-              <span>
-                <span className="ls-visually-hidden">{page.hotline}: </span>
-                <span translate="no">{site.hotline}</span>
-              </span>
-            </li>
-            {hours.length > 0 ? (
+        <RevealOnce>
+          <div className="ls-contact-text">
+            <ul className="ls-contact-lines">
               <li>
-                <Icon name="clock" size={20} aria-hidden="true" />
-                <span>
-                  <span className="ls-visually-hidden">{page.hours}: </span>
-                  <ul className="ls-contact-hours">
-                    {hours.map((line) => (
-                      <li key={line.label}>
-                        {line.label}: {line.value}
-                      </li>
-                    ))}
-                  </ul>
+                <span className="ls-contact-disc" aria-hidden="true">
+                  <Icon name="map-pin" size={20} />
+                </span>
+                <span className="ls-contact-fact">
+                  <span className="ls-contact-key">{page.address}</span>
+                  <span className="ls-contact-value">{site.address}</span>
                 </span>
               </li>
-            ) : null}
-          </ul>
-          <nav className="ls-info-actions ls-contact-actions" aria-label={page.quickContact}>
-            <a className={buttonClass('primary', 'lg')} href={telHref(site)}>
-              <Icon name="phone" size={20} aria-hidden="true" />
-              {page.call}
-            </a>
-            {site.zaloUrl ? (
-              <a
-                className={buttonClass('secondary', 'lg')}
-                href={site.zaloUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {page.zalo}
-                <span className="ls-visually-hidden"> ({newTab})</span>
-              </a>
-            ) : null}
-            {site.messengerUrl ? (
-              <a
-                className={buttonClass('secondary', 'lg')}
-                href={site.messengerUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {page.messenger}
-                <span className="ls-visually-hidden"> ({newTab})</span>
-              </a>
-            ) : null}
-          </nav>
-        </div>
+              {hours.length > 0 ? (
+                <li>
+                  <span className="ls-contact-disc" aria-hidden="true">
+                    <Icon name="clock" size={20} />
+                  </span>
+                  <span className="ls-contact-fact">
+                    <span className="ls-contact-key">{page.hours}</span>
+                    <ul className="ls-contact-hours">
+                      {hours.map((line) => (
+                        <li key={line.label}>
+                          {line.label}: {line.value}
+                        </li>
+                      ))}
+                    </ul>
+                  </span>
+                </li>
+              ) : null}
+              <li>
+                <span className="ls-contact-disc" aria-hidden="true">
+                  <Icon name="phone" size={20} />
+                </span>
+                <span className="ls-contact-fact">
+                  <span className="ls-contact-key">{page.hotline}</span>
+                  <span className="ls-contact-value" translate="no">
+                    {site.hotline}
+                  </span>
+                </span>
+              </li>
+            </ul>
+          </div>
+        </RevealOnce>
       }
       details={
-        <div className="ls-contact-place">
-          <div className="ls-contact-map">
-            <iframe
+        <RevealOnce index={1}>
+          <div className="ls-contact-place">
+            <ContactMap
               title={page.mapTitle}
               src={mapEmbedUrl(site.address, locale)}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              allowFullScreen
+              failedText={page.mapFailed}
             />
           </div>
-          <a
-            className={buttonClass('secondary', 'lg', 'ls-contact-open')}
-            href={directionsUrl(site)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Icon name="map-pin" size={20} aria-hidden="true" />
-            {page.openMap}
-            <span className="ls-visually-hidden"> ({newTab})</span>
-          </a>
-        </div>
+        </RevealOnce>
       }
     />
   );

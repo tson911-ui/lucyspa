@@ -18,6 +18,9 @@ test('auth config supplies reviewed security defaults and production host-cookie
   assert.equal(config.idleTtlSeconds, 3600);
   assert.equal(config.absoluteTtlSeconds, 43_200);
   assert.equal(config.freshAuthSeconds, 300);
+  // "Ghi nhớ đăng nhập" (Owner, 2026-10-30): idle 14 days, absolute 30 days by default (proposals pending Owner approval).
+  assert.equal(config.rememberIdleTtlSeconds, 1_209_600);
+  assert.equal(config.rememberAbsoluteTtlSeconds, 2_592_000);
   assert.equal(config.contextLimit, 30);
   assert.equal(config.contextWindowSeconds, 900);
   assert.equal(config.otpIpIssueLimit, 30);
@@ -198,6 +201,8 @@ test('all security durations, limits and active versions are bounded positive ca
     'AUTH_ANONYMOUS_TTL_SECONDS',
     'AUTH_IDLE_TTL_SECONDS',
     'AUTH_ABSOLUTE_TTL_SECONDS',
+    'AUTH_REMEMBER_IDLE_TTL_SECONDS',
+    'AUTH_REMEMBER_ABSOLUTE_TTL_SECONDS',
     'AUTH_FRESH_AUTH_SECONDS',
     'AUTH_CONTEXT_LIMIT',
     'AUTH_CONTEXT_WINDOW_SECONDS',
@@ -312,4 +317,24 @@ test('optional delivery encryption ring must be complete and independent of OTP 
       ),
     /INDEPENDENT/,
   );
+});
+
+test('the remember lifetimes are bounded: never shorter than the ordinary ones, idle never above absolute, absolute never above 90 days', () => {
+  const parse = (overrides: NodeJS.ProcessEnv) =>
+    parseAuthEnvironment({ ...environment(), ...overrides }, 'production', 'https://example.test');
+  for (const overrides of [
+    { AUTH_REMEMBER_ABSOLUTE_TTL_SECONDS: '43199' }, // shorter than the ordinary absolute lifetime
+    { AUTH_REMEMBER_ABSOLUTE_TTL_SECONDS: '7776001' }, // over 90 days
+    { AUTH_REMEMBER_IDLE_TTL_SECONDS: '3599' }, // shorter than the ordinary idle limit
+    { AUTH_REMEMBER_IDLE_TTL_SECONDS: '2592001' }, // above the remember absolute lifetime
+    { AUTH_REMEMBER_IDLE_TTL_SECONDS: '100000', AUTH_REMEMBER_ABSOLUTE_TTL_SECONDS: '90000' },
+  ]) {
+    assert.throws(() => parse(overrides), /AUTH_REMEMBER_/);
+  }
+  const config = parse({
+    AUTH_REMEMBER_IDLE_TTL_SECONDS: '604800',
+    AUTH_REMEMBER_ABSOLUTE_TTL_SECONDS: '7776000',
+  });
+  assert.equal(config.rememberIdleTtlSeconds, 604_800);
+  assert.equal(config.rememberAbsoluteTtlSeconds, 7_776_000);
 });

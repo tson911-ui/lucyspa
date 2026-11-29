@@ -49,6 +49,7 @@ test('branch commands enforce CSRF/origin, strict DTOs and their contracts', asy
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

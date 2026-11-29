@@ -5,6 +5,8 @@ import {
   type PublicHoursGroup,
   type PublicSiteResponse,
   type PublicSiteImage,
+  type WebsiteAccountPerks,
+  type WebsiteCosmeticsFaq,
   type WebsiteFeaturedGroup,
   type WebsiteFooterBlock,
   type WebsiteGroupOption,
@@ -26,6 +28,14 @@ import {
   publicFooterBlocks,
   readFooterBlocks,
 } from './shop-info.footer.js';
+import {
+  parseAccountPerks,
+  parseCosmeticsFaq,
+  publicAccountPerks,
+  publicCosmeticsFaq,
+  readAccountPerks,
+  readCosmeticsFaq,
+} from './shop-info.perks.js';
 import {
   parseFacts,
   parseFeaturedGroups,
@@ -87,6 +97,8 @@ interface ShopInfoFields {
   whyTitleEn: string | null;
   whyCards: WebsiteWhyCard[];
   footerBlocks: WebsiteFooterBlock[];
+  accountPerks: WebsiteAccountPerks;
+  cosmeticsFaq: WebsiteCosmeticsFaq;
 }
 
 const selectShopInfo = {
@@ -111,6 +123,8 @@ const selectShopInfo = {
   whyTitleEn: true,
   whyCards: true,
   footerBlocks: true,
+  accountPerks: true,
+  cosmeticsFaq: true,
   rowVersion: true,
   updatedAt: true,
 } satisfies Prisma.WebsiteShopInfoSelect;
@@ -182,6 +196,8 @@ export function parseShopInfoFields(input: WebsiteShopInfoInput): ShopInfoFields
     featuredGroups: parseFeaturedGroups(input.featuredGroups),
     ...parseWhy(input),
     footerBlocks: parseFooterBlocks(input.footerBlocks),
+    accountPerks: parseAccountPerks(input.accountPerks),
+    cosmeticsFaq: parseCosmeticsFaq(input.cosmeticsFaq),
   };
 }
 
@@ -207,10 +223,20 @@ function parseFactsVisible(value: unknown): boolean {
 }
 
 /** The row's columns for the fields (the two lists are stored as JSON under their column names). */
-const dataOf = ({ facts, featuredGroups, whyCards, footerBlocks, ...rest }: ShopInfoFields) => ({
+const dataOf = ({
+  facts,
+  featuredGroups,
+  whyCards,
+  footerBlocks,
+  accountPerks,
+  cosmeticsFaq,
+  ...rest
+}: ShopInfoFields) => ({
   ...rest,
   whyCards: whyCards as unknown as Prisma.InputJsonValue,
   footerBlocks: footerBlocks as unknown as Prisma.InputJsonValue,
+  accountPerks: accountPerks as unknown as Prisma.InputJsonValue,
+  cosmeticsFaq: cosmeticsFaq as unknown as Prisma.InputJsonValue,
   factsItems: facts as unknown as Prisma.InputJsonValue,
   featuredGroups: featuredGroups as unknown as Prisma.InputJsonValue,
 });
@@ -239,6 +265,8 @@ const fieldsOf = (row: ShopInfoRow): ShopInfoFields => ({
   whyTitleEn: row.whyTitleEn,
   whyCards: readWhyCards(row.whyCards),
   footerBlocks: readFooterBlocks(row.footerBlocks),
+  accountPerks: readAccountPerks(row.accountPerks),
+  cosmeticsFaq: readCosmeticsFaq(row.cosmeticsFaq),
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -516,6 +544,10 @@ export async function publicSite(
       readWhyCards(row.whyCards),
       locale,
     ),
+    // The account section, in the visitor's language only (a row without that language is not drawn for them).
+    accountPerks: publicAccountPerks(readAccountPerks(row.accountPerks), locale),
+    // The cosmetics list's own questions, in the visitor's language only (Owner, 2026-11-01).
+    cosmeticsFaq: publicCosmeticsFaq(readCosmeticsFaq(row.cosmeticsFaq), locale),
     // Never the other language's sentence: null lets the site use its own text in the visitor's language.
     intro: locale === 'vi' ? row.introVi : row.introEn,
     address: row.address,

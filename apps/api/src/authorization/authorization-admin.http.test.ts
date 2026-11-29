@@ -50,6 +50,7 @@ async function application(roles: Partial<RoleAdminService>, audit: Partial<Audi
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

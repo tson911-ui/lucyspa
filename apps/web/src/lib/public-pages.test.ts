@@ -190,7 +190,17 @@ test('the shop profile: the footer links are read, a bad entry is left out, an o
       'x',
     ],
   });
-  assert.deepEqual(withPages?.pages, [{ slug: 'doi-tra', title: 'Đổi trả', role: 'POLICY' }]);
+  // Migration (Owner, 2026-10-31, ninth pasted message): a link also says the language its title is written in (`language`); an API that predates the field reads as Vietnamese, and a title the API marked English stays English.
+  assert.deepEqual(withPages?.pages, [
+    { slug: 'doi-tra', title: 'Đổi trả', role: 'POLICY', language: 'vi' },
+  ]);
+  assert.deepEqual(
+    parsePublicSite({
+      ...base,
+      pages: [{ slug: 'doi-tra', title: 'Returns', role: 'POLICY', language: 'en' }],
+    })?.pages,
+    [{ slug: 'doi-tra', title: 'Returns', role: 'POLICY', language: 'en' }],
+  );
   assert.deepEqual(parsePublicSite(base)?.pages, []);
   assert.deepEqual(parsePublicSite({ ...base, pages: 'x' })?.pages, []);
 });

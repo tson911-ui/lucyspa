@@ -99,57 +99,24 @@
 }
 
 /* ---------- header ---------- */
-/* The header of every public and member page. At the top it is the page itself: no background, hairline or shadow. After
-   `--ls-header-shrink-at` of scrolling (the sentinel leaves the screen) it shrinks and turns into frosted glass. The box
-   never changes height (`--ls-site-header-h`), so no content moves; the glass surface is the header's ::before (a
-   backdrop filter or transform on the header itself would capture the bell and account panels, which are fixed), it
-   slides up by `--ls-header-shrink` while it fades in, the row follows by half of that to stay centred in it, and the
-   menu with the logo scales down. Only opacity and transform move. The header box ignores the pointer, so the strip under
-   the compact bar never blocks the page; the row takes it back. */
-.ls-site-sentinel {
-  position: absolute;
-  top: 0;
-  inset-inline-start: 0;
-  width: 1px;
-  height: var(--ls-header-shrink-at);
-  pointer-events: none;
-}
-
+/* The header of every public and member page (the new header, Owner 2026-10-21): one solid white bar with a bottom hairline, sticky at the top of the page,
+   never hidden, never changing height (`--ls-site-header-h`), with no scrolled state, so nothing under it moves. The three zones (menu, wordmark, end tools)
+   are laid out by the customer sheet. The surface is the header's ::before, behind the row, so the account and cart panels (fixed) are not captured by it. */
 .ls-site-header {
   position: sticky;
   /* Below a top inset (a standalone window with a notch); 0 in a browser tab. */
   top: var(--ls-safe-top);
   z-index: var(--ls-z-chrome);
   height: var(--ls-site-header-h);
-  pointer-events: none;
 }
 
-/* The surface: solid where there is no backdrop filter, translucent glass where there is. */
 .ls-site-header::before {
   content: '';
   position: absolute;
   inset: 0;
   background: var(--ls-bg-surface);
   border-bottom: 1px solid var(--ls-border);
-  box-shadow: var(--ls-shadow-sm);
-  opacity: 0;
   pointer-events: none;
-  transition:
-    opacity var(--ls-dur-header) var(--ls-ease-out),
-    translate var(--ls-dur-header) var(--ls-ease-premium);
-}
-
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .ls-site-header::before {
-    background: color-mix(in srgb, var(--ls-bg-surface) var(--ls-header-glass-mix), transparent);
-    -webkit-backdrop-filter: blur(var(--ls-header-blur));
-    backdrop-filter: blur(var(--ls-header-blur));
-  }
-}
-
-.ls-site-header[data-scrolled='true']::before {
-  opacity: 1;
-  translate: 0 calc(var(--ls-header-shrink) * -1);
 }
 
 .ls-site-header-row {
@@ -157,43 +124,6 @@
   align-items: center;
   gap: var(--ls-space-4);
   height: 100%;
-  pointer-events: auto;
-  transition: translate var(--ls-dur-header) var(--ls-ease-premium);
-}
-
-.ls-site-header[data-scrolled='true'] .ls-site-header-row {
-  translate: 0 calc(var(--ls-header-shrink) / -2);
-}
-
-/* Logo and menu: one group that scales down from its start edge (smaller logo and menu text, tighter spacing). */
-.ls-site-lead {
-  display: flex;
-  align-items: center;
-  gap: var(--ls-space-4);
-  transform-origin: left center;
-  transition: scale var(--ls-dur-header) var(--ls-ease-premium);
-}
-
-.ls-site-header[data-scrolled='true'] .ls-site-lead {
-  scale: var(--ls-header-lead-scale);
-}
-
-/* The seasonal accent on the wordmark (Christmas hat, Tết branch) hangs above the text, and the compact bar has no room
-   for it: it fades out with the shrink and is back at the top. */
-.ls-site-header .ls-art-logo-art {
-  transition: opacity var(--ls-dur-header) var(--ls-ease-out);
-}
-
-.ls-site-header[data-scrolled='true'] .ls-art-logo-art {
-  opacity: 0;
-}
-
-/* A device that asked for less motion (data saver, low memory) gets the switch without the ease. */
-html[data-ls-motion='reduced'] .ls-site-header::before,
-html[data-ls-motion='reduced'] .ls-site-header .ls-art-logo-art,
-html[data-ls-motion='reduced'] .ls-site-header-row,
-html[data-ls-motion='reduced'] .ls-site-lead {
-  transition: none;
 }
 
 .ls-site-brand {
@@ -229,8 +159,8 @@ html[data-ls-motion='reduced'] .ls-site-lead {
   font-weight: 400;
   text-decoration: none;
   transition:
-    background var(--ls-dur-fast) var(--ls-ease-out),
-    color var(--ls-dur-fast) var(--ls-ease-out);
+    background var(--ls-dur-state) var(--ls-ease-state),
+    color var(--ls-dur-state) var(--ls-ease-state);
 }
 
 /* The states of the menu (the current entry's neutral pill, the hover fade) are one pattern with the account tabs and the filter
@@ -290,8 +220,8 @@ html[data-ls-motion='reduced'] .ls-site-lead {
   text-decoration: none;
   cursor: pointer;
   transition:
-    background var(--ls-dur-fast) var(--ls-ease-out),
-    color var(--ls-dur-fast) var(--ls-ease-out);
+    background var(--ls-dur-state) var(--ls-ease-state),
+    color var(--ls-dur-state) var(--ls-ease-state);
 }
 
 @media (min-width: 1024px) {
@@ -318,29 +248,14 @@ html[data-ls-motion='reduced'] .ls-site-lead {
   }
 }
 
-/* ---------- phone shell and tab bar ---------- */
+/* ---------- phone shell ---------- */
 /* Below 1024 px the customer pages are an APP SHELL (Owner decision 2026-10-06, after three patches to a fixed bar failed on
-   real phones): the screen is one column of fixed height, the page scrolls inside .ls-site-scroll (the only scroll
-   container, the document never scrolls) and the tab bar is the last item of the column, in normal flow. Content can
-   therefore never be behind or below the bar: the scroller ends where the bar begins, and the bar's own opaque background
-   paints down to the last row of the screen with the bottom safe area as padding inside it. From 1024 px the wrapper is
-   display: contents and the page is the document, exactly as before. The height tries 100vh, then 100svh, then 100dvh. */
+   real phones): the screen is one column of fixed height and the page scrolls inside .ls-site-scroll (the only scroll
+   container, the document never scrolls). Until 2026-10-29 the phone's tab bar was the last item of that column; the menu is now the hamburger's
+   panel (mobile-menu.tsx), so the scroller fills the screen. From 1024 px the wrapper is display: contents and the page is the document,
+   exactly as before. The height tries 100vh, then 100svh, then 100dvh. */
 .ls-site-scroll {
   display: contents;
-}
-
-.ls-tab-bar {
-  position: relative;
-  z-index: var(--ls-z-chrome);
-  flex: none;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  padding-block-end: var(--ls-safe-bottom);
-  padding-inline: var(--ls-safe-left) var(--ls-safe-right);
-  background: var(--ls-bg-surface);
-  /* A shadow line, not a border: the bar's height stays exactly its tabs plus the safe area. */
-  box-shadow: 0 -1px 0 var(--ls-border);
 }
 
 @media (max-width: 1023.98px) {
@@ -351,9 +266,6 @@ html[data-ls-motion='reduced'] .ls-site-lead {
     min-height: 0;
     overflow: hidden;
   }
-
-  /* Whatever the browser shows below or around the shell (a viewport a few pixels taller than 100dvh while a browser bar
-     animates) is the colour of the tab bar, never the page's: it can only read as a longer bar. */
 
   .ls-site-scroll {
     position: relative;
@@ -375,54 +287,9 @@ html[data-ls-motion='reduced'] .ls-site-lead {
     flex: 1 0 auto;
   }
 
-  /* While a text field has focus the on-screen keyboard takes the lower part of the screen: the bar steps aside. */
-  .ls-site:has(input:focus, textarea:focus, select:focus) .ls-tab-bar {
-    display: none;
-  }
-}
-
-.ls-tab-bar a {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--ls-space-1);
-  height: var(--ls-tab-bar-h);
-  padding-inline: var(--ls-space-1);
-  color: var(--ls-text-muted);
-  font-size: var(--ls-text-xs);
-  line-height: var(--ls-leading-xs);
-  font-weight: 500;
-  text-align: center;
-  text-decoration: none;
-}
-
-/* The booking tab is the one primary action, not a tab: a raised round brand button in the middle of the bar with the
-   icon on it and the label below. On the booking page itself it also shows the active state (a ring and the brand
-   label). The whole tab stays a full-height target (the bar's height, 72 px: the two-line label keeps a gap above the screen edge); the button is 48 px. */
-.ls-tab-bar a[data-emphasis='true'] {
-  color: var(--ls-text);
-  font-weight: 600;
-}
-
-.ls-tab-bar a[data-emphasis='true'] svg {
-  box-sizing: content-box;
-  width: var(--ls-space-6);
-  height: var(--ls-space-6);
-  margin-top: calc(var(--ls-space-5) * -1);
-  padding: var(--ls-space-3);
-  border-radius: 50%;
-  background: var(--ls-brand);
-  color: var(--ls-on-brand);
-  box-shadow: var(--ls-shadow-sm);
-  transition:
-    transform var(--ls-dur-base) var(--ls-ease-premium),
-    box-shadow var(--ls-dur-base) var(--ls-ease-out);
-}
-
-@media (min-width: 1024px) {
-  .ls-tab-bar {
-    display: none;
+  /* No bottom bar (Owner, 2026-10-29): the scroller's end is the screen's end, so the bottom safe area (a home indicator, a notch in landscape) is its own padding. */
+  .ls-site-scroll {
+    padding-block-end: var(--ls-safe-bottom);
   }
 }
 
@@ -503,7 +370,7 @@ html[data-ls-motion='reduced'] .ls-site-lead {
 
 @media (hover: hover) and (pointer: fine) {
   .ls-site-link:hover {
-    text-decoration: underline;
+    text-decoration: var(--ls-link-decoration);
   }
 }
 
@@ -735,7 +602,7 @@ html[data-ls-motion='reduced'] .ls-site-lead {
 
 @media (hover: hover) and (pointer: fine) {
   .ls-site-footer-list a:not(.ls-footer-icon):hover {
-    text-decoration: underline;
+    text-decoration: var(--ls-link-decoration);
   }
 }
 
@@ -817,8 +684,8 @@ html[data-ls-motion='reduced'] .ls-site-lead {
   box-shadow: var(--ls-shadow-sm);
   cursor: pointer;
   transition:
-    background var(--ls-dur-fast) var(--ls-ease-out),
-    border-color var(--ls-dur-fast) var(--ls-ease-out);
+    background var(--ls-dur-state) var(--ls-ease-state),
+    border-color var(--ls-dur-state) var(--ls-ease-state);
 }
 
 /* A row answers the pointer with the brand tokens like every other row of the site: solid red and white. What it holds (time, price, the note, the tick) follows the row's colour. */
@@ -886,8 +753,8 @@ html[data-ls-motion='reduced'] .ls-site-lead {
   background: var(--ls-bg-surface);
   color: transparent;
   transition:
-    background var(--ls-dur-fast) var(--ls-ease-out),
-    color var(--ls-dur-fast) var(--ls-ease-out);
+    background var(--ls-dur-state) var(--ls-ease-state),
+    color var(--ls-dur-state) var(--ls-ease-state);
 }
 
 .ls-choice-tick-round {
@@ -1005,8 +872,8 @@ html[data-ls-motion='reduced'] .ls-site-lead {
   font-weight: 400;
   text-decoration: none;
   transition:
-    background var(--ls-dur-fast) var(--ls-ease-out),
-    color var(--ls-dur-fast) var(--ls-ease-out);
+    background var(--ls-dur-state) var(--ls-ease-state),
+    color var(--ls-dur-state) var(--ls-ease-state);
 }
 
 .ls-pills a[aria-current='true'] {
@@ -1186,14 +1053,6 @@ a.ls-bell-body:focus-visible .ls-bell-time {
   padding-top: var(--ls-space-2);
 }
 
-/* The phone tab bar waits for the session (a member has two more tabs than a visitor), hidden rather than reshuffled,
-   so nothing visible moves when it is known. Without scripts it is simply shown. */
-@media (scripting: enabled) {
-  html:not([data-ls-session]) .ls-tab-bar {
-    visibility: hidden;
-  }
-}
-
 /* Fields of the site (boxed, 8 px radius): `components-v2.css` (DESIGN.md 8.2). */
 
 /* ---------- member area: kit headings take the site's type scale ---------- */
@@ -1249,8 +1108,8 @@ a.ls-bell-body:focus-visible .ls-bell-time {
   text-decoration: none;
   white-space: nowrap;
   transition:
-    background var(--ls-dur-fast) var(--ls-ease-out),
-    color var(--ls-dur-fast) var(--ls-ease-out);
+    background var(--ls-dur-state) var(--ls-ease-state),
+    color var(--ls-dur-state) var(--ls-ease-state);
 }
 
 /* The Back button of a full-width public flow (the booking page) sits right under the header: give it room above. */
@@ -1300,14 +1159,6 @@ a.ls-bell-body:focus-visible .ls-bell-time {
 .ls-member-form {
   display: grid;
   gap: var(--ls-space-4);
-}
-
-/* A "book" button in a page header: the phone tab bar (below 1024 px) already has "Đặt lịch ngay", so the button shows
-   only where the tab bar does not, on the title's row. Its empty actions slot goes with it (no stray row). */
-@media (max-width: 1023.98px) {
-  .ls-site .ls-page-actions:has(> .ls-hide-on-tabbar:only-child) {
-    display: none;
-  }
 }
 
 .ls-member-actions {
@@ -1469,16 +1320,6 @@ a.ls-bell-body:focus-visible .ls-bell-time {
 }
 
 /* The action bar owns the bottom edge of the booking pages, so the tab bar steps aside there. */
-.ls-site:has(.ls-booking-bar) .ls-tab-bar {
-  display: none;
-}
-
-/* An open dialog or drawer covers the whole screen. The seasonal frame is a stacking context of its own below the
-   tab bar, so without this the tab bar would sit over the dialog's buttons and block them (a season is active). */
-.ls-site:has(.ls-backdrop) .ls-tab-bar {
-  visibility: hidden;
-}
-
 @media (min-width: 1024px) {
   .ls-booking-layout {
     grid-template-columns: minmax(0, 1fr) 22rem;
@@ -1511,33 +1352,25 @@ a.ls-bell-body:focus-visible .ls-bell-time {
    sits above the page in the flow and needs no name. The old picture of everything else (the page background, the
    footer) is dropped: the new one is shown at once and only the page cross-fades. Durations are motion tokens, 0 under
    reduced motion. */
-.ls-site .ls-tab-bar {
-  view-transition-name: ls-tab-bar;
-}
-
 .ls-site .ls-contact {
   view-transition-name: ls-contact;
 }
 
 ::view-transition-group(root),
-::view-transition-group(ls-tab-bar),
 ::view-transition-group(ls-contact) {
   animation: none;
 }
 
 ::view-transition-old(root),
-::view-transition-old(ls-tab-bar),
 ::view-transition-old(ls-contact) {
   display: none;
 }
 
 ::view-transition-new(root),
-::view-transition-new(ls-tab-bar),
 ::view-transition-new(ls-contact) {
   animation: none;
 }
 
-::view-transition-group(ls-tab-bar),
 ::view-transition-group(ls-contact) {
   z-index: var(--ls-z-chrome);
 }
@@ -1612,8 +1445,8 @@ html[data-ls-fx='off']::view-transition-new(*) {
 .ls-choice {
   transition:
     transform var(--ls-dur-slide) var(--ls-ease-premium),
-    border-color var(--ls-dur-fast) var(--ls-ease-out),
-    background var(--ls-dur-fast) var(--ls-ease-out),
+    border-color var(--ls-dur-state) var(--ls-ease-state),
+    background var(--ls-dur-state) var(--ls-ease-state),
     box-shadow var(--ls-dur-base) var(--ls-ease-out);
 }
 
@@ -1643,7 +1476,7 @@ html[data-ls-fx='off']::view-transition-new(*) {
 }
 
 .ls-steps li::before {
-  transition: background var(--ls-dur-base) var(--ls-ease-out);
+  transition: background var(--ls-dur-state) var(--ls-ease-state);
 }
 
 .ls-action-bar {
@@ -1680,14 +1513,13 @@ html[data-ls-motion='reduced'] .ls-site .ls-reveal[data-reveal='hidden'] {
 .ls-site .ls-pills a,
 .ls-site .ls-site-nav a,
 .ls-site .ls-subnav a,
-.ls-site .ls-tab-bar a,
 .ls-site .ls-social-btn,
 .ls-site .ls-store-badge {
   transition:
     transform var(--ls-dur-base) var(--ls-ease-premium),
-    background-color var(--ls-dur-base) var(--ls-ease-out),
-    border-color var(--ls-dur-base) var(--ls-ease-out),
-    color var(--ls-dur-base) var(--ls-ease-out),
+    background-color var(--ls-dur-state) var(--ls-ease-state),
+    border-color var(--ls-dur-state) var(--ls-ease-state),
+    color var(--ls-dur-state) var(--ls-ease-state),
     box-shadow var(--ls-dur-base) var(--ls-ease-out);
 }
 
@@ -1712,29 +1544,22 @@ html[data-ls-motion='reduced'] .ls-site .ls-reveal[data-reveal='hidden'] {
 .ls-site .ls-pills a:active,
 .ls-site .ls-site-nav a:active,
 .ls-site .ls-subnav a:active,
-.ls-site .ls-tab-bar a:not([data-emphasis='true']):active,
 .ls-site .ls-social-btn:active,
 .ls-site .ls-store-badge:active {
   transform: scale(var(--ls-press-scale));
   transition-duration: var(--ls-dur-fast);
 }
 
-/* The raised booking button dips (the icon disc, not the whole tab, so its label and target stay put). */
-.ls-site .ls-tab-bar a[data-emphasis='true']:active svg {
-  transform: scale(var(--ls-press-scale));
-  transition-duration: var(--ls-dur-fast);
-}
-
 .ls-site .ls-site-link {
-  transition: color var(--ls-dur-base) var(--ls-ease-out);
+  transition: color var(--ls-dur-state) var(--ls-ease-state);
 }
 
 /* The slider's dots are small marks inside a full-size button: the mark itself eases and dips. */
 .ls-site .ls-slider-dot::before {
   transition:
     transform var(--ls-dur-base) var(--ls-ease-premium),
-    background-color var(--ls-dur-base) var(--ls-ease-out),
-    border-color var(--ls-dur-base) var(--ls-ease-out);
+    background-color var(--ls-dur-state) var(--ls-ease-state),
+    border-color var(--ls-dur-state) var(--ls-ease-state);
 }
 
 .ls-site .ls-slider-dot:active::before {
@@ -1825,10 +1650,10 @@ html[data-ls-motion='reduced'] .ls-site .ls-reveal[data-reveal='hidden'] {
   pointer-events: none;
 }
 
-/* On a phone the tab bar fills the bottom of the screen (its tabs plus the safe area), so the button sits above it. */
+/* On a phone the button sits above the bottom safe area (there is no bottom bar since 2026-10-29). */
 @media (max-width: 1023.98px) {
   .ls-contact {
-    --ls-fab-base: calc(var(--ls-tab-bar-h) + var(--ls-safe-bottom));
+    --ls-fab-base: var(--ls-safe-bottom);
   }
 }
 /* A phone: the button steps aside while the visitor reads down the page (ContactFab sets data-away), so it never sits on
@@ -2175,7 +2000,7 @@ button.ls-contact-link {
   margin: calc((var(--ls-footer-icon-size) - var(--ls-space-9)) / 2);
   border-radius: var(--ls-radius-full);
   color: var(--ls-text-muted);
-  transition: color var(--ls-dur-base) var(--ls-ease-out);
+  transition: color var(--ls-dur-state) var(--ls-ease-state);
 }
 
 .ls-footer-icon:focus-visible {
@@ -2364,8 +2189,8 @@ button.ls-contact-link {
   color: var(--ls-text);
   text-decoration: none;
   transition:
-    background var(--ls-dur-fast) var(--ls-ease-out),
-    color var(--ls-dur-fast) var(--ls-ease-out);
+    background var(--ls-dur-state) var(--ls-ease-state),
+    color var(--ls-dur-state) var(--ls-ease-state);
 }
 
 .ls-hub a > svg:first-child {
@@ -2651,8 +2476,8 @@ button.ls-contact-link {
   line-height: var(--ls-lh-body);
   text-decoration: none;
   transition:
-    background var(--ls-dur-fast) var(--ls-ease-out),
-    color var(--ls-dur-fast) var(--ls-ease-out);
+    background var(--ls-dur-state) var(--ls-ease-state),
+    color var(--ls-dur-state) var(--ls-ease-state);
 }
 
 .ls-prod-options a::before {
@@ -2862,7 +2687,7 @@ button.ls-contact-link {
 .ls-prod-campaign a {
   color: var(--ls-brand);
   font-weight: 600;
-  text-decoration: underline;
+  text-decoration: var(--ls-link-decoration);
   text-underline-offset: 0.2em;
 }
 
@@ -3266,15 +3091,28 @@ button.ls-contact-link {
   gap: var(--ls-space-2) var(--ls-space-4);
 }
 
-/* The cart in the header sits left of the bell; a narrow phone has no room for it (the account menu carries it there). */
+/* The cart in the header sits left of the bell. A narrow phone draws the bag with its count there (the 04/05 phone PNGs; Owner decision on C24) and moves the bell
+   into the account menu: the unread count then shows as a badge on the account button, which is not drawn where the bell is. */
 .ls-site-cart {
   position: relative;
   display: inline-flex;
 }
 
+.ls-site-account-count {
+  display: none;
+}
+
 @media (max-width: 479px) {
-  .ls-site-cart {
+  .ls-site-bell {
     display: none;
+  }
+
+  .ls-site-account {
+    position: relative;
+  }
+
+  .ls-site-account-count {
+    display: block;
   }
 }
 

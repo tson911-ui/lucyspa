@@ -1,7 +1,7 @@
 import type { CurrentAccountResponse, ReauthenticateRequest } from '@lucy-spa/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import type { Request, Response } from 'express';
 import { API_ENVIRONMENT, type ApiEnvironment } from '../platform/tokens.js';
 import { AuthError } from './auth.error.js';
@@ -19,6 +19,14 @@ class LoginDto {
   identifierType!: 'EMAIL' | 'EMPLOYEE_ID';
   @ApiProperty() @IsString() @MaxLength(1_024) identifier!: string;
   @ApiProperty({ writeOnly: true }) @IsString() @MaxLength(1_024) password!: string;
+  @ApiProperty({
+    required: false,
+    description:
+      '"Ghi nhớ đăng nhập": CUSTOMER realm only; asks for the remember policy lifetimes.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  rememberMe?: boolean;
 }
 
 class ReauthenticateDto implements ReauthenticateRequest {
@@ -64,6 +72,10 @@ export class SessionAuthController {
     if (body.realm === 'CUSTOMER' && body.identifierType !== 'EMAIL') {
       throw new AuthError('VALIDATION_FAILED', 'identifierType');
     }
+    // Only a customer can ask to be remembered (staff, POS and admin sessions keep the ordinary lifetimes).
+    if (body.rememberMe === true && body.realm !== 'CUSTOMER') {
+      throw new AuthError('VALIDATION_FAILED', 'rememberMe');
+    }
     const token = sessionCookie(request.headers.cookie, this.environment.auth.cookieName);
     if (token === undefined) throw new AuthError('REQUEST_NOT_ALLOWED');
     const requestId = response.getHeader('x-request-id');
@@ -75,9 +87,16 @@ export class SessionAuthController {
         peer(request),
         typeof requestId === 'string' ? requestId : undefined,
         { realm: body.realm, identifierType: body.identifierType },
+        body.rememberMe === true,
       );
       // The previous session and its CSRF token are revoked; the client refetches context.
-      setSessionCookie(response, this.environment.auth, result.token);
+      // A remembered sign-in gets a cookie that lives as long as the session does; any other is a browser-session cookie.
+      setSessionCookie(
+        response,
+        this.environment.auth,
+        result.token,
+        await this.sessions.cookieLifetimeSeconds(result.token),
+      );
       return result.account;
     } catch (error) {
       if (error instanceof RateLimitedError) {
@@ -111,7 +130,13 @@ export class SessionAuthController {
         peer(request),
         typeof requestId === 'string' ? requestId : undefined,
       );
-      setSessionCookie(response, this.environment.auth, token);
+      // A reauthentication keeps the session's own lifetime, so a remembered session keeps its persistent cookie.
+      setSessionCookie(
+        response,
+        this.environment.auth,
+        token,
+        await this.sessions.cookieLifetimeSeconds(token),
+      );
     } catch (error) {
       if (error instanceof RateLimitedError) {
         response.setHeader('Retry-After', error.retryAfterSeconds.toString());

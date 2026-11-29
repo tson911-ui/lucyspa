@@ -52,6 +52,7 @@ test('workforce login, /me, reauthenticate and logout-all HTTP contracts', async
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: null,
   };
   const rotated = generateCapability();
@@ -74,6 +75,8 @@ test('workforce login, /me, reauthenticate and logout-all HTTP contracts', async
         Promise.resolve(
           supplied === token ? sessionPrincipal(record, new Date(), environment.auth) : null,
         ),
+      // A workforce session is never remembered: the cookie stays a browser-session cookie.
+      cookieLifetimeSeconds: () => Promise.resolve(undefined),
     })
     .overrideProvider(LoginService)
     .useValue({

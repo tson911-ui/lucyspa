@@ -2,17 +2,17 @@ import type { ProductOrderTicketPublicResponse } from '@lucy-spa/contracts';
 import {
   Badge,
   buttonClass,
-  Card,
   DescriptionList,
   EmptyState,
   Band,
+  Icon,
   Notice,
   PublicMain,
-  Stack,
 } from '@lucy-spa/ui';
 import Link from 'next/link';
+import { PrintButton } from './print-button';
 import { NAV_TRANSITION } from '../../lib/nav-transition';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { Locale } from '../../i18n/locales';
 import { productOrdersDictionary } from '../../i18n/product-orders';
 import { formatVnd } from '../../lib/customer/invoice';
@@ -68,11 +68,13 @@ function TicketFrame({
     <PublicMain>
       <Band tone="page" className="ls-ticket-band">
         <div className="ls-ticket-page">
-          <div className="ls-public-title">
-            <h1 className="ls-h1-display">{title}</h1>
-            {lead ? <p className="ls-lead">{lead}</p> : null}
+          <div className="ls-ticket-sheet">
+            <div className="ls-tk-titles ls-enter">
+              <h1 className="ls-tk-title">{title}</h1>
+              {lead ? <p className="ls-tk-lead">{lead}</p> : null}
+            </div>
+            {children}
           </div>
-          {children}
         </div>
       </Band>
     </PublicMain>
@@ -96,48 +98,50 @@ export function TicketView({
   const p = d.publicTicket;
   return (
     <TicketFrame title={p.title} lead={p.bring}>
-      <Stack gap="page">
+      <div className="ls-tk-body ls-enter" style={{ '--ls-enter-index': 1 } as CSSProperties}>
         {ticket.lines.some((line) => line.status === 'ARRIVED') ? (
           <Notice tone="success">{p.arrivedHint}</Notice>
         ) : null}
-        <Card as="section" aria-label={p.title} className="ls-ticket">
-          <div className="ls-ticket-head">
-            <p className="ls-ticket-code">
+        <section className="ls-tk-head" aria-label={p.title}>
+          <div className="ls-tk-code-block">
+            <p className="ls-tk-label">{p.code}</p>
+            <p className="ls-tk-code">
               <span className="ls-visually-hidden">{p.code}: </span>
               <span translate="no">{ticket.code}</span>
             </p>
+          </div>
+          <div className="ls-tk-status">
+            <p className="ls-tk-label">{p.statusTitle}</p>
             <TicketStatus status={ticket.status} label={d.customerStatus[ticket.status]} />
           </div>
-          <DescriptionList
-            className="ls-mem-summary"
-            items={[
-              { label: p.branch, value: ticket.branchName },
-              ...(ticket.paidAt
-                ? [{ label: p.paidAt, value: paidOn(ticket.paidAt, ticket.branchTimezone, locale) }]
-                : []),
-              {
-                label: ticket.paidAt ? p.total : p.totalDue,
-                value: formatVnd(ticket.totalVnd, locale),
-              },
-            ]}
-          />
-          <section aria-label={p.items} className="ls-ticket-items">
-            <h2 className="ls-ticket-items-title">{p.items}</h2>
-            <p className="ls-ticket-note">{p.expectedNote}</p>
-            <ul className="ls-ticket-lines">
-              {ticket.lines.map((line, index) => {
-                const name = locale === 'vi' ? line.nameVi : line.nameEn;
-                const waiting = line.status === 'PAID' || line.status === 'ORDERED';
-                return (
-                  <li key={`${index}:${line.nameVi}`} className="ls-ticket-line">
-                    <div className="ls-ticket-line-row">
-                      <p className="ls-ticket-line-name">{name}</p>
-                      <p className="ls-ticket-line-price">{formatVnd(line.grossVnd, locale)}</p>
-                    </div>
+        </section>
+        <DescriptionList
+          className="ls-mem-summary ls-tk-facts"
+          items={[
+            ...(ticket.paidAt
+              ? [{ label: p.paidAt, value: paidOn(ticket.paidAt, ticket.branchTimezone, locale) }]
+              : []),
+            {
+              label: ticket.paidAt ? p.total : p.totalDue,
+              value: formatVnd(ticket.totalVnd, locale),
+            },
+          ]}
+        />
+        <section aria-labelledby="ticket-items-title" className="ls-ticket-items">
+          <h2 id="ticket-items-title" className="ls-ticket-items-title">
+            {p.items}
+          </h2>
+          <p className="ls-ticket-note">{p.expectedNote}</p>
+          <ul className="ls-ticket-lines">
+            {ticket.lines.map((line, index) => {
+              const name = locale === 'vi' ? line.nameVi : line.nameEn;
+              const waiting = line.status === 'PAID' || line.status === 'ORDERED';
+              const showsState = line.status !== ticket.status || waiting;
+              return (
+                <li key={`${index}:${line.nameVi}`} className="ls-ticket-line">
+                  <p className="ls-ticket-line-name">{name}</p>
+                  {showsState ? (
                     <p className="ls-ticket-line-state">
-                      <span>
-                        {p.colQuantity} {line.quantity}
-                      </span>
                       {line.status !== ticket.status ? (
                         <TicketStatus status={line.status} label={d.customerStatus[line.status]} />
                       ) : null}
@@ -151,13 +155,44 @@ export function TicketView({
                         </span>
                       ) : null}
                     </p>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        </Card>
-      </Stack>
+                  ) : null}
+                  {/* The API's own figures, shown as given: unit price, quantity and the line's gross amount (never recomputed here, the order's total is the API's too). */}
+                  <dl className="ls-tk-money">
+                    <div>
+                      <dt>{p.colUnitPrice}</dt>
+                      <dd>{formatVnd(line.unitPriceVnd, locale)}</dd>
+                    </div>
+                    <div>
+                      <dt>{p.colQuantity}</dt>
+                      <dd>{line.quantity}</dd>
+                    </div>
+                    <div>
+                      <dt>{p.colLineTotal}</dt>
+                      <dd>{formatVnd(line.grossVnd, locale)}</dd>
+                    </div>
+                  </dl>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+        <section aria-labelledby="ticket-pickup-title" className="ls-tk-pickup">
+          <span className="ls-tk-pin" aria-hidden="true">
+            <Icon name="map-pin" size={20} />
+          </span>
+          <div>
+            <h2 id="ticket-pickup-title" className="ls-ticket-items-title">
+              {p.pickupTitle}
+            </h2>
+            <p className="ls-tk-branch">
+              <span className="ls-ticket-note">{p.branch}</span> {ticket.branchName}
+            </p>
+          </div>
+        </section>
+        <div className="ls-tk-print">
+          <PrintButton label={p.print} />
+        </div>
+      </div>
     </TicketFrame>
   );
 }

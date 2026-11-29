@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { PublicProductBrand, PublicProductsResponse } from '@lucy-spa/contracts';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { homeBrands } from '../../lib/public-site-core';
-import { BrandBand, loopOf } from './brand-band';
+import { BrandBand } from './brand-band';
 
 const logo = (name: string) => ({
   alt: name,
@@ -61,40 +61,55 @@ test('the band is not drawn without a brand', () => {
   assert.equal(renderToStaticMarkup(<BrandBand locale="vi" brands={[]} />), '');
 });
 
-test('a short list is repeated to fill the loop; the second copy and the fillers are out of the reading and tab order', () => {
-  assert.equal(loopOf([1, 2, 3]).length, 12);
-  assert.equal(loopOf([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]).length, 11);
-  assert.deepEqual(loopOf([]), []);
-  const brands = homeBrands(catalog([brand('a', 'Alpha'), brand('b', 'Bravo')]));
+// Migration (Owner, 2026-10-26, ninth order, fourth round): the old requirement (DESIGN.md 18.2) was a still, wrapped row: one list, no repeated copy, no track, no animation. The new one is a slow, endless row:
+// one track of two equal halves, each half the real list repeated enough to fill the window; the real list is the first and the only one in the reading and tab order, every copy is `aria-hidden` and
+// `inert` (no duplicate item for assistive technology), the brand data and links are the same as before and no pause box is drawn on the row (hover, focus and reduced motion pause it).
+test('the brand row runs (fourth order): one real list in the reading order, inert copies that only close the loop, the real brands, links and alt texts', () => {
+  const brands = homeBrands(
+    catalog([brand('a', 'Alpha'), brand('b', 'Bravo'), brand('c', 'Charlie')]),
+  );
   const html = renderToStaticMarkup(<BrandBand locale="vi" brands={brands} />);
-  assert.match(
-    html,
-    /<section class="ls-brand-band" aria-label="Thương hiệu mỹ phẩm tại Lucy Spa"/,
-  );
-  // R16: the band sits on the page grey like every section (one surface rule, Owner 2026-10-18), never the accent solid.
-  assert.doesNotMatch(html, /ls-band--/);
-  assert.match(html, /style="--ls-brand-seconds:60"/);
-  // The pause control (WCAG 2.2.2): a labelled checkbox, no script; the stylesheet hides it until a keyboard user focuses it (Owner, 2026-10-18).
-  assert.match(
-    html,
-    /<input type="checkbox" class="ls-brand-pause" aria-label="Tạm dừng dải thương hiệu"\/>/,
-  );
+  // Migration (Owner, 2026-10-29, the brand strip): the band was a titled section ("Thương hiệu mỹ phẩm tại Lucy Spa", its English twin removed from both dictionaries). It is a plain block with no heading
+  // and none invented: the lists of links are the content.
+  assert.match(html, /^<div class="ls-brand-band"><div class="ls-brand-viewport"/);
+  assert.doesNotMatch(html, /<section|<h[1-6]|ls-brand-eyebrow|brand-band-title|aria-labelledby/);
+  assert.doesNotMatch(html, /Thương hiệu mỹ phẩm/);
+  assert.doesNotMatch(html, /ls-band--|ls-brand-pause|type="checkbox"/);
+  assert.match(html, /class="ls-brand-viewport"[^>]*data-measure="pending"[^>]*data-motion="run"/);
+  assert.match(html, /class="ls-brand-track"/);
   const sets = html.split('<ul ').slice(1);
-  assert.equal(sets.length, 2);
-  assert.doesNotMatch(sets[0]!.split('>')[0]!, /aria-hidden/);
-  assert.match(sets[1]!.split('>')[0]!, /aria-hidden="true"/);
-  assert.match(sets[1]!.split('>')[0]!, /inert/);
-  // The first set: two real items with the brand name as alt text and a link to that brand's list; the other eight only fill the loop.
-  const items = sets[0]!.split('<li ').slice(1);
-  assert.equal(items.length, 10);
-  assert.match(items[0]!, /href="\/vi\/products\?brand=a"/);
-  assert.match(items[0]!, /aria-label="Xem sản phẩm Alpha"/);
-  assert.match(items[0]!, /alt="Alpha"/);
-  assert.match(items[1]!, /alt="Bravo"/);
-  assert.doesNotMatch(items[0]!, /aria-hidden/);
-  assert.match(items[2]!, /aria-hidden="true"/);
-  assert.match(items[2]!, /alt=""/);
-  // The widest rendition is used and the real size is given, so nothing shifts.
-  assert.match(items[0]!, /src="\/api\/v1\/public\/media\/Alpha\/lg"/);
-  assert.match(items[0]!, /width="400" height="120"/);
+  assert.equal(sets.length, 4, 'two halves of two lists until the island has measured the window');
+  assert.doesNotMatch(sets[0]!.split('>')[0]!, /aria-hidden|inert/);
+  for (const copy of sets.slice(1)) {
+    assert.match(copy.split('>')[0]!, /aria-hidden="true"/);
+    assert.match(copy.split('>')[0]!, /inert/);
+  }
+  const real = sets[0]!.split('<li ').slice(1);
+  assert.equal(real.length, 3, 'one item per real brand');
+  assert.match(real[0]!, /href="\/vi\/products\?brand=a"/);
+  assert.match(real[0]!, /aria-label="Xem sản phẩm Alpha"/);
+  assert.match(real[0]!, /alt="Alpha"/);
+  assert.match(real[1]!, /alt="Bravo"/);
+  assert.match(real[2]!, /alt="Charlie"/);
+  // The copies carry no alt text and the same links (nothing of them is read or focused).
+  assert.equal(sets[1]!.match(/alt=""/g)?.length, 3);
+  // The rendition is the smallest one at least 640 px wide, and the real size is given, so nothing shifts.
+  assert.match(real[0]!, /src="\/api\/v1\/public\/media\/Alpha\/md"/);
+  assert.match(real[0]!, /width="400" height="120"/);
+  // The logo is its own content box: the fit is set in custom properties. Its colour (white) is the stylesheet's, not an inline style, and the file itself is untouched on the server.
+  assert.match(real[0]!, /class="ls-brand-fit" style="[^"]*--ls-logo-w:[^"]*--ls-logo-fx:/);
+  assert.doesNotMatch(html, /filter|brightness/);
+  // English: the same row, with the English link name.
+  assert.match(
+    renderToStaticMarkup(<BrandBand locale="en" brands={brands} />),
+    /href="\/en\/products\?brand=a"[^>]*aria-label="See Alpha products"|aria-label="See Alpha products"[^>]*href="\/en\/products\?brand=a"/,
+  );
+});
+
+test('fewer than three brands are a still, centred row with no copies', () => {
+  const two = homeBrands(catalog([brand('a', 'Alpha'), brand('b', 'Bravo')]));
+  const html = renderToStaticMarkup(<BrandBand locale="vi" brands={two} />);
+  assert.match(html, /data-motion="still"/);
+  assert.equal(html.split('<ul ').length - 1, 1, 'one list, nothing repeated to fill a loop');
+  assert.doesNotMatch(html, /aria-hidden|inert/);
 });

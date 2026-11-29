@@ -8,33 +8,36 @@ import type {
   OnlinePaymentResponse,
 } from '@lucy-spa/contracts';
 import {
+  Band,
   Badge,
   Button,
   Card,
   CardHeader,
   ConfirmDialog,
   CursorPagination,
-  DataTable,
   DescriptionList,
   EmptyState,
+  FlipTracker,
   Icon,
   Notice,
   Spinner,
   Stack,
   buttonClass,
+  flipSignature,
   type BadgeTone,
-  type DataTableColumn,
-  type DataTablePaging,
   type IconName,
+  useExitHold,
 } from '@lucy-spa/ui';
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Locale } from '../../i18n/locales';
 import { getShopText } from '../../i18n/online-shop';
+import { getSiteText } from '../../i18n/site';
 import { ApiError } from '../../lib/api/client';
 import { customerErrorMessage, formatDateTime } from '../../lib/customer/booking';
 import { appendPage, formatVnd } from '../../lib/customer/invoice';
 import { fill } from '../../lib/fill';
+import { CTA_SHEEN } from '../../lib/cta';
 import { NAV_TRANSITION } from '../../lib/nav-transition';
 import {
   POLL_INTERVAL_MS,
@@ -47,15 +50,18 @@ import {
   shopErrorMessage,
   shouldPoll,
 } from '../../lib/shop/online';
-import { MEMBER_PAGE_SIZE, useUrlPage } from '../customer/member-paging';
+import { useUrlChoice, useUrlPage } from '../customer/member-paging';
 import { expectedRange } from '../customer/member-format';
-import { AccountScreen } from '../customer/account-frame';
-import { RowLink } from '../customer/member-ui';
+import { AccountScreen, AccountSidebar } from '../customer/account-frame';
+import { PageBack } from '../navigation/page-back';
+import { Breadcrumb } from '../public/breadcrumb';
+import { useQrImage } from '../workforce/use-qr-image';
 import { useCustomer } from '../customer/session';
 import { LoadState, NotFoundPage, useFetch } from '../customer/screens/bookings';
 import { OrderFulfilment } from './order-fulfilment';
 import { onlineFulfilmentDictionary } from '../../i18n/online-fulfilment';
 import { promiseNumbers } from '../../lib/shop/online';
+import { ShopSkeleton } from './shop-skeleton';
 import { useOnlineSales } from './shop-data';
 
 /** The shop works in Vietnam: every date of an order is read in this zone. */
@@ -102,6 +108,30 @@ const STATE_TONE: Record<OnlineOrderState, BadgeTone> = {
   CANCELLED: 'neutral',
 };
 
+/** The list's filter groups (the 17 PNG's chips): every order, waiting for payment, being handled or on the way, delivered, cancelled. */
+export const ORDER_GROUPS = ['all', 'awaiting', 'processing', 'done', 'cancelled'] as const;
+type OrderGroup = (typeof ORDER_GROUPS)[number];
+export function matchesGroup(state: OnlineOrderState, group: OrderGroup): boolean {
+  switch (group) {
+    case 'all':
+      return true;
+    case 'awaiting':
+      return state === 'AWAITING_PAYMENT';
+    case 'processing':
+      return (
+        state === 'PAID' ||
+        state === 'READY_TO_SHIP' ||
+        state === 'WAITING_GOODS' ||
+        state === 'SHIPPED' ||
+        state === 'DELIVERY_FAILED'
+      );
+    case 'done':
+      return state === 'COMPLETED';
+    default:
+      return state === 'CANCELLED';
+  }
+}
+
 export function OrderStateBadge({ state, label }: { state: OnlineOrderState; label: string }) {
   return (
     <Badge tone={STATE_TONE[state]} icon={STATE_ICON[state]}>
@@ -118,16 +148,11 @@ export function OrderStateBadge({ state, label }: { state: OnlineOrderState; lab
 export function OnlineOrdersScreen() {
   const { api, t, locale, base } = useCustomer();
   const s = getShopText(locale);
-  // The page and the "Xem thêm" pages live in the address bar (wig: list state in the URL), as on the invoice list: Back from an
-  // order or a reload shows the same rows again.
-  const [pageNumber, setPageNumber] = useUrlPage('page');
+  // The "Xem thêm" pages live in the address bar (wig: list state in the URL), as on the invoice list: Back from an order or a reload
+  // shows the same rows again. The state filter (`status`) is in the address too, so a reload, Back and Forward keep the chosen chip; it is a view of the rows already
+  // loaded (it never changes what is asked of the server), so a chip with no row yet says that more orders can be loaded.
   const [loaded, setLoaded] = useUrlPage('loaded');
-  const paging: DataTablePaging = {
-    page: pageNumber,
-    pageSize: MEMBER_PAGE_SIZE,
-    onPageChange: setPageNumber,
-    labels: s.orders.list,
-  };
+  const [group, setGroup] = useUrlChoice<OrderGroup>('status', ORDER_GROUPS, 'all');
   const first = useFetch(
     () => api.get<OnlineOrderListResponse>('/api/v1/me/online-orders'),
     'orders',
@@ -179,82 +204,95 @@ export function OnlineOrdersScreen() {
     );
   }
   const shown = appendPage(first.data.orders, more.items);
-
-  const columns: DataTableColumn<OnlineOrderListItem>[] = [
-    {
-      key: 'code',
-      header: s.orders.columns.code,
-      mobileTitle: true,
-      // The whole row opens the order (stretched link, as on bookings and invoices); the chevron column says so (C55).
-      cell: (item) => (
-        <RowLink href={`${base}/orders/${item.id}`}>
-          <span translate="no">{item.code}</span>
-        </RowLink>
-      ),
-    },
-    {
-      key: 'date',
-      header: s.orders.columns.date,
-      cell: (item) => orderDate(item.placedAt, locale),
-    },
-    {
-      key: 'items',
-      header: s.orders.columns.items,
-      // The goods wrap by word (Owner answer 7; the foundation lifts the kit's two-line cut): never cut with an ellipsis.
-      wrap: true,
-      width: 'lg',
-      cell: (item) =>
-        item.lineCount > 1
-          ? fill(s.orders.moreItems, {
-              name: orderName(item, locale),
-              count: item.lineCount - 1,
-            })
-          : orderName(item, locale),
-    },
-    {
-      key: 'total',
-      header: s.orders.columns.total,
-      numeric: true,
-      cell: (item) => formatVnd(item.totalVnd, locale),
-    },
-    {
-      key: 'status',
-      header: s.orders.columns.status,
-      cell: (item) => <OrderStateBadge state={item.state} label={s.orders.state[item.state]} />,
-    },
-  ];
+  const visible = shown.filter((item) => matchesGroup(item.state, group));
 
   return (
     <AccountScreen title={s.orders.title} description={s.orders.intro}>
       {failure ? <Notice tone="danger">{failure}</Notice> : null}
-      <DataTable
-        mode="client"
-        className="ls-mem-rows"
-        caption={s.orders.list.table}
-        phoneRows="compact"
-        drillDown
-        columns={columns}
-        rows={shown}
-        rowKey={(item) => item.id}
-        empty={
-          <EmptyState
-            icon="cart"
-            title={s.orders.emptyTitle}
-            action={
-              <Link
-                className={buttonClass('secondary')}
-                href={`/${locale}/products`}
-                transitionTypes={NAV_TRANSITION}
+      {shown.length === 0 ? (
+        <EmptyState
+          icon="cart"
+          title={s.orders.emptyTitle}
+          action={
+            <Link
+              className={buttonClass('primary', 'md', CTA_SHEEN)}
+              href={`/${locale}/products`}
+              transitionTypes={NAV_TRANSITION}
+            >
+              {s.orders.emptyAction}
+            </Link>
+          }
+        >
+          {s.orders.emptyBody}
+        </EmptyState>
+      ) : (
+        <>
+          {/* A chip or "Xem thêm" changes which rows are shown: the rows that stay glide, new ones rise in (a layout move, nothing is cloned). */}
+          <FlipTracker
+            signature={flipSignature(
+              visible.map((item) => item.id),
+              group,
+            )}
+          />
+          <div className="ls-ac-chips" role="group" aria-label={s.orders.filterLabel}>
+            {ORDER_GROUPS.map((key) => (
+              <button
+                key={key}
+                type="button"
+                className="ls-ac-chip"
+                aria-pressed={group === key}
+                onClick={() => setGroup(key)}
               >
-                {s.orders.emptyAction}
-              </Link>
-            }
-          >
-            {s.orders.emptyBody}
-          </EmptyState>
-        }
-        paging={paging}
-      />
+                {s.orders.filters[key]}
+              </button>
+            ))}
+          </div>
+          {visible.length === 0 ? (
+            <p className="ls-ac-quiet" role="status">
+              {next ? s.orders.filterEmptyMore : s.orders.filterEmpty}
+            </p>
+          ) : (
+            <ul className="ls-ac-orders" aria-label={s.orders.title}>
+              {visible.map((item) => (
+                <li key={item.id} className="ls-ac-order" data-flip-key={item.id}>
+                  <div className="ls-ac-order-main">
+                    <p className="ls-ac-order-code">
+                      <span>{s.orders.columns.code}: </span>
+                      <strong translate="no">{item.code}</strong>
+                    </p>
+                    <p className="ls-ac-order-date">
+                      {fill(s.orders.placedOnDay, { date: orderDate(item.placedAt, locale) })}
+                    </p>
+                    <p className="ls-ac-order-items">
+                      {item.lineCount > 1
+                        ? fill(s.orders.moreItems, {
+                            name: orderName(item, locale),
+                            count: item.lineCount - 1,
+                          })
+                        : orderName(item, locale)}
+                    </p>
+                  </div>
+                  <div className="ls-ac-order-side">
+                    <OrderStateBadge state={item.state} label={s.orders.state[item.state]} />
+                    <p className="ls-ac-order-total">
+                      <span>{s.orders.columns.total}</span>
+                      <strong>{formatVnd(item.totalVnd, locale)}</strong>
+                    </p>
+                    <Link
+                      href={`${base}/orders/${item.id}`}
+                      className={buttonClass('secondary')}
+                      aria-label={`${s.orders.open}: ${item.code}`}
+                      transitionTypes={NAV_TRANSITION}
+                    >
+                      {s.orders.open}
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
       {next ? (
         <CursorPagination
           hasNext
@@ -418,8 +456,11 @@ export function OnlineOrderDetailScreen({ id }: { id: string }) {
   const [paidNow, setPaidNow] = useState(false);
   const [paying, setPaying] = useState(false);
   const [asking, setAsking] = useState(false);
+  const heldAsking = useExitHold(asking);
   const [failure, setFailure] = useState<string | null>(null);
   const [cancelledNow, setCancelledNow] = useState(false);
+  // "Xem đơn hàng" on the page after a payment: the customer has seen the thanks and now reads the order itself.
+  const [celebrated, setCelebrated] = useState(false);
   const order = detail.data;
   const previous = useRef<OnlineOrderResponse['state'] | null>(null);
   const started = useRef<number>(0);
@@ -500,9 +541,19 @@ export function OnlineOrderDetailScreen({ id }: { id: string }) {
         <NotFoundPage message={o.notFound} backHref={`${base}/orders`} backLabel={o.allOrders} />
       );
     }
+    // The order record lives in the account frame like every other account page (v2, bug A2): one title scale, the same Back link, the same sidebar.
     return (
-      <AccountScreen title={o.detailTitle} narrow>
-        <LoadState error={detail.error} retry={detail.retry} />
+      <AccountScreen
+        title={o.detailTitle}
+        backLabel={o.backLabel}
+        parentLabel={o.crumbOrders}
+        hold={{ lead: 2, leadWide: 1 }}
+      >
+        {detail.error ? (
+          <LoadState error={detail.error} retry={detail.retry} />
+        ) : (
+          <ShopSkeleton kind="order" label={t.common.loading} />
+        )}
       </AccountScreen>
     );
   }
@@ -545,10 +596,21 @@ export function OnlineOrderDetailScreen({ id }: { id: string }) {
   // The badge and the sentence come from one state, so they never disagree: past the payment time the badge says so too.
   const closed = order.state === 'CANCELLED';
   const browse = timeIsUp || closed;
-
-  return (
-    <AccountScreen title={`${o.detailTitle} ${order.code}`} backLabel={o.backLabel}>
-      {paidNow ? <Notice tone="success">{o.paidNow}</Notice> : null}
+  // Which of the three pages of the PNG set this is: waiting for the payment (31), the page the customer lands on after paying (32: PayOS
+  // brought them back, or the payment was seen here, and the order really is paid), or the order itself (18, Step 6).
+  const celebrate =
+    (paidNow || arrival?.returned === true) &&
+    order.paidAt !== null &&
+    !awaiting &&
+    !closed &&
+    !celebrated;
+  const mode: 'success' | 'pay' | 'detail' = celebrate
+    ? 'success'
+    : awaiting && !timeIsUp
+      ? 'pay'
+      : 'detail';
+  const notices = (
+    <>
       {cancelledNow ? <Notice tone="info">{o.cancelledDone}</Notice> : null}
       {arrival?.payFailed && awaiting && !failure ? (
         <Notice tone="warning">{o.payFailed}</Notice>
@@ -557,6 +619,84 @@ export function OnlineOrderDetailScreen({ id }: { id: string }) {
         <Notice tone="info">{o.cancelledBack}</Notice>
       ) : null}
       {failure ? <Notice tone="danger">{failure}</Notice> : null}
+    </>
+  );
+  const cancelDialog = heldAsking ? (
+    <ConfirmDialog
+      open={asking}
+      title={o.cancelTitle}
+      description={o.cancelBody}
+      tone="danger"
+      confirmLabel={o.cancelConfirm}
+      busyLabel={o.cancelBusy}
+      cancelLabel={o.keep}
+      referenceLabel={t.errors.reference}
+      describeError={(error) => ({
+        message: shopErrorMessage(error, s.errors, (e) => customerErrorMessage(e, t)),
+        reference: error instanceof ApiError ? error.requestId : null,
+      })}
+      onConfirm={cancel}
+      onCancel={() => setAsking(false)}
+    />
+  ) : null;
+
+  if (mode === 'success') {
+    return (
+      <OrderFrame title={o.successTitle} lead={o.successLead} mark="check">
+        {notices}
+        <SuccessPanel
+          order={order}
+          locale={locale}
+          onView={() => {
+            setCelebrated(true);
+            window.scrollTo({ top: 0 });
+          }}
+        />
+        {cancelDialog}
+      </OrderFrame>
+    );
+  }
+
+  if (mode === 'pay') {
+    return (
+      <OrderFrame title={o.payTitle} lead={o.payLead}>
+        {notices}
+        <PayPanel
+          order={order}
+          locale={locale}
+          checking={checking}
+          paying={paying}
+          canPay={canPay}
+          canCancel={canCancel}
+          onPay={() => void pay()}
+          onCancel={() => setAsking(true)}
+        />
+        <section className="ls-sh-card ls-os-info" aria-labelledby="order-info-title">
+          <div className="ls-os-info-head">
+            <h2 id="order-info-title" className="ls-sh-card-title">
+              {o.orderInfo}
+            </h2>
+            <span className="ls-os-code" translate="no">
+              {order.code}
+            </span>
+          </div>
+          <OrderItems order={order} locale={locale} />
+          <OrderTotals order={order} locale={locale} hasShipping={hasShipping} />
+          <OrderAddress order={order} locale={locale} />
+        </section>
+        {cancelDialog}
+      </OrderFrame>
+    );
+  }
+
+  return (
+    <AccountScreen
+      title={o.detailPageTitle}
+      description={`${o.codeLabel} ${order.code}, ${fill(o.placedOn, { time: formatDateTime(order.placedAt, SHOP_ZONE, locale) })}`}
+      backLabel={o.backLabel}
+      parentLabel={o.crumbOrders}
+    >
+      {notices}
       <div className="ls-order-layout" data-closed={closed ? 'true' : undefined}>
         <div className="ls-order-main">
           <Card as="section" aria-label={o.status}>
@@ -578,19 +718,11 @@ export function OnlineOrderDetailScreen({ id }: { id: string }) {
               </p>
             ) : null}
             <p className="ls-shop-state">
-              {timeIsUp ? (
-                o.expiredBody
-              ) : awaiting ? (
-                <OrderCountdown
-                  template={o.stateHint.AWAITING_PAYMENT}
-                  deadlineAt={order.deadlineAt}
-                  locale={locale}
-                />
-              ) : closed && !order.paidAt ? (
-                `${stateLine} ${o.notCharged}`
-              ) : (
-                stateLine
-              )}
+              {timeIsUp
+                ? o.expiredBody
+                : closed && !order.paidAt
+                  ? `${stateLine} ${o.notCharged}`
+                  : stateLine}
             </p>
             {browse ? (
               <div>
@@ -603,7 +735,11 @@ export function OnlineOrderDetailScreen({ id }: { id: string }) {
                 </Link>
               </div>
             ) : null}
-            <OrderTimeline order={order} locale={locale} />
+            {orderProgress(order) ? (
+              <OrderProgress order={order} locale={locale} />
+            ) : (
+              <OrderTimeline order={order} locale={locale} />
+            )}
             {order.state === 'WAITING_GOODS' ? (
               <p className="ls-shop-note">{o.waitingNote}</p>
             ) : null}
@@ -698,66 +834,432 @@ export function OnlineOrderDetailScreen({ id }: { id: string }) {
                   { label: o.total, value: formatVnd(order.totalVnd, locale), strong: true },
                 ]}
               />
-              {awaiting && (canPay || canCancel) ? (
-                <div className="ls-order-actions-stack">
-                  {canPay ? (
-                    <Button
-                      variant="primary"
-                      size="lg"
-                      fullWidth
-                      loading={paying}
-                      onClick={() => void pay()}
-                    >
-                      {paying ? o.paying : o.pay}
-                    </Button>
-                  ) : null}
-                  {canCancel ? (
-                    <Button
-                      variant="danger-outline"
-                      icon="x-circle"
-                      fullWidth
-                      onClick={() => setAsking(true)}
-                      disabled={paying}
-                    >
-                      {o.cancel}
-                    </Button>
-                  ) : null}
-                </div>
-              ) : null}
             </Stack>
-            {/* The delivery address in the same card (one surface for the summary): plain lines, no small label above each. */}
-            <section className="ls-order-address" aria-labelledby="order-address-title">
-              <h2 className="ls-order-address-title" id="order-address-title">
-                {o.delivery}
-              </h2>
-              <p>{order.recipient.name}</p>
-              <p translate="no">{nationalPhone(order.recipient.phone)}</p>
-              <p>
-                {[order.recipient.street, order.recipient.ward, order.recipient.provinceName]
-                  .filter((part) => part !== '')
-                  .join(', ')}
-              </p>
-            </section>
+            <OrderAddress order={order} locale={locale} />
           </Card>
         </div>
       </div>
-      {asking ? (
-        <ConfirmDialog
-          title={o.cancelTitle}
-          description={o.cancelBody}
-          tone="danger"
-          confirmLabel={o.cancelConfirm}
-          busyLabel={o.cancelBusy}
-          cancelLabel={o.keep}
-          referenceLabel={t.errors.reference}
-          describeError={(error) => ({
-            message: shopErrorMessage(error, s.errors, (e) => customerErrorMessage(e, t)),
-            reference: error instanceof ApiError ? error.requestId : null,
-          })}
-          onConfirm={cancel}
-          onCancel={() => setAsking(false)}
-        />
-      ) : null}
+      {cancelDialog}
     </AccountScreen>
+  );
+}
+
+/**
+ * The frame of one online order (31, 32 and, later, 18 PNG pairs): the account sidebar from 1024 px (the same one as the booking pages), a
+ * breadcrumb from 768 px (Trang chủ > Tài khoản > Đơn hàng > this order) and, on a phone, the Back chevron, then the page's one h1 in the serif
+ * with a sentence. `mark` puts a round check above the title (the page after a payment).
+ */
+function OrderFrame({
+  title,
+  lead,
+  mark,
+  children,
+}: {
+  title: string;
+  lead?: string | undefined;
+  mark?: 'check' | undefined;
+  children: ReactNode;
+}) {
+  const { t, locale, base, sessionLost } = useCustomer();
+  const o = getShopText(locale).orders;
+  const home = getSiteText(locale).nav.home;
+  return (
+    <Band tone="page" className="ls-os-wrap">
+      <div className="ls-bk-shell">
+        <AccountSidebar current="orders" />
+        <div className="ls-bk-col">
+          <div className="ls-sh-head ls-os-head" data-mark={mark}>
+            <div className="ls-sh-back">
+              <PageBack root={base} publicHome={`/${locale}`} menuRoot label={o.backLabel} />
+            </div>
+            <div className="ls-sh-crumbs">
+              <Breadcrumb
+                label={o.crumbs}
+                crumbs={[
+                  { label: home, href: `/${locale}` },
+                  { label: o.crumbAccount, href: base, remember: false },
+                  { label: o.crumbOrders, href: `${base}/orders` },
+                  { label: title },
+                ]}
+              />
+            </div>
+            <div className="ls-sh-titles">
+              {mark ? (
+                <span className="ls-os-mark" aria-hidden="true">
+                  <Icon name="check" size={32} />
+                </span>
+              ) : null}
+              <h1 className="ls-sh-title">{title}</h1>
+              {lead ? <p className="ls-sh-lead">{lead}</p> : null}
+            </div>
+          </div>
+          <div className="ls-sh-content">
+            {sessionLost ? <Notice tone="warning">{t.errors.sessionLost}</Notice> : null}
+            {children}
+          </div>
+        </div>
+      </div>
+    </Band>
+  );
+}
+
+/** The ticking clock of the payment time (mm:ss, tabular digits): the only part of the pay panel that updates each second. */
+function OrderClock({ deadlineAt }: { deadlineAt: string | null }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const left = secondsLeft(deadlineAt, now);
+  return (
+    <span
+      className="ls-pay-clock-time"
+      data-urgent={left !== null && left < 300 ? 'true' : undefined}
+    >
+      {left === null ? '--:--' : formatCountdown(left)}
+    </span>
+  );
+}
+
+/**
+ * The payment card of an unpaid order (31 PNG pair): the real QR code PayOS gave for this order (made in the browser from the code; none
+ * is drawn when PayOS has given none), the amount in the accent, the time left, the button that opens the PayOS page (the way on a phone,
+ * where a code on the same screen cannot be scanned) and "Hủy đơn", and the three-step guide. The order is read again by the page itself
+ * (after the bank, every 5 seconds; at the deadline), so nothing here claims a payment: "đã thanh toán" only ever comes from the API.
+ */
+function PayPanel({
+  order,
+  locale,
+  checking,
+  paying,
+  canPay,
+  canCancel,
+  onPay,
+  onCancel,
+}: {
+  order: OnlineOrderResponse;
+  locale: Locale;
+  checking: boolean;
+  paying: boolean;
+  canPay: boolean;
+  canCancel: boolean;
+  onPay: () => void;
+  onCancel: () => void;
+}) {
+  const o = getShopText(locale).orders;
+  const code = order.payment?.qrCode ?? null;
+  const qr = useQrImage(code, 480);
+  const amount = formatVnd(order.totalVnd, locale);
+  return (
+    <section className="ls-sh-card ls-pay" aria-labelledby="pay-panel-title">
+      <h2 id="pay-panel-title" className="ls-visually-hidden">
+        {o.payTitle}
+      </h2>
+      <div className="ls-pay-qr">
+        {qr ? (
+          // eslint-disable-next-line @next/next/no-img-element -- a data URL made in the browser
+          <img src={qr} alt={fill(o.qrAlt, { code: order.code })} width={240} height={240} />
+        ) : code ? (
+          // The code is being drawn in the browser: the picture's own square and the caption's line are held, so the amount and the guide under them do not drop when it appears (CLS 0.104 at 390 px).
+          <p className="ls-pay-qr-wait" role="status">
+            {o.qrLoading}
+          </p>
+        ) : (
+          <p className="ls-pay-qr-empty">{o.noQr}</p>
+        )}
+        {qr || code ? (
+          <p className="ls-pay-qr-caption" data-held={qr ? undefined : 'true'}>
+            {o.qrCaption}
+          </p>
+        ) : null}
+      </div>
+      <div className="ls-pay-main">
+        <p className="ls-pay-status" role="status">
+          <Icon name="clock" size={16} aria-hidden="true" />
+          {checking ? o.checking : o.payStatus}
+        </p>
+        <div className="ls-pay-amount-block">
+          <p className="ls-pay-amount-label">{o.amountDue}</p>
+          <p className="ls-pay-amount">{amount}</p>
+        </div>
+        <div className="ls-pay-clock">
+          <span className="ls-pay-clock-label">{o.countdown}</span>
+          <span className="ls-pay-clock-box" aria-hidden="true">
+            <Icon name="clock" size={20} />
+            <OrderClock deadlineAt={order.deadlineAt} />
+          </span>
+          {order.deadlineAt ? (
+            <span className="ls-visually-hidden">
+              {fill(o.payBy, { time: formatClock(order.deadlineAt, locale) })}
+            </span>
+          ) : null}
+        </div>
+        {canPay || canCancel ? (
+          <div className="ls-pay-actions">
+            {canPay ? (
+              <Button variant="primary" size="md" loading={paying} onClick={onPay}>
+                {paying ? o.paying : o.payOpen}
+                <Icon name="arrow-right" aria-hidden="true" />
+              </Button>
+            ) : null}
+            {canCancel ? (
+              <Button variant="danger-outline" icon="x-circle" onClick={onCancel} disabled={paying}>
+                {o.cancel}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+        {order.deadlineAt ? (
+          <p className="ls-sh-hint">
+            {fill(o.payBy, { time: formatClock(order.deadlineAt, locale) })}
+          </p>
+        ) : null}
+      </div>
+      <div className="ls-pay-guide">
+        <h3 className="ls-pay-guide-title">{o.guideTitle}</h3>
+        <ol>
+          <li>{o.guide1}</li>
+          <li>{fill(o.guide2, { amount })}</li>
+          <li>{o.guide3}</li>
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+/** The lines of an order as a table from 768 px (Sản phẩm, Số lượng, Đơn giá, Thành tiền) and as stacked rows below it; the data has no picture of a line. */
+function OrderItems({ order, locale }: { order: OnlineOrderResponse; locale: Locale }) {
+  const o = getShopText(locale).orders;
+  return (
+    <div className="ls-os-items">
+      <div className="ls-os-cols" aria-hidden="true">
+        <span>{o.colProduct}</span>
+        <span>{o.colQuantity}</span>
+        <span>{o.unit}</span>
+        <span>{o.colTotal}</span>
+      </div>
+      <ul className="ls-os-rows">
+        {order.lines.map((line) => {
+          const name = locale === 'vi' ? line.nameVi : line.nameEn;
+          const label = locale === 'vi' ? line.variantLabelVi : line.variantLabelEn;
+          return (
+            <li key={line.id}>
+              <span className="ls-os-name">
+                {name}
+                {label && !name.includes(label) ? (
+                  <span className="ls-sh-line-meta">{label}</span>
+                ) : null}
+                {line.mode === 'PRE_ORDER' ? (
+                  <Badge tone="outline" icon={false}>
+                    {o.preOrder}
+                  </Badge>
+                ) : null}
+              </span>
+              <span className="ls-os-qty">
+                <span className="ls-visually-hidden">{o.colQuantity}: </span>
+                {line.quantity}
+              </span>
+              <span className="ls-os-unit">
+                <span className="ls-visually-hidden">{o.unit}: </span>
+                {formatVnd(line.unitPriceVnd, locale)}
+              </span>
+              <strong className="ls-os-total">
+                <span className="ls-visually-hidden">{o.colTotal}: </span>
+                {formatVnd(line.lineTotalVnd, locale)}
+              </strong>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** Subtotal, discount, shipping and the total in a tinted bar (31 PNG pair); every amount is the order's own. */
+function OrderTotals({
+  order,
+  locale,
+  hasShipping,
+}: {
+  order: OnlineOrderResponse;
+  locale: Locale;
+  hasShipping: boolean;
+}) {
+  const o = getShopText(locale).orders;
+  return (
+    <div className="ls-os-totals">
+      <dl>
+        <div>
+          <dt>{o.subtotal}</dt>
+          <dd>{formatVnd(order.subtotalVnd, locale)}</dd>
+        </div>
+        {BigInt(order.discountVnd) > 0n ? (
+          <div>
+            <dt>{o.discount}</dt>
+            <dd>{`−${formatVnd(order.discountVnd, locale)}`}</dd>
+          </div>
+        ) : null}
+        <div>
+          <dt>{o.shipping}</dt>
+          <dd>{hasShipping ? formatVnd(order.shippingFeeVnd, locale) : o.free}</dd>
+        </div>
+      </dl>
+      <p className="ls-os-grand">
+        <span>{o.totalDue}</span>
+        <strong>{formatVnd(order.totalVnd, locale)}</strong>
+      </p>
+    </div>
+  );
+}
+
+/** The delivery address of the order: plain lines under a small heading, in the same card as the amounts. */
+function OrderAddress({ order, locale }: { order: OnlineOrderResponse; locale: Locale }) {
+  const o = getShopText(locale).orders;
+  return (
+    <section className="ls-order-address" aria-labelledby="order-address-title">
+      <h2 className="ls-order-address-title" id="order-address-title">
+        {o.delivery}
+      </h2>
+      <p>{order.recipient.name}</p>
+      <p translate="no">{nationalPhone(order.recipient.phone)}</p>
+      <p>
+        {[order.recipient.street, order.recipient.ward, order.recipient.provinceName]
+          .filter((part) => part !== '')
+          .join(', ')}
+      </p>
+    </section>
+  );
+}
+
+/**
+ * Where an order is on its way, as four steps (the 32 phone PNG): paid, being prepared (or waiting for goods), on the way, received. The
+ * step it is at is marked, the earlier ones are ticked with the moment they happened (paid, shipped, received: the dates the order has),
+ * the later ones are plain. An order that is not on this road (a failed delivery, a cancelled order) has no progress list: it keeps its
+ * own list of moments.
+ */
+export function orderProgress(
+  order: Pick<OnlineOrderResponse, 'state' | 'paidAt' | 'shipment' | 'deliveredAt'>,
+):
+  | {
+      key: 'paid' | 'preparing' | 'waiting' | 'shipping' | 'done';
+      at: string | null;
+      status: 'done' | 'current' | 'todo';
+    }[]
+  | null {
+  const at = {
+    paid: order.paidAt,
+    shipping: order.shipment?.shippedAt ?? null,
+    done: order.deliveredAt,
+  };
+  const preparing = order.state === 'WAITING_GOODS' ? 'waiting' : 'preparing';
+  const place: Record<string, number> = {
+    PAID: 1,
+    READY_TO_SHIP: 1,
+    WAITING_GOODS: 1,
+    SHIPPED: 2,
+    COMPLETED: 3,
+  };
+  const current = place[order.state];
+  if (current === undefined) return null;
+  const keys = ['paid', preparing, 'shipping', 'done'] as const;
+  return keys.map((key, index) => ({
+    key,
+    at: key === 'paid' || key === 'shipping' || key === 'done' ? at[key] : null,
+    // The last step, once reached, is ticked rather than "current" (nothing follows it).
+    status:
+      index < current || (index === current && current === 3)
+        ? 'done'
+        : index === current
+          ? 'current'
+          : 'todo',
+  }));
+}
+
+function OrderProgress({ order, locale }: { order: OnlineOrderResponse; locale: Locale }) {
+  const o = getShopText(locale).orders;
+  const steps = orderProgress(order);
+  if (!steps) return null;
+  return (
+    <section className="ls-ok-progress" aria-labelledby="order-progress-title">
+      <h2 id="order-progress-title" className="ls-sh-card-title">
+        {o.progressTitle}
+      </h2>
+      <ol>
+        {steps.map((step) => (
+          <li
+            key={step.key}
+            data-status={step.status}
+            aria-current={step.status === 'current' ? 'step' : undefined}
+          >
+            <span className="ls-ok-dot" aria-hidden="true">
+              {step.status === 'done' ? <Icon name="check" size={14} /> : null}
+            </span>
+            <span className="ls-ok-step">
+              <strong>{o.progress[step.key]}</strong>
+              {step.at ? <span>{formatDateTime(step.at, SHOP_ZONE, locale)}</span> : null}
+              {step.status === 'current' ? <span>{o.stateHint[order.state]}</span> : null}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/**
+ * The page after a payment (32 PNG pair): the order with its state badge, what was bought, the next step in words (desktop) or the progress list
+ * (phone), and the two ways on. "Xem đơn hàng" shows the order itself on this page (its address, shipment and every moment); it is a button, not a
+ * link, because the page is already the order.
+ */
+function SuccessPanel({
+  order,
+  locale,
+  onView,
+}: {
+  order: OnlineOrderResponse;
+  locale: Locale;
+  onView: () => void;
+}) {
+  const o = getShopText(locale).orders;
+  return (
+    <section className="ls-sh-card ls-ok" aria-labelledby="ok-order-title">
+      <div className="ls-ok-head">
+        <div>
+          <h2 id="ok-order-title" className="ls-sh-card-title">
+            <span translate="no">{fill(o.orderNo, { code: order.code })}</span>
+          </h2>
+          <p className="ls-sh-hint">
+            {fill(o.placedOn, { time: formatDateTime(order.placedAt, SHOP_ZONE, locale) })}
+          </p>
+        </div>
+        <OrderStateBadge state={order.state} label={o.state[order.state]} />
+      </div>
+      <OrderItems order={order} locale={locale} />
+      <div className="ls-ok-next">
+        <span className="ls-ok-next-mark" aria-hidden="true">
+          <Icon name="package" size={24} />
+        </span>
+        <div>
+          <p className="ls-ok-next-title">
+            {o.nextStep}: {o.state[order.state]}
+          </p>
+          <p className="ls-sh-hint">{o.stateHint[order.state]}</p>
+        </div>
+      </div>
+      <OrderProgress order={order} locale={locale} />
+      <div className="ls-ok-actions">
+        <Button variant="primary" size="lg" onClick={onView}>
+          {o.viewOrder}
+        </Button>
+        <Link
+          className={buttonClass('secondary', 'lg')}
+          href={`/${locale}/products`}
+          transitionTypes={NAV_TRANSITION}
+        >
+          {o.continueShopping}
+        </Link>
+      </div>
+    </section>
   );
 }

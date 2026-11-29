@@ -48,6 +48,7 @@ test('invoice POS HTTP: strict bodies (no total/state/range/limit/branch), CSRF/
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

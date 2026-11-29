@@ -50,6 +50,7 @@ test('information pages HTTP: strict JSON, CSRF on every write, the largest save
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

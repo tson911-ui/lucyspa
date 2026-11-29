@@ -78,7 +78,7 @@ test('ContactFab: a click opens it, Escape and a press outside close it, focus r
   act(() => root.unmount());
 });
 
-test('ContactFab css: fixed to the viewport corner on the shared layer scale, lifted above the tab bar and the action bar, pulse once', () => {
+test('ContactFab css: fixed to the viewport corner on the shared layer scale, lifted above the action bar (and, with no tab bar since 2026-10-29, only the bottom safe area), pulse once', () => {
   // Above the page content, below the header, menus, drawers and dialogs: the shared sticky layer. Fixed (Owner 2026-10-15): it never
   // rests mid-page above the footer.
   assert.match(
@@ -89,10 +89,10 @@ test('ContactFab css: fixed to the viewport corner on the shared layer scale, li
     css,
     /\.ls-contact \{[^}]*bottom: calc\(var\(--ls-fab-base\) \+ var\(--ls-fab-lift\)\);/,
   );
-  // On a phone the button sits above the tab bar (its tabs plus the safe area) and clear of the right safe area.
+  // On a phone the button sits above the bottom safe area (the tab bar it used to clear is gone) and clear of the right safe area.
   assert.match(
     css,
-    /@media \(max-width: 1023\.98px\) \{\s*\.ls-contact \{\s*--ls-fab-base: calc\(var\(--ls-tab-bar-h\) \+ var\(--ls-safe-bottom\)\);/,
+    /@media \(max-width: 1023\.98px\) \{\s*\.ls-contact \{\s*--ls-fab-base: var\(--ls-safe-bottom\);/,
   );
   assert.match(
     css,

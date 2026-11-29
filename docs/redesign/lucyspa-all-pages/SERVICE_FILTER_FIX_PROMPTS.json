@@ -1,0 +1,14 @@
+[
+  {
+    "id": "02-services",
+    "mode": "desktop",
+    "source": "C:\\Users\\hatha\\.codex\\generated_images\\01a153cf-dab2-7d01-b6ae-f532f5ba582b\\exec-48ca0e37-71f9-4bc3-bb04-ebed4ae75f21.png",
+    "prompt": "Edit this Lucy Spa desktop UI mockup to correct ONLY service filtering logic. Preserve boutique warm ivory/burgundy style, logo, layout quality and Vietnamese. Show a five-option category selector: Tất cả / Gội đầu / Chăm sóc da mặt / Nail / Massage. ONLY Gội đầu is active burgundy. Main content MUST show ONLY Gội đầu, one hairwashing photo and ONLY three rows/cards: Gội thường — 30–45 phút — 40.000đ; Gội cặp — 30–45 phút — 55.000đ; Gội dưỡng sinh — 60–80 phút — 120.000đ. Each row has Chi tiết and Đặt lịch actions. Delete all facial/nail/massage content groups and their photos/rows from main content, shorten page naturally without giant blank gaps. Other categories appear only as INACTIVE filter choices, not list content. Add visible count '3 dịch vụ'. Search field retained. Desktop table readable, compact elegant header/footer, preserve one hairwashing feature photo alongside the table. Small footer 'Thiết kế đề xuất · Giá minh họa'. No new services/prices/claims, no promo. One page only."
+  },
+  {
+    "id": "02-services",
+    "mode": "mobile",
+    "source": "C:\\Users\\hatha\\.codex\\generated_images\\01a153cf-dab2-7d01-b6ae-f532f5ba582b\\exec-d6a4ab5b-540b-4c14-ae87-82b7c75875ca.png",
+    "prompt": "Edit this Lucy Spa mobile UI mockup to correct ONLY service filtering logic. Preserve boutique warm ivory/burgundy style, logo, layout quality and Vietnamese. Show a five-option category selector: Tất cả / Gội đầu / Chăm sóc da mặt / Nail / Massage. ONLY Gội đầu is active burgundy. Main content MUST show ONLY Gội đầu, one hairwashing photo and ONLY three rows/cards: Gội thường — 30–45 phút — 40.000đ; Gội cặp — 30–45 phút — 55.000đ; Gội dưỡng sinh — 60–80 phút — 120.000đ. Each row has Chi tiết and Đặt lịch actions. Delete all facial/nail/massage content groups and their photos/rows from main content, shorten page naturally without giant blank gaps. Other categories appear only as INACTIVE filter choices, not list content. Add visible count '3 dịch vụ'. Search field retained. Strict narrow390CSS phone single-column design, category selector may horizontally scroll with active option visible; readable stacked service cards no desktop mini table. Compact footer/bottom nav with safe clearance. Small footer 'Thiết kế đề xuất · Giá minh họa'. No new services/prices/claims, no promo. One page only."
+  }
+]

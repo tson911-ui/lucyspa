@@ -1,4 +1,6 @@
 import type {
+  WebsiteAccountPerks,
+  WebsiteCosmeticsFaq,
   WebsiteWhyCard,
   WebsiteFeaturedGroup,
   WebsiteFooterBlock,
@@ -13,6 +15,7 @@ import {
   IsArray,
   IsBoolean,
   IsInt,
+  IsObject,
   IsString,
   Max,
   MaxLength,
@@ -64,6 +67,10 @@ class ShopInfoUpdateDto implements WebsiteShopInfoUpdateRequest {
   @IsArray()
   @ArrayMaxSize(32)
   footerBlocks!: WebsiteFooterBlock[];
+  // The account section (Owner, 2026-10-31): one object; the core checks every field and row and names `accountPerks` when one is refused.
+  @ApiProperty({ type: Object }) @IsObject() accountPerks!: WebsiteAccountPerks;
+  // The cosmetics list's questions (Owner, 2026-11-01): one object, checked by the core, which names `cosmeticsFaq` when one is refused.
+  @ApiProperty({ type: Object }) @IsObject() cosmeticsFaq!: WebsiteCosmeticsFaq;
   @ApiProperty() @IsInt() @Min(1) @Max(MAX_VERSION) expectedVersion!: number;
 }
 

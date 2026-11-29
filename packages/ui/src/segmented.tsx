@@ -6,6 +6,8 @@ import { cx } from './cx';
 export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
+  /** A second, quieter line under the label (the customer variant boxes show the price): part of the option's name, read after the label. */
+  detail?: string | undefined;
   /** The option cannot be chosen now: it is skipped by the arrows, takes no click and shows no hover or pressed state (HIG C47). */
   disabled?: boolean | undefined;
   /** Why it cannot be chosen; the option's accessible description (visually hidden, the label stays the only visible text). */
@@ -117,7 +119,14 @@ export function SegmentedControl<T extends string>({
             }}
             onKeyDown={(event) => onKeyDown(event, index)}
           >
-            {option.label}
+            {option.detail ? (
+              <>
+                <span className="ls-segment-label">{option.label}</span>{' '}
+                <span className="ls-segment-detail">{option.detail}</span>
+              </>
+            ) : (
+              option.label
+            )}
           </button>
         );
       })}

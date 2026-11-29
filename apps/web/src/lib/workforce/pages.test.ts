@@ -81,11 +81,26 @@ test('the first problem is reported in the order the form is read, with its line
   });
   // English text is optional, but when it is there it follows the same rules.
   assert.equal(pageIssue(good({ bodyEn: '   ' })), null);
-  assert.deepEqual(pageIssue(good({ bodyEn: '# Big' })), {
+  assert.deepEqual(pageIssue(good({ titleEn: 'Policy', bodyEn: '# Big' })), {
     field: 'bodyEn',
     kind: 'headingLevel',
     line: 1,
   });
+  // New (Owner, 2026-10-31, ninth pasted message): the English title and the English text come together or not at all, so a page is never served half in each language.
+  assert.deepEqual(pageIssue(good({ titleEn: '', bodyEn: 'Only a text.' })), {
+    field: 'titleEn',
+    kind: 'englishPairTitle',
+  });
+  assert.deepEqual(pageIssue(good({ titleEn: 'Only a title', bodyEn: '' })), {
+    field: 'bodyEn',
+    kind: 'englishPairBody',
+  });
+  assert.equal(pageIssue(good({ titleEn: 'Policy', bodyEn: 'Text.' })), null);
+  assert.equal(
+    pageIssue(good({ titleEn: '  ', bodyEn: '  ' })),
+    null,
+    'neither: the Vietnamese page, said so on the site',
+  );
   assert.deepEqual(pageIssue(good({ seoTitleEn: 'x'.repeat(WEBSITE_PAGE_LIMITS.seoTitle + 1) })), {
     field: 'seoTitleEn',
     kind: 'seoTitleTooLong',

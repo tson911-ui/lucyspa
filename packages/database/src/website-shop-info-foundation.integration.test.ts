@@ -104,6 +104,33 @@ test('website shop info foundation: seeded single row, constrained texts, https 
             data: { footerBlocks: Array.from({ length: 12 }, () => 1) },
           });
           await tx.websiteShopInfo.update({ where: { id: 'shop' }, data: { footerBlocks: [] } });
+          // The account section (Owner, 2026-10-31): one JSON object whose default is the words the site had before the Owner could edit them (four rows, both languages, on the home page); never a list or a scalar.
+          const perks = seeded.accountPerks as {
+            visible: boolean;
+            placement: string;
+            titleVi: string;
+            items: unknown[];
+          };
+          assert.equal(perks.visible, true);
+          assert.equal(perks.placement, 'HOME');
+          assert.equal(perks.titleVi, 'Tiện ích tài khoản Lucy Spa');
+          assert.equal(perks.items.length, 4);
+          for (const data of [{ accountPerks: [] }, { accountPerks: 'x' }]) {
+            await rejects(
+              () => tx.websiteShopInfo.update({ where: { id: 'shop' }, data }),
+              /website_shop_info_account_perks|violates check constraint/i,
+            );
+          }
+          // The cosmetics list's questions (Owner, 2026-11-01): one JSON object, OFF and empty by default (a migration writes no question); never a list or a scalar.
+          const faq = seeded.cosmeticsFaq as { visible: boolean; items: unknown[] };
+          assert.equal(faq.visible, false);
+          assert.equal(faq.items.length, 0);
+          for (const data of [{ cosmeticsFaq: [] }, { cosmeticsFaq: 'x' }]) {
+            await rejects(
+              () => tx.websiteShopInfo.update({ where: { id: 'shop' }, data }),
+              /website_shop_info_cosmetics_faq|violates check constraint/i,
+            );
+          }
           // The optional contact links (Owner request 2026-10-06): empty by default, never an empty or oversized text.
           assert.equal(seeded.facebookUrl, null);
           assert.equal(seeded.zaloContact, null);

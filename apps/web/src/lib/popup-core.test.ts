@@ -3,14 +3,24 @@ import { test } from 'node:test';
 import type { PublicPopupResponse } from '@lucy-spa/contracts';
 import {
   asPublicPopup,
+  hiddenToday,
+  hideToday,
+  isTypingTarget,
   loadPublicPopup,
+  localDay,
   markSessionSeen,
+  popupHiddenKey,
+  popupMayOpen,
   popupSeenKey,
+  POPUP_SCROLL_SHARE,
+  POPUP_WAIT_MS,
   publicPopupContent,
   publicPopupUrl,
+  scrollShare,
   sessionSeen,
   validPopupUrl,
   type PopupFetchResponse,
+  type PopupMoment,
 } from './popup-core';
 
 const popup: PublicPopupResponse = {
@@ -169,4 +179,109 @@ test('session memory: works, and a blocked or full storage never breaks the page
   assert.doesNotThrow(() => markSessionSeen(blocked, 'k'));
   assert.equal(sessionSeen(null)('k'), false);
   assert.doesNotThrow(() => markSessionSeen(null, 'k'));
+});
+
+const quiet: PopupMoment = {
+  waited: true,
+  share: 0.25,
+  visible: true,
+  typing: false,
+  modalOpen: false,
+};
+
+test('MOTION_SPEC.md 6: the popup opens only after 12 s AND a quarter scrolled, on a visible tab, with nobody typing and no other modal', () => {
+  assert.equal(POPUP_WAIT_MS, 12_000);
+  assert.equal(POPUP_SCROLL_SHARE, 0.25);
+  assert.equal(popupMayOpen(quiet), true);
+  for (const patch of [
+    { waited: false },
+    { share: 0.24 },
+    { share: 0 },
+    { visible: false },
+    { typing: true },
+    { modalOpen: true },
+  ]) {
+    assert.equal(popupMayOpen({ ...quiet, ...patch }), false, JSON.stringify(patch));
+  }
+});
+
+test('scroll share: how far down a scroller is; a page with nothing to scroll is 0 and never opens the popup', () => {
+  assert.equal(scrollShare({ scrollTop: 0, scrollHeight: 2000, clientHeight: 1000 }), 0);
+  assert.equal(scrollShare({ scrollTop: 250, scrollHeight: 2000, clientHeight: 1000 }), 0.25);
+  assert.equal(scrollShare({ scrollTop: 1000, scrollHeight: 2000, clientHeight: 1000 }), 1);
+  assert.equal(scrollShare({ scrollTop: 5000, scrollHeight: 2000, clientHeight: 1000 }), 1);
+  assert.equal(scrollShare({ scrollTop: 0, scrollHeight: 800, clientHeight: 800 }), 0);
+  assert.equal(scrollShare({ scrollTop: 40, scrollHeight: 700, clientHeight: 800 }), 0);
+});
+
+test('typing target: text fields, select, textarea and editable content; buttons and checkboxes are not typing', () => {
+  // A plain stand-in for the three things the rule reads (no DOM in this runner).
+  const element = (tag: string, type?: string, editable = false) =>
+    ({
+      tagName: tag.toUpperCase(),
+      getAttribute: (name: string) => (name === 'type' ? (type ?? null) : null),
+      isContentEditable: editable,
+      outerHTML: `<${tag} type=${type ?? ''}>`,
+    }) as unknown as Element;
+  assert.equal(isTypingTarget(null), false);
+  for (const typing of [
+    element('input'),
+    element('input', 'email'),
+    element('input', 'search'),
+    element('textarea'),
+    element('select'),
+    element('div', undefined, true),
+  ]) {
+    assert.equal(isTypingTarget(typing), true, typing.outerHTML);
+  }
+  for (const idle of [
+    element('button'),
+    element('a'),
+    element('div'),
+    element('input', 'checkbox'),
+    element('input', 'submit'),
+  ]) {
+    assert.equal(isTypingTarget(idle), false, idle.outerHTML);
+  }
+});
+
+test('"do not show again today": by campaign version and local day; a new day, a new version or a blocked storage shows it again', () => {
+  const store = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => void store.set(key, value),
+  };
+  const key = popupHiddenKey(popup);
+  assert.equal(key, 'ls-popup-hidden:v1:p-1:3');
+  assert.notEqual(
+    key,
+    popupHiddenKey({ id: 'p-1', rowVersion: 4 }),
+    'an edited popup is a new version',
+  );
+  assert.equal(
+    localDay(new Date(2026, 9, 5, 23, 59)),
+    '2026-10-05',
+    "the visitor's local calendar day, zero padded",
+  );
+  assert.equal(hiddenToday(storage, key, '2026-10-20'), false);
+  hideToday(storage, key, '2026-10-20');
+  assert.equal(hiddenToday(storage, key, '2026-10-20'), true);
+  assert.equal(hiddenToday(storage, key, '2026-10-21'), false, 'tomorrow it may open again');
+  assert.equal(
+    hiddenToday(storage, popupHiddenKey({ id: 'p-1', rowVersion: 4 }), '2026-10-20'),
+    false,
+  );
+  const blocked = {
+    getItem: () => {
+      throw new Error('blocked');
+    },
+    setItem: () => {
+      throw new Error('full');
+    },
+  };
+  assert.equal(hiddenToday(blocked, key, '2026-10-20'), false);
+  assert.doesNotThrow(() => hideToday(blocked, key, '2026-10-20'));
+  assert.equal(hiddenToday(null, key, '2026-10-20'), false);
+  assert.doesNotThrow(() => hideToday(null, key, '2026-10-20'));
+  assert.deepEqual([...store.values()], ['2026-10-20'], 'only the day is stored: no personal data');
 });

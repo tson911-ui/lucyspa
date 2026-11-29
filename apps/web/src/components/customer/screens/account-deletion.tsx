@@ -1,7 +1,7 @@
 'use client';
 
 import type { AccountDeletionCheckResponse } from '@lucy-spa/contracts';
-import { Button, buttonClass, Card, CardHeader, Field, Notice, PasswordInput } from '@lucy-spa/ui';
+import { Button, buttonClass, Field, Notice, PasswordInput, Checkbox } from '@lucy-spa/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useId, useState, type FormEvent } from 'react';
@@ -25,6 +25,7 @@ import { customerErrorMessage, formatDateTime } from '../../../lib/customer/book
 import { NAV_TRANSITION } from '../../../lib/nav-transition';
 import { announceSessionChange } from '../../../lib/site-session';
 import { AccountScreen } from '../account-frame';
+import { AcCard } from '../account-ui';
 import { useCustomer } from '../session';
 import { LoadState, useFetch } from './bookings';
 
@@ -34,7 +35,7 @@ import { LoadState, useFetch } from './bookings';
  * (Enter in the password field does not delete) and never the first focus; Cancel comes first.
  */
 export function CustomerAccountDeletionScreen() {
-  const { api, locale } = useCustomer();
+  const { api, locale, t } = useCustomer();
   const text = customerProfileDictionary(locale);
   const check = useFetch(() => loadDeletionCheck(api), 'account-deletion');
   // A blocker appeared between the check and the press: the page reads the check again and says why above it.
@@ -44,7 +45,7 @@ export function CustomerAccountDeletionScreen() {
       title={text.deletion.title}
       description={text.deletion.intro}
       backLabel={text.deletion.back}
-      narrow
+      parentLabel={t.home.hubProfile}
     >
       {changed ? <Notice tone="warning">{text.deletion.blockedNow}</Notice> : null}
       {check.data ? (
@@ -95,11 +96,10 @@ function Blockers({
   locale: Locale;
 }) {
   const { base } = useCustomer();
-  const heading = useId();
   const { combos, orders, atSpa, openReturns } = check.blockers;
   return (
-    <Card as="section" aria-labelledby={heading} className="ls-acct-del">
-      <CardHeader id={heading} title={text.blockedTitle} description={text.blockedIntro} />
+    <AcCard title={text.blockedTitle} icon="alert-triangle" tone="danger" className="ls-acct-del">
+      <p className="ls-ac-quiet">{text.blockedIntro}</p>
       {combos.length > 0 ? (
         <div className="ls-acct-del-block">
           <p>{fill(text.combos, { count: sessionsLeft(check) })}</p>
@@ -158,7 +158,7 @@ function Blockers({
           <p>{fill(text.returns, { count: openReturns })}</p>
         </div>
       ) : null}
-    </Card>
+    </AcCard>
   );
 }
 
@@ -191,37 +191,26 @@ function Consequences({
   text: CustomerProfileDictionary['deletion'];
   locale: Locale;
 }) {
-  const removed = useId();
-  const kept = useId();
-  const lost = useId();
   const number = POINTS[locale];
   const { points, upcomingBookings } = check.losses;
+  // The three groups of the 21 PNG, three cards side by side from 1024 px: what is deleted, what the shop must keep, what is lost.
   return (
-    <Card className="ls-acct-del">
-      <section className="ls-acct-del-block" aria-labelledby={removed}>
-        <h2 id={removed} className="ls-card-title">
-          {text.removedTitle}
-        </h2>
+    <div className="ls-ac-three">
+      <AcCard title={text.removedTitle} icon="file-text" className="ls-acct-del">
         <ul className="ls-acct-del-list">
           {text.removed.map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>
-      </section>
-      <section className="ls-acct-del-block" aria-labelledby={kept}>
-        <h2 id={kept} className="ls-card-title">
-          {text.keptTitle}
-        </h2>
+      </AcCard>
+      <AcCard title={text.keptTitle} icon="shield" className="ls-acct-del">
         <ul className="ls-acct-del-list">
           {text.kept.map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>
-      </section>
-      <section className="ls-acct-del-block" aria-labelledby={lost}>
-        <h2 id={lost} className="ls-card-title">
-          {text.lostTitle}
-        </h2>
+      </AcCard>
+      <AcCard title={text.lostTitle} icon="alert-triangle" className="ls-acct-del">
         <ul className="ls-acct-del-list">
           <li>{text.lostAlways}</li>
           {points && points.spa + points.beauty > 0 ? (
@@ -248,8 +237,8 @@ function Consequences({
             </ul>
           </>
         ) : null}
-      </section>
-    </Card>
+      </AcCard>
+    </div>
   );
 }
 
@@ -266,11 +255,11 @@ function ConfirmDeletion({
 }) {
   const { api, base, t } = useCustomer();
   const router = useRouter();
-  const heading = useId();
   const passwordId = useId();
   const [password, setPassword] = useState('');
   const [shown, setShown] = useState(false);
   const [pending, setPending] = useState(false);
+  const [understood, setUnderstood] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const missing = password === '';
 
@@ -299,12 +288,8 @@ function ConfirmDeletion({
 
   const ignoreEnter = (event: FormEvent) => event.preventDefault();
   return (
-    <Card as="section" aria-labelledby={heading} className="ls-acct-del">
-      <CardHeader
-        id={heading}
-        title={text.deletion.confirmTitle}
-        description={text.deletion.confirmIntro}
-      />
+    <AcCard title={text.deletion.confirmTitle} icon="lock" className="ls-acct-del">
+      <p className="ls-ac-quiet">{text.deletion.confirmIntro}</p>
       <form className="ls-acct-del-form" onSubmit={ignoreEnter} noValidate>
         {error ? (
           <Notice tone="danger">
@@ -336,6 +321,13 @@ function ConfirmDeletion({
             />
           )}
         </Field>
+        {/* The 21 PNG's acknowledgement: the deletion button stays off until the person says they have read what is listed above. */}
+        <Checkbox
+          className="ls-ac-ack"
+          label={text.deletion.acknowledge}
+          checked={understood}
+          onChange={(event) => setUnderstood(event.target.checked)}
+        />
         <div className="ls-acct-del-footer">
           <Link
             href={`${base}/profile`}
@@ -349,12 +341,13 @@ function ConfirmDeletion({
             variant="danger-outline"
             icon="trash"
             loading={pending}
+            disabled={!understood}
             onClick={() => void confirm()}
           >
             {pending ? text.deletion.deleting : text.deletion.confirm}
           </Button>
         </div>
       </form>
-    </Card>
+    </AcCard>
   );
 }

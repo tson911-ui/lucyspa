@@ -10,6 +10,7 @@ import {
   authorizationChanged,
   endedAuthenticatedSession,
   hasActiveCredential,
+  idleTtlFor,
   sessionPrincipal,
   sessionSelect,
   type SessionPrincipal,
@@ -31,6 +32,8 @@ export interface CredentialEvidence {
 
 interface RotationOptions {
   readonly reauthenticated: boolean;
+  /** A sign-in the visitor asked to remember ("Ghi nhớ đăng nhập"): the remember policy's lifetimes. Ignored by a reauthentication, which keeps the session's own. */
+  readonly remember?: boolean;
   readonly requestId?: string;
 }
 
@@ -164,6 +167,7 @@ export class SessionService {
         now.getTime() + this.environment.auth.anonymousTtlSeconds * 1_000,
       ),
       reauthenticatedAt: null,
+      remembered: false,
     });
   }
 
@@ -248,6 +252,10 @@ export class SessionService {
     ) {
       throw new AuthError('AUTHENTICATION_REQUIRED');
     }
+    // A reauthentication keeps the session's own lifetimes (and its remembered flag); a sign-in takes the remember policy's only when asked, and only for a customer.
+    const remembered = options.reauthenticated
+      ? previous.remembered
+      : options.remember === true && user.kind === 'CUSTOMER';
     const issued = await this.insert(transaction, now, {
       kind: 'AUTHENTICATED',
       userId: evidence.userId,
@@ -256,8 +264,15 @@ export class SessionService {
       // Reauthentication does not extend the original absolute login lifetime.
       absoluteExpiresAt: options.reauthenticated
         ? previous.absoluteExpiresAt
-        : new Date(now.getTime() + this.environment.auth.absoluteTtlSeconds * 1_000),
+        : new Date(
+            now.getTime() +
+              (remembered
+                ? this.environment.auth.rememberAbsoluteTtlSeconds
+                : this.environment.auth.absoluteTtlSeconds) *
+                1_000,
+          ),
       reauthenticatedAt: options.reauthenticated ? now : null,
+      remembered,
     });
     await transaction.session.update({
       where: { id: previous.id },
@@ -320,6 +335,7 @@ export class SessionService {
       absoluteExpiresAt: previous.absoluteExpiresAt,
       // The current password was just proven.
       reauthenticatedAt: now,
+      remembered: previous.remembered,
     });
     await transaction.auditEvent.create({
       data: {
@@ -370,7 +386,7 @@ export class SessionService {
     const now = await this.now(transaction);
     if (
       now >= principal.absoluteExpiresAt ||
-      principal.lastActivityAt.getTime() + this.environment.auth.idleTtlSeconds * 1_000 <=
+      principal.lastActivityAt.getTime() + idleTtlFor(principal, this.environment.auth) * 1_000 <=
         now.getTime()
     ) {
       return false;
@@ -381,6 +397,17 @@ export class SessionService {
       select: { id: true },
     });
     return true;
+  }
+
+  /**
+   * How long the browser should keep the session cookie of this (new) token: the session's remaining absolute lifetime when it was remembered ("Ghi nhớ đăng nhập"),
+   * nothing (a browser-session cookie, as before) for every other session. Read-only; the cookie never outlives the row.
+   */
+  async cookieLifetimeSeconds(token: string): Promise<number | undefined> {
+    const principal = await this.resolve(token);
+    if (principal === null || !principal.remembered) return undefined;
+    const seconds = Math.floor((principal.absoluteExpiresAt.getTime() - Date.now()) / 1_000);
+    return seconds > 0 ? seconds : undefined;
   }
 
   /** Revocation primitive; no logout endpoint or logout flow is introduced here. */
@@ -429,6 +456,7 @@ export class SessionService {
       | 'authzVersion'
       | 'absoluteExpiresAt'
       | 'reauthenticatedAt'
+      | 'remembered'
     >,
   ): Promise<IssuedSession> {
     const token = generateCapability();

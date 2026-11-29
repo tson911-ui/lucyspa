@@ -49,6 +49,8 @@ export function PromoCard({
   onClose,
   LinkComponent,
   onNavigate,
+  dismissLabel,
+  onDismissToday,
 }: {
   content: PromoContent;
   mode?: 'live' | 'preview' | undefined;
@@ -59,10 +61,14 @@ export function PromoCard({
   LinkComponent?: PromoLink | undefined;
   /** Called when the link is followed, so the popup can close behind the navigation. */
   onNavigate?: (() => void) | undefined;
+  /** The quiet "do not show again today" button of the live popup; both props or neither. The preview never draws it. */
+  dismissLabel?: string | undefined;
+  onDismissToday?: (() => void) | undefined;
 }) {
   const { title, body, image, cta } = content;
   const Link = LinkComponent;
   const ctaClass = buttonClass('primary', 'lg');
+  const canDismiss = mode === 'live' && Boolean(dismissLabel && onDismissToday);
   return (
     <article className="ls-promo">
       {/* First in the DOM so it is the first stop of the focus trap; drawn at the card's corner. */}
@@ -98,18 +104,27 @@ export function PromoCard({
           </h2>
         ) : null}
         {body ? <p className="ls-promo-text">{body}</p> : null}
-        {cta ? (
-          mode === 'preview' ? (
-            <span className={ctaClass}>{cta.label}</span>
-          ) : Link ? (
-            <Link href={cta.href} className={ctaClass} onClick={onNavigate}>
-              {cta.label}
-            </Link>
-          ) : (
-            <a href={cta.href} className={ctaClass} onClick={onNavigate}>
-              {cta.label}
-            </a>
-          )
+        {cta || canDismiss ? (
+          <div className="ls-promo-actions">
+            {cta ? (
+              mode === 'preview' ? (
+                <span className={ctaClass}>{cta.label}</span>
+              ) : Link ? (
+                <Link href={cta.href} className={ctaClass} onClick={onNavigate}>
+                  {cta.label}
+                </Link>
+              ) : (
+                <a href={cta.href} className={ctaClass} onClick={onNavigate}>
+                  {cta.label}
+                </a>
+              )
+            ) : null}
+            {canDismiss ? (
+              <button type="button" className={buttonClass('ghost', 'md')} onClick={onDismissToday}>
+                {dismissLabel}
+              </button>
+            ) : null}
+          </div>
         ) : null}
       </div>
     </article>

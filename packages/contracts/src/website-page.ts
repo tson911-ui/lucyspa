@@ -36,6 +36,7 @@ export const WEBSITE_PAGE_LIMITS = Object.freeze({
 export const RESERVED_PAGE_SLUGS: readonly string[] = [
   'account',
   'api',
+  'booking',
   'cart',
   'checkout',
   'contact',
@@ -461,17 +462,23 @@ export interface WebsitePageResponse extends WebsitePageInput {
 
 // ------------------------------------------------------------------ public contracts
 
-/** A link of the footer: the policies column and the legal line. Only published pages are ever listed. */
+/**
+ * A published policy, terms or privacy page as the site lists it (the footer's terms and privacy links, the tabs of the policy page, the sign-in forms' links).
+ * `language` is the language `title` is written in: an English visitor gets `en` only when the page has BOTH an English title and an English text, otherwise
+ * `vi` (Owner, 2026-10-31: the Vietnamese title is never passed off as English; the site says so).
+ */
 export interface PublicPageLink {
   slug: string;
   title: string;
   role: WebsitePageRole;
+  language: PreferredLocale;
 }
 
 /**
- * GET /api/v1/public/pages/:slug?locale=: a published page in the visitor's language. When the page has no English text the
- * English visitor gets the Vietnamese text and `language` says `vi` (the site then marks it so, and does not offer it to search
- * engines as English). An unpublished or unknown page is 404.
+ * GET /api/v1/public/pages/:slug?locale=: a published page in the visitor's language. English is served only when the page has an English
+ * title AND an English text (a half translation is never mixed with Vietnamese words); otherwise the English visitor gets the Vietnamese
+ * title and text and `language` says `vi` (the site then says so on the page and does not offer it to search engines as English).
+ * An unpublished or unknown page is 404.
  */
 export interface PublicPageResponse {
   slug: string;

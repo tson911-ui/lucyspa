@@ -1,0 +1,56 @@
+{
+  "status": "DRAFT — pending Owner approval. Every answer restates what the published policies (docs/policies.md, docs/policies.en.md) already say; nothing here is a new promise. Loaded into a throw-away local database only (scripts/seed-cosmetics-faq-local.mjs); the real content is written by the Owner in Admin > Nội dung website > Thông tin tiệm > Câu hỏi thường gặp (trang Mỹ phẩm).",
+  "titleVi": "Câu hỏi thường gặp",
+  "titleEn": "Frequently asked questions",
+  "items": [
+    {
+      "id": "7b1d3a52-4c6e-4f0a-9b21-5d8e0c1f2a01",
+      "titleVi": "Thanh toán đơn mỹ phẩm online thế nào?",
+      "titleEn": "How do I pay for an online cosmetics order?",
+      "bodyVi": "Đơn mỹ phẩm online thanh toán trước 100% bằng cách quét mã QR do cổng thanh toán PayOS tạo; Lucy Spa không nhận thanh toán khi nhận hàng (COD).\n\nĐơn được xác nhận tự động khi hệ thống nhận đủ tiền. Xem [Chính sách thanh toán](/{locale}/chinh-sach-thanh-toan).",
+      "bodyEn": "Online cosmetics orders are paid in full in advance by scanning the QR code created by the PayOS payment gateway; Lucy Spa does not accept payment on delivery (COD).\n\nThe order is confirmed automatically once the system has received the full amount. See the [Payment Policy](/{locale}/chinh-sach-thanh-toan)."
+    },
+    {
+      "id": "7b1d3a52-4c6e-4f0a-9b21-5d8e0c1f2a02",
+      "titleVi": "Phí giao hàng và thời gian giao hàng thế nào?",
+      "titleEn": "What are the delivery fee and delivery time?",
+      "bodyVi": "Lucy Spa giao mỹ phẩm miễn phí trên toàn quốc cho mọi đơn online, không cần giá trị tối thiểu.\n\nThời gian dự kiến là 3–5 ngày làm việc sau khi đơn được thanh toán, không tính thứ Bảy, Chủ nhật và ngày lễ, Tết. Xem [Chính sách giao hàng](/{locale}/chinh-sach-giao-hang).",
+      "bodyEn": "Lucy Spa delivers cosmetics free of charge across Vietnam for every online order, with no minimum value.\n\nThe expected time is 3–5 working days after the order is paid, not counting Saturdays, Sundays and public holidays. See the [Delivery Policy](/{locale}/chinh-sach-giao-hang)."
+    },
+    {
+      "id": "7b1d3a52-4c6e-4f0a-9b21-5d8e0c1f2a03",
+      "titleVi": "Theo dõi đơn hàng ở đâu?",
+      "titleEn": "Where can I follow my order?",
+      "bodyVi": "Khách xem trạng thái đơn trong mục Đơn hàng của tài khoản. Mã vận đơn hiển thị ở đó ngay khi đơn được gửi đi.",
+      "bodyEn": "You can see the status of your order in the Orders section of your account. The tracking number appears there as soon as the order is sent out."
+    },
+    {
+      "id": "7b1d3a52-4c6e-4f0a-9b21-5d8e0c1f2a04",
+      "titleVi": "Mỹ phẩm có đổi trả được không?",
+      "titleEn": "Can I exchange or return cosmetics?",
+      "bodyVi": "Khách được đổi hoặc trả mỹ phẩm trong 7 ngày kể từ khi nhận hàng nếu đúng điều kiện, ví dụ lỗi do nhà sản xuất, giao sai hoặc hàng bể vỡ khi giao; sản phẩm chưa sử dụng, còn nguyên tem, nhãn, seal và bao bì.\n\nSản phẩm đã mở seal hoặc đã dùng không áp dụng, trừ khi lỗi do nhà sản xuất. Xem [Chính sách đổi trả và hoàn tiền](/{locale}/chinh-sach-doi-tra-hoan-tien).",
+      "bodyEn": "You can exchange or return cosmetics within 7 days of receiving them if the conditions are met, for example a manufacturer's defect, a wrong item, or goods broken in delivery; the product must be unused, with its stamp, label, seal and packaging intact.\n\nProducts that have been unsealed or used are not covered, unless the fault is the manufacturer's. See the [Returns and Refund Policy](/{locale}/chinh-sach-doi-tra-hoan-tien)."
+    },
+    {
+      "id": "7b1d3a52-4c6e-4f0a-9b21-5d8e0c1f2a05",
+      "titleVi": "Nhận hàng bị bể, thiếu hoặc sai thì làm gì?",
+      "titleEn": "What if my order arrives broken, incomplete or wrong?",
+      "bodyVi": "Khách kiểm tra bao bì, số lượng và sản phẩm ngay khi nhận, nên quay video liên tục từ lúc mở hộp. Thấy hàng bể, thiếu hoặc sai, hãy báo Lucy Spa trong 48 giờ qua hotline hoặc email của tiệm (xem trang [Liên hệ](/{locale}/contact)).",
+      "bodyEn": "Check the packaging, the quantity and the product as soon as you receive the parcel, and record a continuous video from the moment you open the box. If goods are broken, missing or wrong, tell Lucy Spa within 48 hours by the shop's hotline or email (see the [Contact](/{locale}/contact) page)."
+    },
+    {
+      "id": "7b1d3a52-4c6e-4f0a-9b21-5d8e0c1f2a06",
+      "titleVi": "Có mua mỹ phẩm trực tiếp tại tiệm được không?",
+      "titleEn": "Can I buy cosmetics at the shop?",
+      "bodyVi": "Có. Mỹ phẩm mua tại quầy thanh toán bằng tiền mặt hoặc chuyển khoản. Mỹ phẩm đặt tại quầy thanh toán đủ khi đặt; khách nhận phiếu hẹn lấy hàng, hàng thường về sau 3–5 ngày. Xem địa chỉ và giờ mở cửa ở trang [Liên hệ](/{locale}/contact).",
+      "bodyEn": "Yes. Cosmetics bought at the counter are paid for in cash or by bank transfer. Cosmetics ordered at the counter are paid in full when ordered; you receive a pick-up slip, and the goods usually arrive after 3–5 days. See the address and opening hours on the [Contact](/{locale}/contact) page."
+    },
+    {
+      "id": "7b1d3a52-4c6e-4f0a-9b21-5d8e0c1f2a07",
+      "titleVi": "Ảnh sản phẩm có giống hàng thật không?",
+      "titleEn": "Do the product pictures match the real goods?",
+      "bodyVi": "Ảnh sản phẩm dùng để minh họa; bao bì thật có thể khác chút ít do nhà sản xuất thay đổi. Thông tin sản phẩm mang tính tham khảo, không thay thế tư vấn của bác sĩ da liễu. Xem [Điều khoản sử dụng](/{locale}/dieu-khoan-su-dung).",
+      "bodyEn": "Product pictures are for illustration; the real packaging may differ slightly because the manufacturer changes it. Product information is for reference and does not replace the advice of a dermatologist. See the [Terms of Use](/{locale}/dieu-khoan-su-dung)."
+    }
+  ]
+}

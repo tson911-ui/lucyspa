@@ -12,7 +12,11 @@ import {
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const policy: SessionPolicy = { idleTtlSeconds: 3_600, csrfKeys: new Map([[1, randomBytes(32)]]) };
+const policy: SessionPolicy = {
+  idleTtlSeconds: 3_600,
+  rememberIdleTtlSeconds: 1_209_600,
+  csrfKeys: new Map([[1, randomBytes(32)]]),
+};
 const login = new Date('2026-09-25T09:00:00.000Z');
 
 function record(lastActivityAt: Date, overrides: Partial<SessionRecord> = {}): SessionRecord {
@@ -28,6 +32,7 @@ function record(lastActivityAt: Date, overrides: Partial<SessionRecord> = {}): S
     absoluteExpiresAt: new Date(login.getTime() + 12 * HOUR),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'OWNER',
       status: 'ACTIVE',

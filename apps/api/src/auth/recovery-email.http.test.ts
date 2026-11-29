@@ -50,6 +50,7 @@ async function application(recovery: Partial<RecoveryEmailService>) {
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: now,
+    remembered: false,
     user: {
       kind: 'OWNER',
       status: 'ACTIVE',

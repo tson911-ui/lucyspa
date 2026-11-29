@@ -1,4 +1,5 @@
 import type {
+  PublicAnnouncementsResponse,
   PublicPageIndexResponse,
   PublicPageResponse,
   PublicPopupResponse,
@@ -241,6 +242,22 @@ export class PublicWebsiteController {
     response.setHeader('cache-control', 'public, max-age=60');
     response.setHeader('vary', 'Accept-Encoding');
     return { items };
+  }
+
+  @Get('website/announcements')
+  @ApiOkResponse({
+    description:
+      'The announcement bar above the header in the visitor language (`locale=vi|en`): the messages to draw in order, empty when the bar is off or nothing is valid. Cached for 10 seconds, so a change in the admin shows within about a quarter of a minute.',
+  })
+  async announcements(
+    @Query('locale') locale: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<PublicAnnouncementsResponse> {
+    if (locale !== 'vi' && locale !== 'en') throw new AuthError('VALIDATION_FAILED', 'locale');
+    const result = await this.website.announcements(locale);
+    response.setHeader('cache-control', 'public, max-age=10');
+    response.setHeader('vary', 'Accept-Encoding');
+    return result;
   }
 
   @Get('site')

@@ -10,12 +10,8 @@ import type {
 import {
   Badge,
   Button,
-  Card,
-  CardHeader,
   CheckField,
   ConfirmDialog,
-  DescriptionList,
-  EmptyState,
   Field,
   Icon,
   Notice,
@@ -23,6 +19,7 @@ import {
   TextInput,
   buttonClass,
   focusFirstInvalid,
+  useExitHold,
 } from '@lucy-spa/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -38,6 +35,7 @@ import {
   addressFieldOf,
   addressProblems,
   announceCartChange,
+  cartImageUrl,
   checkoutRequest,
   draftFromProfile,
   draftFromSaved,
@@ -57,9 +55,12 @@ import { useCustomer } from '../customer/session';
 import { useUnsavedGuard } from '../customer/unsaved-guard';
 import { LoadState, useFetch } from '../customer/screens/bookings';
 import { CheckoutAddress } from './checkout-address';
-import { lineName } from './cart-screen';
-import { PayBar } from './pay-bar';
+import { lineLabel, lineName } from './cart-screen';
+import { ChangeFlash } from './change-flash';
+import { ShopEmpty } from './shop-empty';
 import { ShopScreen } from './shop-frame';
+import { ShopSkeleton } from './shop-skeleton';
+import { ShopThumb } from './shop-thumb';
 import { isOpen, useOnlineSales } from './shop-data';
 
 type Phase = 'idle' | 'placing' | 'redirecting';
@@ -115,6 +116,7 @@ export function CheckoutScreen() {
   const [phase, setPhase] = useState<Phase>('idle');
   const [failure, setFailure] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<CustomerAddressResponse | null>(null);
+  const heldDeleting = useExitHold(deleting);
   const [policyOpen, setPolicyOpen] = useState(false);
   // Whether the customer typed or chose anything yet (the leave question asks only then).
   const [edited, setEdited] = useState(false);
@@ -194,61 +196,63 @@ export function CheckoutScreen() {
   const cart = cartRead.data;
   if (sales === null || (!cart && !cartRead.error) || (!addressRead.data && !addressRead.error)) {
     return (
-      <ShopScreen title={c.title} description={c.intro} narrow>
-        <LoadState error={cartRead.error} retry={cartRead.retry} />
+      <ShopScreen title={c.title} description={c.lead}>
+        {cartRead.error ? (
+          <LoadState error={cartRead.error} retry={cartRead.retry} />
+        ) : (
+          <ShopSkeleton kind="checkout" label={t.common.loading} />
+        )}
       </ShopScreen>
     );
   }
   if (!cart || sales === 'failed') {
     return (
-      <ShopScreen title={c.title} narrow>
+      <ShopScreen title={c.title}>
         <LoadState error={cartRead.error ?? new ApiError(0, 'NETWORK')} retry={cartRead.retry} />
       </ShopScreen>
     );
   }
+  const browse = (label: string) => (
+    <Link
+      className={buttonClass('primary', 'lg')}
+      href={`/${locale}/products`}
+      transitionTypes={NAV_TRANSITION}
+    >
+      {label}
+      <Icon name="arrow-right" aria-hidden="true" />
+    </Link>
+  );
   if (!isOpen(sales)) {
     return (
-      <ShopScreen title={c.closedTitle}>
-        <EmptyState
-          icon="cart"
-          action={
-            <Link
-              className={buttonClass('secondary')}
-              href={`/${locale}/products`}
-              transitionTypes={NAV_TRANSITION}
-            >
-              {s.cart.closedAction}
-            </Link>
-          }
-        >
+      <ShopScreen title={c.closedTitle} heading={false}>
+        <ShopEmpty title={c.closedTitle} action={browse(s.cart.closedAction)}>
           {s.cart.closed}
-        </EmptyState>
+        </ShopEmpty>
       </ShopScreen>
     );
   }
   if (cart.lines.length === 0 && placed.current === null && phase === 'idle') {
     return (
-      <ShopScreen title={c.emptyTitle}>
-        <EmptyState
-          icon="cart"
-          action={
-            <Link
-              className={buttonClass('secondary')}
-              href={`/${locale}/products`}
-              transitionTypes={NAV_TRANSITION}
-            >
-              {s.cart.emptyAction}
-            </Link>
-          }
-        >
+      <ShopScreen title={c.emptyTitle} heading={false}>
+        <ShopEmpty title={c.emptyTitle} action={browse(s.cart.emptyCta)}>
           {c.emptyBody}
-        </EmptyState>
+        </ShopEmpty>
       </ShopScreen>
     );
   }
 
   const busy = phase !== 'idle';
-  const lines = quote?.lines ?? [];
+  // The quote the page reads by itself when it opens is not a code being applied: the buttons keep their label then (the longer "Đang áp dụng…" wrapped to two lines and the sums
+  // under it dropped by 20 px when the quote came; a re-read after the first is the customer's own).
+  const applying = checking && (quote !== null || quoteFailure !== null);
+  // Until the quote is back the summary lists the cart's own lines (the same variants, the cart's totals), so the voucher fields and the sums under it do not drop by the list's height when
+  // the quote arrives (CLS 0.023 at 1440 with a 700 ms server, 150 px).
+  const lines: readonly {
+    variantId: string;
+    quantity: number;
+    lineTotalVnd: string;
+    mode: 'IN_STOCK' | 'PRE_ORDER' | null;
+  }[] = quote?.lines ?? cart.lines;
   const byVariant = new Map(cart.lines.map((line) => [line.variantId, line]));
   const policy = policyParagraphs(sales, locale);
 
@@ -391,13 +395,14 @@ export function CheckoutScreen() {
     ? formatVnd(quote.subtotalVnd, locale)
     : formatVnd(cart.subtotalVnd, locale);
   const discount = quote && BigInt(quote.discountVnd) > 0n ? quote.discountVnd : null;
+  const count = lines.reduce((sum, line) => sum + line.quantity, 0);
   const submitButton = (
     <Button type="submit" variant="primary" size="lg" fullWidth loading={busy}>
       {phase === 'redirecting' ? c.redirecting : phase === 'placing' ? c.placing : c.place}
     </Button>
   );
   return (
-    <ShopScreen title={c.title} description={c.intro} narrow>
+    <ShopScreen title={c.title} description={c.lead}>
       {failure ? <Notice tone="danger">{failure}</Notice> : null}
       {quoteFailure ? (
         <Notice tone="warning">
@@ -415,222 +420,247 @@ export function CheckoutScreen() {
           </span>
         </Notice>
       ) : null}
-      <form ref={formRef} noValidate onSubmit={(event) => void submit(event)} aria-label={c.title}>
-        <div className="ls-checkout-layout">
-          <Stack gap="block">
-            <CheckoutAddress
-              locale={locale}
-              s={c}
-              draft={draft}
-              onDraft={changeDraft}
-              saved={saved ?? []}
-              selected={selected}
-              onSelect={choose}
-              onDelete={setDeleting}
-              saveAddress={saveAddress}
-              onSaveAddress={setSaveAddress}
-              problems={problems}
-              disabled={busy}
-              requiredLabel={t.common.required}
-            />
-            <Card as="section" aria-label={c.payment}>
-              <CardHeader title={c.payment} />
-              {/* One method: a plain line with its icon and sentence, not a radio with nothing to choose (no box inside the card). */}
-              <p className="ls-pay-method">
-                <Icon name="wallet" size={20} aria-hidden="true" />
-                <span>
-                  <strong>{c.paymentPayos}</strong>
-                  <span className="ls-shop-note">{c.paymentPayosHint}</span>
-                </span>
-              </p>
-            </Card>
-            <Card as="section" aria-label={c.policy}>
-              <CardHeader title={c.policy} />
-              <Stack gap="block">
-                {/* The policy reads in the card at 14 px (no scroll box inside it): the first paragraphs, then the rest on request. */}
-                <div className="ls-shop-policy-text" id="checkout-policy">
-                  {(policyOpen ? policy : policy.slice(0, POLICY_PREVIEW)).map(
-                    (paragraph, index) => (
-                      <p key={index}>{paragraph}</p>
-                    ),
-                  )}
-                </div>
-                {policy.length > POLICY_PREVIEW ? (
-                  <div>
-                    <Button
-                      variant="neutral"
-                      icon={policyOpen ? 'chevron-up' : 'chevron-down'}
-                      aria-expanded={policyOpen}
-                      aria-controls="checkout-policy"
-                      onClick={() => setPolicyOpen((open) => !open)}
-                    >
-                      {policyOpen ? c.policyLess : c.policyMore}
-                    </Button>
-                  </div>
-                ) : null}
-                <CheckField
-                  label={c.policyAccept}
-                  checked={accepted}
-                  invalid={policyError !== null}
-                  disabled={busy}
-                  onChange={(event) => {
-                    setAccepted(event.target.checked);
-                    setEdited(true);
-                    if (event.target.checked) setPolicyError(null);
-                  }}
-                />
-                {policyError ? (
-                  <p className="ls-error" role="alert">
-                    <Icon name="x-circle" size={16} />
-                    <span>{policyError}</span>
-                  </p>
-                ) : null}
-              </Stack>
-            </Card>
-          </Stack>
-          <Card as="section" aria-label={c.summary} className="ls-shop-summary">
-            <CardHeader title={c.summary} />
+      <form
+        ref={formRef}
+        noValidate
+        onSubmit={(event) => void submit(event)}
+        aria-label={c.title}
+        className="ls-sh-co"
+      >
+        <div className="ls-sh-card ls-sh-co-main">
+          <CheckoutAddress
+            locale={locale}
+            s={c}
+            draft={draft}
+            onDraft={changeDraft}
+            saved={saved ?? []}
+            selected={selected}
+            onSelect={choose}
+            onDelete={setDeleting}
+            saveAddress={saveAddress}
+            onSaveAddress={setSaveAddress}
+            problems={problems}
+            disabled={busy}
+            requiredLabel={t.common.required}
+          />
+          <section className="ls-sh-sec" aria-labelledby="checkout-payment-title">
+            <h2 id="checkout-payment-title" className="ls-sh-sec-title">
+              <Icon name="credit-card" size={24} aria-hidden="true" />
+              {c.payment}
+            </h2>
+            {/* One method: a single selected box with its sentence (the PNG's chosen method); no radio, nothing else to choose. */}
+            <p className="ls-sh-method">
+              <Icon name="check-circle" size={24} aria-hidden="true" />
+              <span>
+                <strong>{c.paymentPayos}</strong>
+                <span className="ls-sh-hint">{c.paymentPayosHint}</span>
+              </span>
+              <span className="ls-visually-hidden">{c.methodSelected}</span>
+            </p>
+          </section>
+          <section className="ls-sh-sec" aria-labelledby="checkout-policy-title">
+            <h2 id="checkout-policy-title" className="ls-sh-sec-title">
+              <Icon name="file-text" size={24} aria-hidden="true" />
+              {c.policy}
+            </h2>
             <Stack gap="block">
-              <ul className="ls-shop-mini">
-                {lines.map((line) => {
-                  const source = byVariant.get(line.variantId);
-                  return (
-                    <li key={line.variantId}>
-                      <span className="ls-shop-mini-name">
-                        {/* The cart is read with the quote; until it is, the line shows no raw id (wig checkout-screen.tsx:449). */}
-                        {source ? lineName(source, locale) : null}
-                        <span className="ls-shop-line-meta">
-                          {fill(c.quantityTimes, { quantity: line.quantity })}
-                        </span>
-                        {line.mode === 'PRE_ORDER' ? (
-                          <Badge tone="outline" icon={false}>
-                            {c.preOrder}
-                          </Badge>
-                        ) : null}
-                      </span>
-                      <span className="ls-shop-mini-total">
-                        {formatVnd(line.lineTotalVnd, locale)}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-              <div className="ls-shop-voucher">
-                <Field label={c.voucherLabel} className="ls-shop-voucher-field">
-                  {(control) => (
-                    <TextInput
-                      {...control}
-                      autoComplete="off"
-                      autoCapitalize="characters"
-                      spellCheck={false}
-                      maxLength={80}
-                      value={voucherInput}
-                      disabled={busy}
-                      onChange={(event) => {
-                        setVoucherInput(event.target.value);
-                        setEdited(true);
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') {
-                          event.preventDefault();
-                          void applyVoucher();
-                        }
-                      }}
-                    />
-                  )}
-                </Field>
-                <Button
-                  variant="neutral"
-                  loading={checking}
-                  disabled={busy}
-                  onClick={() => void applyVoucher()}
-                >
-                  {checking ? c.voucherApplying : c.voucherApply}
-                </Button>
+              {/* The policy reads in the card at 14 px (no scroll box inside it): the first paragraphs, then the rest on request. */}
+              <div className="ls-sh-policy" id="checkout-policy">
+                {(policyOpen ? policy : policy.slice(0, POLICY_PREVIEW)).map((paragraph, index) => (
+                  <p key={index}>{paragraph}</p>
+                ))}
               </div>
-              {voucherNote ? <Notice tone={voucherNote.tone}>{voucherNote.text}</Notice> : null}
-              <div className="ls-shop-voucher">
-                <Field label={c.staffLabel} className="ls-shop-voucher-field">
-                  {(control) => (
-                    <TextInput
-                      {...control}
-                      autoComplete="off"
-                      autoCapitalize="characters"
-                      spellCheck={false}
-                      maxLength={40}
-                      value={staffInput}
-                      disabled={busy}
-                      onChange={(event) => {
-                        setStaffInput(event.target.value);
-                        setEdited(true);
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') {
-                          event.preventDefault();
-                          void applyStaff();
-                        }
-                      }}
-                    />
-                  )}
-                </Field>
-                <Button
-                  variant="neutral"
-                  loading={checking}
-                  disabled={busy}
-                  onClick={() => void applyStaff()}
-                >
-                  {checking ? c.voucherApplying : c.voucherApply}
-                </Button>
-              </div>
-              {staffNote ? <Notice tone={staffNote.tone}>{staffNote.text}</Notice> : null}
-              <DescriptionList
-                layout="totals"
-                items={[
-                  { label: c.subtotal, value: subtotal },
-                  ...(discount
-                    ? [{ label: c.discount, value: `−${formatVnd(discount, locale)}` }]
-                    : []),
-                  {
-                    label: c.shipping,
-                    value:
-                      quote && BigInt(quote.shippingFeeVnd) > 0n
-                        ? formatVnd(quote.shippingFeeVnd, locale)
-                        : c.free,
-                  },
-                  {
-                    label: c.total,
-                    value: quote ? formatVnd(quote.totalVnd, locale) : '—',
-                    strong: true,
-                  },
-                ]}
+              {policy.length > POLICY_PREVIEW ? (
+                <div>
+                  <Button
+                    variant="neutral"
+                    icon={policyOpen ? 'chevron-up' : 'chevron-down'}
+                    aria-expanded={policyOpen}
+                    aria-controls="checkout-policy"
+                    onClick={() => setPolicyOpen((open) => !open)}
+                  >
+                    {policyOpen ? c.policyLess : c.policyMore}
+                  </Button>
+                </div>
+              ) : null}
+              <CheckField
+                label={c.policyAccept}
+                checked={accepted}
+                invalid={policyError !== null}
+                disabled={busy}
+                onChange={(event) => {
+                  setAccepted(event.target.checked);
+                  setEdited(true);
+                  if (event.target.checked) setPolicyError(null);
+                }}
               />
-              <p className="ls-shop-note">
-                {fill(getShopText(locale).purchase.promise, promiseNumbers(sales))}
-              </p>
-              {quote?.hasPreOrder ? (
-                <p className="ls-shop-note">
-                  <Icon name="info" size={16} aria-hidden="true" />
-                  {c.preOrderNote}
+              {policyError ? (
+                <p className="ls-error" role="alert">
+                  <Icon name="x-circle" size={16} />
+                  <span>{policyError}</span>
                 </p>
               ) : null}
-              <div className="ls-pay-inline">{submitButton}</div>
-              <p className="ls-shop-note">
-                {fill(c.payNote, { minutes: sales.unpaidTimeoutMinutes })}
-              </p>
             </Stack>
-          </Card>
+          </section>
         </div>
-        {/* Inside the form, so its button submits it; one of the two submit buttons is shown at a time (CSS). */}
-        <PayBar
-          label={c.payBar}
-          totalLabel={c.total}
-          total={quote ? formatVnd(quote.totalVnd, locale) : '—'}
-        >
-          {submitButton}
-        </PayBar>
+        <aside className="ls-sh-card ls-sh-co-side" aria-labelledby="checkout-order-title">
+          <h2 id="checkout-order-title" className="ls-sh-sec-title">
+            <Icon name="shopping-bag" size={24} aria-hidden="true" />
+            {c.summary}
+          </h2>
+          <ul className="ls-sh-mini">
+            {lines.map((line) => {
+              const source = byVariant.get(line.variantId);
+              return (
+                <li key={line.variantId}>
+                  <span className="ls-sh-mini-thumb" aria-hidden="true">
+                    <ShopThumb src={source ? cartImageUrl(source) : null} />
+                  </span>
+                  <span className="ls-sh-mini-name">
+                    {/* The cart is read with the quote; until it is, the line shows no raw id (wig checkout-screen.tsx:449). */}
+                    {source ? lineName(source, locale) : null}
+                    {source && lineLabel(source, locale) ? (
+                      <span className="ls-sh-line-meta">{lineLabel(source, locale)}</span>
+                    ) : null}
+                    {line.mode === 'PRE_ORDER' ? (
+                      <Badge tone="outline" icon={false}>
+                        {c.preOrder}
+                      </Badge>
+                    ) : null}
+                  </span>
+                  <span className="ls-sh-mini-total">
+                    <strong>{formatVnd(line.lineTotalVnd, locale)}</strong>
+                    <span className="ls-sh-line-meta">
+                      {fill(c.quantityTimes, { quantity: line.quantity })}
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="ls-sh-codes">
+            <div className="ls-sh-code">
+              <Field label={c.voucherLabel} className="ls-sh-code-field">
+                {(control) => (
+                  <TextInput
+                    {...control}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    maxLength={80}
+                    value={voucherInput}
+                    disabled={busy}
+                    onChange={(event) => {
+                      setVoucherInput(event.target.value);
+                      setEdited(true);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        void applyVoucher();
+                      }
+                    }}
+                  />
+                )}
+              </Field>
+              <Button
+                variant="secondary"
+                loading={applying}
+                disabled={busy}
+                onClick={() => void applyVoucher()}
+              >
+                {applying ? c.voucherApplying : c.voucherApply}
+              </Button>
+            </div>
+            {voucherNote ? <Notice tone={voucherNote.tone}>{voucherNote.text}</Notice> : null}
+            <div className="ls-sh-code">
+              <Field label={c.staffLabel} className="ls-sh-code-field">
+                {(control) => (
+                  <TextInput
+                    {...control}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    maxLength={40}
+                    value={staffInput}
+                    disabled={busy}
+                    onChange={(event) => {
+                      setStaffInput(event.target.value);
+                      setEdited(true);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        void applyStaff();
+                      }
+                    }}
+                  />
+                )}
+              </Field>
+              <Button
+                variant="secondary"
+                loading={applying}
+                disabled={busy}
+                onClick={() => void applyStaff()}
+              >
+                {applying ? c.voucherApplying : c.voucherApply}
+              </Button>
+            </div>
+            {staffNote ? <Notice tone={staffNote.tone}>{staffNote.text}</Notice> : null}
+          </div>
+          <dl className="ls-sh-sums">
+            <div>
+              <dt>{fill(c.summaryItems, { count })}</dt>
+              <dd>
+                {quote ? <ChangeFlash value={quote.subtotalVnd}>{subtotal}</ChangeFlash> : subtotal}
+              </dd>
+            </div>
+            {discount ? (
+              <div>
+                <dt>{c.discount}</dt>
+                <dd>
+                  <ChangeFlash value={discount}>{`−${formatVnd(discount, locale)}`}</ChangeFlash>
+                </dd>
+              </div>
+            ) : null}
+            <div>
+              <dt>{c.shipping}</dt>
+              <dd className={quote && BigInt(quote.shippingFeeVnd) > 0n ? undefined : 'ls-sh-free'}>
+                {quote && BigInt(quote.shippingFeeVnd) > 0n
+                  ? formatVnd(quote.shippingFeeVnd, locale)
+                  : c.free}
+              </dd>
+            </div>
+          </dl>
+          <p className="ls-sh-sum-total">
+            <span>{c.total}</span>
+            <strong>
+              {quote ? (
+                <ChangeFlash value={quote.totalVnd}>
+                  {formatVnd(quote.totalVnd, locale)}
+                </ChangeFlash>
+              ) : (
+                '—'
+              )}
+            </strong>
+          </p>
+          <p className="ls-sh-note">
+            <Icon name="truck" size={16} aria-hidden="true" />
+            {fill(getShopText(locale).purchase.promise, promiseNumbers(sales))}
+          </p>
+          {quote?.hasPreOrder ? (
+            <p className="ls-sh-notebox">
+              <Icon name="package" size={20} aria-hidden="true" />
+              <span>{c.preOrderNote}</span>
+            </p>
+          ) : null}
+          <div className="ls-sh-action">{submitButton}</div>
+          <p className="ls-sh-note">{fill(c.payNote, { minutes: sales.unpaidTimeoutMinutes })}</p>
+        </aside>
       </form>
-      {deleting ? (
+      {heldDeleting ? (
         <ConfirmDialog
+          open={deleting !== null}
           title={c.savedDeleteTitle}
           description={c.savedDeleteBody}
           tone="danger"
@@ -642,7 +672,7 @@ export function CheckoutScreen() {
             message: customerErrorMessage(error, t),
             reference: error instanceof ApiError ? error.requestId : null,
           })}
-          onConfirm={() => removeSaved(deleting)}
+          onConfirm={() => removeSaved(heldDeleting)}
           onCancel={() => setDeleting(null)}
         />
       ) : null}

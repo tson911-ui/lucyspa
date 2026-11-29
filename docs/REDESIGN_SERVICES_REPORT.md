@@ -1,0 +1,37 @@
+# Dịch vụ dựng lại theo demo của Chủ tiệm (24/10/2026, lệnh lần hai)
+
+**Trạng thái:** bản local, **chưa commit/push/deploy**, chờ Chủ tiệm xem. Bản build production `FGA-4h1TpygvImbgs00AN`: `http://localhost:3100/vi/services` (và `?group=GOI_DAU`, `CHAM_SOC_DA_MAT`, `NAIL`, `MASSAGE`). Cờ `LUCY_SERVICES_FAQ_PREVIEW=1` đang bật: câu nháp hiện ở bản này, **không** hiện trên site thật. Hợp đồng: DESIGN.md 18.5.1 (đã viết lại, không nối thêm). **Bảng "demo → bản dựng → khác biệt còn lại" từng vùng, đo cùng viewport: `docs/SERVICES_DEMO_COMPARE.md`.**
+
+**Lệnh lần ba (nháy khi chuyển nhóm, bỏ nhãn ảnh, bỏ gạch chân): xem `docs/REDESIGN_SERVICES_THIRD_ORDER_REPORT.md`.**
+
+## Đã khớp (đo, không ước lượng)
+
+Đầu trang (nhãn, H1, câu dưới H1), hàng tab và ô tìm kiếm (215 px), banner bốn ô (320 px, ô 321,8 px, chữ trắng trên ảnh có lớp phủ tối), banner nhóm (khung cố định 320 px, 1,2 : 1, cắt `24% center`), dòng tiêu đề nhóm, thẻ (ảnh 1,8 : 1, khung 8 px, chữ 16/20/23, tên 18, mô tả 14, giá 20, mũi tên 37 px, số 01 ở Gội đầu và Chăm sóc da), câu hỏi hai kiểu, dải ảnh cuối trang toàn chiều rộng. Cỡ chữ, khoảng cách, bo góc, tỷ lệ ảnh và các số đo cố định (banner 320 px, hero 320 px, hàng tab 48,8 px, ô tìm kiếm 215 px, mũi tên 37 px, dải 245 px) khớp ở 1440, 768 và 390; các chênh còn lại trong bảng chỉ do khung 1200 px, dữ liệu và câu chữ. Sửa theo danh sách của anh: tab nền đánh dấu trượt, không số đếm; banner Tất cả chữ trực tiếp trên ảnh; banner nhóm một khung cố định (ảnh không quyết định chiều cao); có câu dưới tiêu đề nhóm và mô tả thẻ; giá, mũi tên theo mẫu; FAQ đã sửa (câu "tính theo số ngón" chỉ đi với dịch vụ tính theo ngón; câu thời lượng không còn câu ghi chú giá).
+
+## Còn khác (có chủ đích hoặc do dữ liệu, ghi trong bảng)
+
+- **Chiều rộng nội dung giữ khung chung 1200 px** (demo 1296 px ở 1440, nên ô, thẻ và ảnh banner hẹp hơn ~7 %). Lý do đo được: header dùng chung nằm trên khung 1200 px; khi tôi mở nội dung rộng 1296 px thì kiểm tra S4 của đợt sửa Step 7 (`defects.py`: mép header trùng mép nội dung) trượt 3/41 (120 so với 72 px). Muốn đúng 1296 px phải mở rộng header và chân trang cùng lúc (một quyết định, đụng mọi trang khách).
+- **Đặt lịch không còn trên thẻ** (mẫu không có): đặt lịch vẫn tới được qua nút "Đặt lịch" ở trang chi tiết (một chạm sau thẻ, mang sẵn dịch vụ), ở header và ở dải cuối trang. Thời lượng cũng chỉ còn ở trang chi tiết.
+- Nhóm Gội đầu trong catalog có 3 dịch vụ (demo vẽ 4, gồm "rút gọn" chưa có mã): hàng thẻ 3 cột thay vì 4; nhãn tab "Chăm sóc da mặt" dài hơn "Chăm sóc da".
+- Nút dải cuối trang là "Đặt lịch" và lời dải là "Sẵn sàng đặt lịch?" (chữ có sẵn của giao diện, không phải câu minh họa của demo).
+- Quy tắc dự án giữ lại: màu xám #707078 của demo chỉ dùng trên nền trắng (trên nền trang dùng xám 4,5:1); vùng bấm liên kết "Xem tất cả dịch vụ" 44 px; thời gian/đường cong là token chung (560 ms so với 550 ms); hover/nhấn của tab và hàng FAQ theo trạng thái chung (demo không vẽ).
+- **Demo có lỗi chớp mà bản dựng không có:** rê chuột ở 4 px dưới đáy thẻ làm thẻ của demo rơi xuống rồi nhấc lại; bản dựng giữ hover ở phần tử `li` không di chuyển nên thẻ đứng yên ở -5 px (`card-edge.py`).
+
+## Chuyển động và "giật" (đã đo, không tuyên bố fps)
+
+Cùng một chuỗi thao tác (rê, quét nhanh, đảo chiều, rời, đổi tab, mở/đóng FAQ) trên demo và bản dựng, vết từng khung hình trong Edge headless (`motion-compare.py`): khoảng khung 16,7 ms ở cả hai, không khung >25 ms, bước lớn nhất của ô 12,9 px (demo 13,6), hàng và nội dung dưới không đổi kích thước, chữ trên ô không đổi dòng, 0 dịch chuyển ngoài chính ô. **Khi làm chậm CPU 6 lần (3 lượt, máy rảnh) bản dựng rớt nhiều khung hơn demo** (8 đến 11 khung >25 ms, tối đa 30 đến 46 ms, so với 1 đến 3 và 25 đến 48 ms của demo). Phần chênh đo được: tính style (40 so với 23 ms) và script (16 so với 0,2 ms) trong cả chuỗi (`motion-cost.py`, `motion-profile.py`: script rải đều nhiều hàm React, không có một hàm nặng); bố cục không tệ hơn (32 so với 43 ms). Thử `contain` và `will-change` không cho khác biệt đo được (nhiễu ±20 %) nên không đưa vào. **Chưa tìm ra một nguyên nhân có bằng chứng để sửa, nên không đổi hàng loạt**; giật còn lại (nếu anh thấy trên máy thật) chưa đo được ở đây. Lỗi chớp có bằng chứng đã sửa: thẻ rơi/nhấc lại khi con trỏ ở mép đáy (demo cũng bị) nay đứng yên nhờ hover đặt ở phần tử không di chuyển. Có bằng chứng thật cho **tải ảnh**: ảnh nhóm Massage là tệp không nén 2,2 MB kéo về ở màn hình 2× (trang Massage 2349 KB); đã mã hóa lại 112 KB (PSNR 40 dB so với tệp gốc, tệp gốc còn nguyên trong `docs/redesign/…`, bản 1086 px 60 KB thêm vào): trang còn 274 KB. Video cùng chuỗi: `.local/v2/svc2/video/{demo,app}.mp4` (công cụ không phát được video: video để anh xem).
+
+## Nội dung chờ duyệt (không tự duyệt)
+
+`docs/SERVICES_COPY_APPROVAL.md` (12 dòng câu nhóm + 23 mô tả thẻ, toàn bản nháp trung tính, chỉ hiện ở bản xem local tiếng Việt) và `docs/SERVICES_FAQ_APPROVAL.md` (25 dòng; "có nguồn" **không** nghĩa là đã duyệt cách diễn đạt). **Gội dưỡng sinh rút gọn:** vẫn chưa có trong catalog (scratch; production chưa đối chiếu); bản ghi đề xuất ở `docs/SERVICES_RUT_GON_PROPOSAL.md`; không dựng thẻ/route giả, không ghi DB. Nhãn "Ảnh minh họa" đã bỏ; khối ảnh phụ Gội đầu đã bỏ (giữ như anh dặn).
+
+## Kiểm tra (bản `FGA-4h1TpygvImbgs00AN`, Edge headless)
+
+`ui` 609/609, `web` 1301/1301, `pnpm format:check` sạch, `tsc`, eslint sạch; kiểm thử cũ chuyển theo yêu cầu mới có ghi cũ → yêu cầu → mới (gradient thứ hai được phép cho chữ trên ô nhóm; chip; thẻ; đếm). `behaviour` 42/42 (23 thẻ + 23 trang chi tiết đúng ảnh theo mã, không nhãn), `faq` 39/39, `switch` 62/62 (Back/Forward, Fast 3G, không chớp, cuộn 0 px), `tiles-motion` 39/39 (có kiểm không đổi dòng, một chạm điện thoại, bàn phím, reduced-motion, `ls-fx=off`), `a11y` 0 lỗi, chữ 100/130/200 % × 360–1440: 45/45, `nav-stall` 29/29, hồi quy `defects` 41/41 (lần đầu 38/41: khung 1296 px làm kiểm tra S4 trượt, đã giữ khung 1200 px), `usability` 11/11, `step6-verify` 38/38, `flows-b` 40/0, `svc-fx` đạt, `card-edge` (thẻ đứng yên ở mép đáy), vùng bấm 390: 0 dưới 44 px (1440: 1 là "Xem thử" của thanh thông báo, có từ trước), CLS 0 (430: 0,008 từ thanh thông báo, có từ trước). Ảnh đã mở: `.local/v2/svc2/out/sbs-*` (demo | bản dựng, 1440 và 390), `faq-1440.png`, `uxui-screens` 1280/768/360/390/1440.
+
+**UX gate (5 dòng):** `uxui-screens` 360/390/768/1280/1440 hai trang, ảnh đã mở (1280, 768); không tràn ngang; một mục CHECK ở 768 là hai liên kết menu của header dùng chung cao 40 px (không thuộc trang này). Chữ 130 % và 200 %: 0 lỗi. Trình duyệt đặt tối vẫn sáng. Reduced-motion và `ls-fx=off`: tắt mở rộng, phóng, nâng; tên nhóm gạch chân để vẫn thấy hover. Chưa đo trên GPU thật.
+
+## Chưa kiểm / bị chặn / xung đột cần Chủ tiệm quyết
+
+- **DOM audit trang Dịch vụ tăng 19 → 86 ở 1440** (spacing lệch lưới 4 px +44, cỡ chữ lệch thang +9, khoảng cách anh em +13, viền 3 px +1) vì chính các số đo của demo (3, 7, 10, 17, 22, 23, 25, 45, 65 px; chữ 11–29 px) nằm ngoài lưới; `small-target` ×10 y nguyên (chân trang, từ trước). Baseline của repo chỉ có trang dịch vụ **nhân viên**, nên chưa sửa ngưỡng nào. Cần anh quyết: chấp nhận demo, hay đưa các số đo về lưới (sẽ lệch demo vài px).
+- Chưa kiểm: Safari, Firefox, thiết bị cảm ứng thật, trình đọc màn hình, hover trên GPU thật, fps. Mọi kiểm tra dùng máy chủ stub (3110, 3119, vé) chỉ có giá trị sau khi dựng lại stub trên bản build này (đã làm).

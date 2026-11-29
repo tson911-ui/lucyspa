@@ -76,6 +76,44 @@ export function parsePolicyFile(markdown: string): PolicyPage[] {
   });
 }
 
+/** One English page of the pending translation: its English title and its English text in the pages' markup. */
+export interface PolicyPageEnglish {
+  readonly slug: string;
+  readonly title: string;
+  readonly body: string;
+}
+
+/**
+ * The DRAFT English translation (`docs/policies.en.md`, pending the Owner's approval, Owner order 2026-10-31): the eight sections in the order of `POLICY_PAGES`, each `## English title` over its text. Text before the first
+ * heading (the "pending approval" notice) is the file's preamble and is ignored. It only READS and checks (eight sections, each valid for the page parser and inside the size limits); nothing here writes a page, and a
+ * translation reaches a page only when the Owner pastes it into the English fields in the admin.
+ */
+export function parseEnglishPolicyFile(markdown: string): PolicyPageEnglish[] {
+  const lines = markdown.normalize('NFC').replace(/\r\n?/g, '\n').split('\n');
+  const sections: { title: string; lines: string[] }[] = [];
+  for (const line of lines) {
+    if (line.startsWith('## ')) sections.push({ title: line.slice(3).trim(), lines: [] });
+    else sections.at(-1)?.lines.push(line);
+  }
+  if (sections.length !== POLICY_PAGES.length) {
+    throw new Error(
+      `The English file has ${String(sections.length)} sections, expected ${String(POLICY_PAGES.length)}.`,
+    );
+  }
+  return POLICY_PAGES.map((spec, index) => {
+    const section = sections[index] as { title: string; lines: string[] };
+    const body = section.lines
+      .map((line) => line.replace(/[ \t]+$/g, ''))
+      .join('\n')
+      .trim();
+    const parsed = parseRichText(body);
+    if (section.title === '' || !parsed.ok) {
+      throw new Error(`${spec.slug}: the English section is not valid for the page markup.`);
+    }
+    return { slug: spec.slug, title: section.title, body };
+  });
+}
+
 export type PolicyImportOutcome =
   | { slug: string; status: 'created' | 'would-create' }
   | { slug: string; status: 'exists' }

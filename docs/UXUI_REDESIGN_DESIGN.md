@@ -1102,7 +1102,10 @@ reported done** until this gate has been run and its result is in the Step repor
    Edge/Chrome through the DevTools protocol at **360, 768 and 1440 px in light plus 1440 px in dark** (system color-scheme
    emulation; `--all` adds dark at 360 and 768), saves full-page PNGs plus a readable `-top` crop to **`.local/uxui-screens/`** (ignored by git) and prints an automatic audit:
    horizontal page scroll and interactive targets under the minimum size. Exit code 1 (`CHECK` lines) means findings to fix or to
-   explain in the report.
+   explain in the report. A target is what a pointer can hit, not only the element's own box (a `::after` may extend it): an element whose own box is under the
+   minimum (44 px below 1024 px, 40 px from 1024 px; unchanged) is hit-tested on a 2 px grid around it, and is reported only when that real area is under the
+   minimum too, with both sizes (`own 61x17, real 62x32`). A block of the once-only reveal is given 800 ms to finish first (a block still fading has its own
+   stacking context). Run on the pre-Step-1 build it still reports 24 to 26 px targets, so the check is not weaker (2026-10-21).
 2. Screens that load data are rendered **with data**: the real screens run in a local harness (`.local/uxui-harness/`, machine-local
    and not committed: an esbuild bundle of the real shell and screens, `next/link` and `next/navigation` stubbed, a scripted
    `fetch` with realistic Vietnamese fixtures). Recreate it from that description if missing, or point the script at the running
@@ -1208,4 +1211,5 @@ dialog or drawer; (8) no element touches another surface. Pixel matching is not 
 
 **Baselines.** `docs/UXUI_AUDIT_BASELINE_7_5A.md` (readable) and `docs/uxui-audit-baseline.json` (for `--compare`) record the DOM audit of the 26
 workforce/auth pages at 1440/768/360 in light on the post-Step-7 code (`99d77d5`), before any Step 7.5 UI change. Step 7.5f re-runs the
-full matrix (light and dark) and publishes the before/after table.
+full matrix (light and dark) and publishes the before/after table. `docs/uxui-audit-customer-account.json` (2026-10-23, Step 7 follow-up) is the baseline of the 12 customer
+account pages (`--compare` it with a re-run of `.local/boutique/step5/customer-audit.py`); its `exceptions` array names the three accepted `row-height-uneven` cases (content that wraps), so any other rise still fails.

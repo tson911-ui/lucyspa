@@ -3,8 +3,12 @@ import { notFound } from 'next/navigation';
 import '@lucy-spa/ui/s10-public.css';
 import '@lucy-spa/ui/s10-member.css';
 import '@lucy-spa/ui/s10-account.css';
+// The customer boutique redesign (DESIGN.md 18), after the session 10 sheets.
+import '@lucy-spa/ui/customer-boutique.css';
+import { NavPending } from '../../../components/public/nav-pending';
 import { PageTransition } from '../../../components/public/page-transition';
 import { SitePageFrame } from '../../../components/public/site-page-frame';
+import { getCustomerDictionary } from '../../../i18n/customer';
 import { isLocale } from '../../../i18n/locales';
 
 interface SiteLayoutProps {
@@ -23,6 +27,7 @@ export default async function SiteLayout({ children, params }: SiteLayoutProps) 
   if (!isLocale(locale)) notFound();
   return (
     <SitePageFrame locale={locale}>
+      <NavPending label={getCustomerDictionary(locale).common.loading} />
       <PageTransition>{children}</PageTransition>
     </SitePageFrame>
   );

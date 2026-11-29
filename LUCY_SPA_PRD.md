@@ -136,6 +136,9 @@ Prepare the architecture, but do not invent business rules for:
 
 ### 4.1 Visual Direction
 
+**Current customer redesign update (2026-10-20):** read DESIGN.md section 18 and docs/redesign/ for the customer boutique contract. It replaces conflicting historical customer visual/motion rules only. Admin/POS scope, business rules and data safety stay unchanged. Document delivery is not implementation/deployment.
+
+
 Lucy Spa should feel:
 
 -   Luxurious.
@@ -149,8 +152,7 @@ Primary visual direction (Owner decision, UX/UI Redesign track): **brand
 red `#782b37` and white `#ffffff`. No gold anywhere.** This supersedes the
 earlier "red + gold" direction.
 
--   Light and dark mode with a user toggle; the default follows the
-    system setting.
+-   **Light-only** across customer site, admin and POS (Owner decision recorded 2026-10-18). No theme switch and no dark token set. Browser dark preference still renders light; only the existing favicon follows device appearance.
 -   The workforce (admin) area is redesigned first; the customer area and
     public site follow in a later part of the same track. The admin area
     is modern, luxurious, professional, very easy to use and fast, with no
@@ -166,20 +168,17 @@ earlier "red + gold" direction.
     in without redesign.
 
 -   Seasonal/holiday themes (Owner decision, 2026-09-30): a preset theme
-    layer on top of light/dark for the website, the future mobile app and,
+    layer on top of the light appearance for the website, the future mobile app and,
     subtly, the admin area (Lunar New Year, Christmas, Valentine, 8/3,
     20/10, Mid-Autumn, 30/4-1/5, 2/9; extensible later). Each preset has
     accent tokens, light decorations, a banner frame and a VI/EN greeting.
-    Brand red stays primary and WCAG AA holds in light and dark. The
+    Brand red stays primary and contrast/accessibility requirements remain binding in the light appearance. The
     Owner schedules one active theme at a time with start/end dates
     (Vietnam time) and a preview; lunar dates are entered by the Owner. A
     holiday may also switch on a promotional popup and homepage slides.
-    No free-form theme builder. Design only, not yet implemented
-    (`docs/UXUI_REDESIGN_DESIGN.md` section 20).
+    No free-form theme builder. Historical design reference: `docs/UXUI_REDESIGN_DESIGN.md` section 20; inspect current implementation and recorded handoff for delivery status, rather than assuming the original design-only status is current.
 
-Design contract: `docs/UXUI_REDESIGN_DESIGN.md`. The final logo, imagery
-and any further design tokens will be supplied later. UI implementation
-must allow branding assets to be replaced without structural changes.
+Design authority: DESIGN.md (section 18 first for the current customer redesign), the referenced docs/redesign/ contract and its explicit corrections. Earlier UX/UI documents remain applicable only where not superseded. Preserve the current logo, validate actual font/assets and allow approved imagery to be replaced without structural changes.
 
 ### 4.2 Public Website
 
@@ -188,16 +187,14 @@ Provide:
 -   Home page.
 -   Service discovery.
 -   Product discovery/catalog foundation.
--   Promotional popup on entry; user can dismiss it. Homepage slider.
-    Both, plus the media library, are managed by authorized users
-    (design: `docs/UXUI_REDESIGN_DESIGN.md` section 16).
+-   Dismissible campaign/event popup, homepage slides and media library managed by authorized users through the existing supported content system. Popup must not interrupt immediately on entry or while typing/booking/checking out; show only eligible live content under docs/redesign/MOTION_SPEC.md (delay, engagement, once/session and optional hide-today behavior). Reuse the existing popup/slider/media APIs; this changes customer presentation and timing, not promotion policy or backend scope.
 -   Vietnamese/English language selector.
 -   Contact/business information area.
 -   Member registration/login entry points.
 -   Booking entry point.
 
 Service durations are **internal scheduling data** and must not be shown
-on the public service menu.
+on the public service menu. This rule also forbids exposing internal scheduling duration through a public detail page or broadening anonymous API responses merely to match minutes drawn in a mockup. Use only public fields actually permitted by the current contract; any distinct public duration requires an existing approved definition, not reuse of the internal duration.
 
 ### 4.3 Business Hours
 
@@ -212,53 +209,27 @@ should not be offered at a start time that would make its estimated
 completion exceed branch closing time unless an authorized business rule
 later allows it.
 
-### 4.4 Premium Motion Design (FUTURE / NOT CURRENT PHASE)
+### 4.4 Customer Boutique Motion (current redesign contract, 2026-10-20)
 
-**Status: future requirement. Not authorized for implementation in the
-current phase, and not part of Phase 2.**
+**Status: required within the current customer redesign, implemented only through authorized Steps. This is a requirement update, not evidence of implementation, test results or deployment.** The earlier Phase 2/future-only restriction is historical; it must not be used to omit motion from the current customer redesign.
 
-The public/customer-facing Lucy Spa website must not end up visually
-static or look like a generic CRUD application. When the customer-facing
-UI is implemented, it should use one cohesive, premium motion design
-system appropriate for a luxury spa and beauty brand (section 4.1).
+The customer site combines boutique spa services and cosmetics, with equal home emphasis. Use one restrained motion system across all customer pages, not an isolated home animation. Exact behavior is defined in DESIGN.md section 18 and docs/redesign/MOTION_SPEC.md; transition continuity is gated by docs/redesign/SMOOTHNESS_QA.md.
 
-Possible techniques, used only where they genuinely improve the
-experience (not a requirement to use every effect):
+Required where relevant:
+- Subtle once-only marketing content reveals and short group stagger; utility forms, tables and policy text remain quick and readable.
+- Two independent home image carousels with fixed section headings/CTAs, synchronized captions/links, visible pause controls and reduced-motion behavior.
+- Stable sticky header, restrained image hover/gallery, navigation feedback, menu/accordion transitions, booking-step transitions and notifications.
+- Task dialogs and campaign/event popups follow the same shared tokens and accessible focus/scroll rules.
+- No flash of blank page, font/theme/auth state, unstable image geometry, lost scroll/form state or stale requests during route/task changes.
+- No scroll hijacking, heavy parallax, sticky cinematic storytelling, bouncing controls, artificial delays, continuous decorative zoom or sound.
 
--   Smooth content reveals.
--   Subtle scroll-driven animation.
--   Light parallax.
--   Page transitions.
--   Image/product hover interactions.
--   Micro-interactions.
--   Sticky storytelling or other modern interactions.
+Use CSS and the existing shared motion wrapper when suitable. Review actual dependencies before adding a library; neither GSAP nor Motion is automatically an installation requirement. Keep admin/POS scope and compact behavior unchanged.
 
-Rules:
+Respect accessibility, prefers-reduced-motion, the existing effects-off/data-saver restrictions and weaker/mobile-device limits. Motion cannot hide failed requests or delay user input. UI remains readable if animation initialization fails.
 
--   Motion is cohesive across the whole site, defined once as part of the
-    design system, not arbitrary per-page effects.
--   Premium and elegant, never distracting.
--   Responsive.
--   Performance-conscious: must not materially damage Core Web Vitals or
-    SEO.
--   Reduce or avoid expensive effects on weaker/mobile devices where
-    appropriate.
--   Respect `prefers-reduced-motion` and accessibility (section 54).
--   Internal workforce/admin dashboards prioritize speed and usability and
-    must **not** receive unnecessary cinematic animation.
--   Seasonal/holiday decorations (section 4.1) follow the same rules:
-    light SVG ornaments and optional particles on the customer side only,
-    never expensive or distracting, nothing when `prefers-reduced-motion`
-    is set, and only a subtle static accent (no animation) in the admin
-    area.
+Apply the mandatory skills to every page/state and Step from analysis to browser QA; track real evidence in docs/redesign/SKILL_COVERAGE.md. Static PNGs cannot prove motion or performance. A blocked browser/test environment means unchecked, not passed. Preserve VI/EN, backend, permissions, real business data/policies and all operational/financial history.
 
-Implementation timing: implement the premium motion system when the
-**customer-facing** website UI/design system is being built and its main
-layout and design language are stable. The Phase 2 workforce login and
-dashboard is **not** the target for this motion system. The current
-roadmap (section 56) does not assign a numbered phase to the
-customer-facing website UI, so this is recorded as a future
-implementation milestone rather than a numbered phase.
+Seasonal decoration and existing campaign scheduling remain governed by their current contracts; do not invent promotions or new backend/schema for an animation.
 
 ------------------------------------------------------------------------
 

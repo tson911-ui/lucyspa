@@ -67,6 +67,7 @@ import {
   useSubmit,
   useSuccessToast,
 } from '../ui';
+import { AnnouncementsPanel, type AnnouncementEditing } from './website-announcements';
 import { PagesPanel } from './website-pages';
 import { requestWebsiteTab } from './website-leave';
 import { PopupsPanel } from './website-popups';
@@ -130,6 +131,8 @@ function MediaLibrary() {
   onLibrary.current = list.tab === 'media';
   // The slider tab's drawer (add or edit one slide); the add button is in the page header.
   const [slideEditing, setSlideEditing] = useState<SlideEditing>(null);
+  // The announcement bar tab's drawer (add or edit one announcement); its add button is in the panel.
+  const [announceEditing, setAnnounceEditing] = useState<AnnouncementEditing>(null);
   const library = useResource(
     () => api.get<MediaListResponse>('/api/v1/website/media', { search: list.q, page: list.page }),
     [api, list.q, list.page],
@@ -252,6 +255,7 @@ function MediaLibrary() {
 
   const onPopups = list.tab === 'popup';
   const onSlider = list.tab === 'slider';
+  const onAnnounce = list.tab === 'announce';
   const onSeasons = list.tab === 'season';
   const onShop = list.tab === 'shop';
   const onPages = list.tab === 'pages';
@@ -366,13 +370,15 @@ function MediaLibrary() {
             ? t.popups.intro
             : onSlider
               ? t.slides.intro
-              : onSeasons
-                ? t.seasons.intro
-                : onShop
-                  ? t.shopInfo.intro
-                  : onPages
-                    ? t.pages.intro
-                    : t.media.intro
+              : onAnnounce
+                ? t.announcements.intro
+                : onSeasons
+                  ? t.seasons.intro
+                  : onShop
+                    ? t.shopInfo.intro
+                    : onPages
+                      ? t.pages.intro
+                      : t.media.intro
         }
       >
         {onSeasons ? (
@@ -391,7 +397,7 @@ function MediaLibrary() {
           <RouterButtonLink href={`${base}/website/pages/new`} variant="primary" icon="plus">
             {t.pages.create}
           </RouterButtonLink>
-        ) : onShop ? null : (
+        ) : onShop || onAnnounce ? null : (
           <>
             {finished ? (
               <Button variant="secondary" onClick={() => dispatch({ type: 'clear-finished' })}>
@@ -432,6 +438,11 @@ function MediaLibrary() {
             id: 'slider',
             label: t.website.slider,
             panel: <SlidesPanel editing={slideEditing} onEditing={setSlideEditing} />,
+          },
+          {
+            id: 'announce',
+            label: t.website.announce,
+            panel: <AnnouncementsPanel editing={announceEditing} onEditing={setAnnounceEditing} />,
           },
           { id: 'season', label: t.website.season, panel: <SeasonsPanel /> },
           { id: 'shop', label: t.website.shop, panel: <ShopInfoPanel /> },

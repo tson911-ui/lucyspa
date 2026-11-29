@@ -1,4 +1,5 @@
 import type { CustomerBookingBranchResponse } from '@lucy-spa/contracts';
+import { foldVietnamese, matchesQuery } from '../search-core';
 import { numberFormat } from './invoice';
 
 /** One collator per language for the name sort (react-best-practices js-cache-function-results). */
@@ -129,6 +130,84 @@ export function groupByCategory(
     });
   }
   return [...groups.values()];
+}
+
+export interface ServiceTab {
+  key: string;
+  name: string;
+  /** Every service of the group. */
+  total: number;
+  /** The services of the group that match the search (equal to `total` with no search). */
+  matches: number;
+}
+
+export interface ServicePick {
+  /** One tab per real group of the branch's services, in the order first met: never a group that has none, and no "all" tab. */
+  tabs: ServiceTab[];
+  /** The group in view: the chosen one when it exists, else the first group; '' when the branch has no services. */
+  active: string;
+  /** What the list draws: the active group, or with a search every group that has a match. */
+  visible: ServiceGroup[];
+  searching: boolean;
+  /** The services that match the search over every group (every service with no search). */
+  matchCount: number;
+}
+
+/**
+ * What the first step's list shows (Owner, 2026-11-01): ONE group at a time (the first by default, never all of them in one long list), and a search that looks through EVERY group and shows its matches under their
+ * group names, whichever tab is in view, so a search is never empty only because it was made on the wrong tab. The tabs and the services chosen are not touched by the search; the chosen services live in the draft.
+ */
+export function pickServices(
+  services: readonly BranchService[],
+  locale: 'vi' | 'en',
+  query: string,
+  chosenKey: string,
+): ServicePick {
+  const groups = groupByCategory(services, locale);
+  const searching = foldVietnamese(query).trim() !== '';
+  const label = (service: BranchService) => (locale === 'vi' ? service.nameVi : service.nameEn);
+  const matching = (group: ServiceGroup) =>
+    searching
+      ? group.services.filter((service) => matchesQuery(label(service), query))
+      : group.services;
+  const tabs = groups.map((group) => ({
+    key: group.key,
+    name: group.name,
+    total: group.services.length,
+    matches: matching(group).length,
+  }));
+  const active = groups.some((group) => group.key === chosenKey)
+    ? chosenKey
+    : (groups[0]?.key ?? '');
+  const visible = searching
+    ? groups.flatMap((group) => {
+        const found = matching(group);
+        return found.length > 0 ? [{ ...group, services: found }] : [];
+      })
+    : groups.filter((group) => group.key === active);
+  return {
+    tabs,
+    active,
+    visible,
+    searching,
+    matchCount: searching ? tabs.reduce((sum, tab) => sum + tab.matches, 0) : services.length,
+  };
+}
+
+/**
+ * The tab a service belongs to (Owner, 2026-11-02): a visitor who arrives with `?service=CODE` (the "Đặt lịch" button of a service page) lands on the tab that holds that service, so the row they asked for
+ * is in view and marked, not one tab away behind the summary alone. Null when the service is not in the list.
+ */
+export function groupKeyOfService(
+  services: readonly BranchService[],
+  locale: 'vi' | 'en',
+  serviceId: string,
+): string | null {
+  return (
+    groupByCategory(services, locale).find((group) =>
+      group.services.some((service) => service.id === serviceId),
+    )?.key ?? null
+  );
 }
 
 export interface BookingTotals {

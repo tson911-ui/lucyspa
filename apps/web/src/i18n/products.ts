@@ -79,7 +79,7 @@ const vi = {
     created: 'Đã thêm thương hiệu.',
     logoSection: 'Logo trên trang chủ',
     logoHint:
-      'Logo hiện trong dải thương hiệu ngay dưới ảnh đầu trang chủ, màu trắng trên nền đỏ đô. Dùng ảnh PNG hoặc WebP nền trong suốt, hình đậm nét, và mô tả ảnh. Ảnh JPEG có nền sẽ thành một khối trắng.',
+      'Logo hiện trong dải thương hiệu chạy ngang trên trang chủ, giữa phần dịch vụ và phần sản phẩm nổi bật, trên nền sáng và giữ nguyên màu gốc. Dùng ảnh PNG hoặc WebP nền trong suốt, hình đậm nét, và mô tả ảnh. Ảnh có nền màu sẽ hiện thành một khối màu.',
     showOnHome: 'Hiện trong dải thương hiệu',
     showOnHomeHint:
       'Bật để logo xuất hiện trên trang chủ và bấm vào sẽ mở danh sách sản phẩm của thương hiệu. Cần có logo và ít nhất một sản phẩm đang bán.',
@@ -438,7 +438,7 @@ const en: Dictionary = {
     created: 'Brand added.',
     logoSection: 'Home page logo',
     logoHint:
-      'The logo appears in the brand band right under the home hero, in white on the burgundy band. Use a PNG or WebP with a transparent background and bold shapes, and describe the image. A JPEG with a background becomes a white block.',
+      'The logo appears in the brand band that runs across the home page between the services and the featured products, on a light background in its own colours. Use a PNG or WebP with a transparent background and bold shapes, and describe the image. An image with a coloured background shows as a coloured block.',
     showOnHome: 'Show in the brand band',
     showOnHomeHint:
       'Turn on to show the logo on the home page, linking to the product list of the brand. It needs a logo and at least one product on sale.',

@@ -1,10 +1,5 @@
-import type {
-  PublicProductCategory,
-  PublicSiteResponse,
-  PublicSlideImage,
-  PublicWhy,
-} from '@lucy-spa/contracts';
-import { Icon, Notice } from '@lucy-spa/ui';
+import type { PublicSiteResponse, PublicWhy } from '@lucy-spa/contracts';
+import { Band, Icon, Notice, RevealOnce } from '@lucy-spa/ui';
 import Link from 'next/link';
 import type { Locale } from '../../i18n/locales';
 import { getSiteText } from '../../i18n/site';
@@ -18,8 +13,6 @@ import {
   type HomeGroup,
 } from '../../lib/public-site-core';
 import { NAV_TRANSITION } from '../../lib/nav-transition';
-import { CategoryTile } from './category-tile';
-import { ScrollRow } from './scroll-row';
 import { ReloadButton } from './reload-button';
 
 /** A section that could not be read: a notice with a way to try again; the rest of the page still renders. */
@@ -36,77 +29,65 @@ export function LoadNotice({ locale, section }: { locale: Locale; section: strin
 }
 
 /**
- * The trust band (DESIGN.md 9.1, item 2; brief B3): the facts every visitor looks for, as the Owner arranged them in Shop info (the
- * built-in opening hours, address and phone, each can be hidden, and any custom lines, in the Owner's order). Each fact is its value
- * with a 14 px caption under it (icon + word), never a label above it. The hours and the phone are `title` figures; the address is
- * long, so it is set one step smaller and wraps by word, and its caption is the "Chỉ đường" link (a new tab). The phone dials. No
- * number is made up: a figure is the Owner's own text. Nothing at all when the Owner hid the strip or every item.
+ * The contact block of the home page (Owner, 2026-10-29, DESIGN.md 18.5.1 "Contact block"; it replaces the shop band of the 01-home PNG with its line "Một tiệm nhỏ, dành thời gian cho bạn.", its photo and its
+ * "Ghé Lucy Spa" button, and it sits right under the pair of cards, before "Một số dịch vụ"): one white block with 24 px corners and three columns in a fixed order, address, opening hours, phone. Each is a main line
+ * in semibold and a secondary line in regular with an icon: the address and "Chỉ đường" (the Owner's map link, a new tab), the headline hours and the days they hold ("Mỗi ngày"), the number (it dials) and "Điện thoại". The
+ * words are the shop profile's own (Admin > Website > Shop info): nothing here is typed in. The order is the block's, not the admin list's: each of the three is drawn only when the Owner kept it on in the facts, so a hidden
+ * one is not drawn; a custom line of the facts (not drawn here, the design has three places) stays on the contact page. Nothing at all when none of the three can be drawn. The block is a size container: three columns
+ * from 52 rem of its own width, a row for each item from 36 rem, stacked below it, so a tablet is laid out by the room it has and not by a window width. It is not a button and does not lift; only the two links answer.
  */
-export function FactsStrip({ locale, site }: { locale: Locale; site: PublicSiteResponse }) {
+export function ContactBand({ locale, site }: { locale: Locale; site: PublicSiteResponse }) {
   const text = getSiteText(locale);
   const home = text.home;
+  const kept = new Set(site.facts.map((fact) => fact.kind));
   const headline = hoursHeadline(site.hours, locale, home.closed);
-  const items = site.facts.flatMap((fact) => {
-    const icon = <Icon className="ls-icon-lead" name={fact.icon} size={16} aria-hidden="true" />;
-    if (fact.kind === 'HOURS') {
-      return headline
-        ? [
-            <div key="hours" className="ls-home-fact" data-fact="hours">
-              <p className="ls-home-fact-figure">{headline.value}</p>
-              <p className="ls-home-fact-caption">
-                {icon}
-                {headline.label}
-              </p>
-            </div>,
-          ]
-        : [];
-    }
-    if (fact.kind === 'ADDRESS') {
-      return [
-        <div key="address" className="ls-home-fact" data-fact="address">
-          <p className="ls-home-fact-figure" data-size="long">
-            {site.address}
-          </p>
-          <p className="ls-home-fact-caption">
-            {icon}
-            <a
-              className="ls-link ls-home-fact-link"
-              href={directionsUrl(site)}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${home.directions} (${text.infoPage.newTab})`}
-            >
-              {home.directions}
-            </a>
-          </p>
-        </div>,
-      ];
-    }
-    if (fact.kind === 'HOTLINE') {
-      return [
-        <div key="hotline" className="ls-home-fact" data-fact="hotline">
-          <p className="ls-home-fact-figure">
-            <a className="ls-home-fact-tel" href={telHref(site)} translate="no">
-              {site.hotline}
-            </a>
-          </p>
-          <p className="ls-home-fact-caption">
-            {icon}
-            {home.hotline}
-          </p>
-        </div>,
-      ];
-    }
-    return [
-      <div key={`custom-${fact.text}`} className="ls-home-fact" data-fact="custom">
-        <p className="ls-home-fact-figure">{fact.text}</p>
-        <p className="ls-home-fact-caption">{icon}</p>
-      </div>,
-    ];
-  });
+  const items = [
+    kept.has('ADDRESS') && site.address ? (
+      <li key="address" className="ls-contact-item" data-fact="address">
+        <p className="ls-contact-main">{site.address}</p>
+        <a
+          className="ls-contact-sub ls-visit-fact-link"
+          href={directionsUrl(site)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${home.directions} (${text.infoPage.newTab})`}
+        >
+          <Icon name="map-pin" size={18} aria-hidden="true" />
+          <span>{home.directions}</span>
+        </a>
+      </li>
+    ) : null,
+    kept.has('HOURS') && headline ? (
+      <li key="hours" className="ls-contact-item" data-fact="hours">
+        <p className="ls-contact-main">{headline.value}</p>
+        <p className="ls-contact-sub">
+          <Icon name="clock" size={18} aria-hidden="true" />
+          <span>{headline.label}</span>
+        </p>
+      </li>
+    ) : null,
+    kept.has('HOTLINE') && site.hotline ? (
+      <li key="hotline" className="ls-contact-item" data-fact="hotline">
+        <a className="ls-contact-main ls-visit-fact-tel" href={telHref(site)} translate="no">
+          {site.hotline}
+        </a>
+        <p className="ls-contact-sub">
+          <Icon name="phone" size={18} aria-hidden="true" />
+          <span>{home.hotline}</span>
+        </p>
+      </li>
+    ) : null,
+  ].filter((item) => item !== null);
   if (items.length === 0) return null;
-  // A phone stacks the facts with a hairline between; from 768 px they share one row with a hairline between the columns.
-  return <div className="ls-home-facts">{items}</div>;
+  return (
+    <Band tone="page" label={home.factsLabel} className="ls-band-contact">
+      <RevealOnce>
+        <div className="ls-contact-block">
+          <ul className="ls-contact-list">{items}</ul>
+        </div>
+      </RevealOnce>
+    </Band>
+  );
 }
 
 /**
@@ -143,50 +124,6 @@ export function TopServices({ locale, columns }: { locale: Locale; columns: Home
     </div>
   );
 }
-
-/**
- * The category rows (DESIGN.md 9.1, item 6; R15; one row per group since the Owner's 2026-10-18 fix): one tile for each group, the whole
- * tile one link, the name at the bottom leading corner over one flat scrim when the Owner chose a photo (the photo fills the tile), else
- * the flat placeholder with ink text. No count or badge beside a name. Every tile has the same size (three across from 1024 px, two from
- * 640, one below); the row scrolls sideways inside itself with the round arrow buttons of the product row.
- */
-export function CategoryGrid({
-  title,
-  items,
-  previous,
-  next,
-}: {
-  title: string;
-  items: readonly { key: string; name: string; href: string; image?: PublicSlideImage | null }[];
-  /** The accessible names of the row's two arrow buttons. */
-  previous: string;
-  next: string;
-}) {
-  return (
-    <section className="ls-home-cats-group" aria-label={title}>
-      <h3 className="ls-home-cats-title">{title}</h3>
-      <ScrollRow label={title} previous={previous} next={next} variant="tiles">
-        {items.map((item) => (
-          <li key={item.key} className="ls-snap-item ls-snap-tile">
-            <CategoryTile name={item.name} href={item.href} image={item.image ?? null} />
-          </li>
-        ))}
-      </ScrollRow>
-    </section>
-  );
-}
-
-/** The cosmetics categories as grid items: each opens the catalog filtered to it. */
-export const categoryItems = (
-  locale: Locale,
-  categories: readonly PublicProductCategory[],
-): { key: string; name: string; href: string; image: PublicSlideImage | null }[] =>
-  categories.map((category) => ({
-    key: category.code,
-    name: category.name,
-    href: `/${locale}/products?category=${encodeURIComponent(category.code)}`,
-    image: category.image,
-  }));
 
 /**
  * The optional "why choose us" cards, written by the Owner in Shop info: an icon, a heading and a short description on the card step

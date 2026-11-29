@@ -3,7 +3,9 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
+  useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type RefObject,
@@ -12,7 +14,10 @@ import { IconButton } from './button';
 import { cx } from './cx';
 import { FormSectionLevelProvider } from './heading-level';
 import { trapTarget } from './menu-core';
-import { findScroller } from './scroller';
+import { inertBackground } from './modal-inert';
+import type { Presence } from './motion';
+import { inCustomerSite, modalPresence, PRESENCE_ATTRIBUTE } from './presence';
+import { lockScroll } from './scroll-lock';
 import { PromoCard, type PromoContent, type PromoLink } from './promo';
 
 // Modal surfaces (docs/UXUI_REDESIGN_DESIGN.md 9.5): focus is trapped, Escape and a press on the
@@ -21,40 +26,17 @@ import { PromoCard, type PromoContent, type PromoLink } from './promo';
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-let scrollLocks = 0;
-let savedBodyOverflow = '';
-let lockedScroller: { element: HTMLElement; overflowY: string } | null = null;
-
-function lockScroll(): () => void {
-  scrollLocks += 1;
-  if (scrollLocks === 1) {
-    savedBodyOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    // The customer pages scroll inside the shell's scroller below 1024 px (scroller.ts): lock that too (a no-op elsewhere).
-    const scroller = findScroller();
-    if (scroller) {
-      lockedScroller = { element: scroller, overflowY: scroller.style.overflowY };
-      scroller.style.overflowY = 'hidden';
-    }
-  }
-  return () => {
-    scrollLocks -= 1;
-    if (scrollLocks === 0) {
-      document.body.style.overflow = savedBodyOverflow;
-      if (lockedScroller) lockedScroller.element.style.overflowY = lockedScroller.overflowY;
-      lockedScroller = null;
-    }
-  };
-}
-
 function focusables(panel: HTMLElement): HTMLElement[] {
   return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
     (element) => element.getAttribute('aria-hidden') !== 'true' && element.offsetParent !== null,
   );
 }
 
+/** The panels of the modals that are open, the last one on top: only that one takes back a lost focus or answers an Escape typed outside it. */
+const openPanels: HTMLElement[] = [];
+
 /** Shared modal behaviour: initial focus, focus restore, scroll lock, Tab trap and Escape. */
-function useModal({
+export function useModal({
   open,
   busy,
   onClose,
@@ -66,17 +48,48 @@ function useModal({
   initialFocus?: RefObject<HTMLElement | null> | undefined;
 }) {
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const latest = useRef({ busy, onClose });
+  latest.current = { busy, onClose };
 
-  useEffect(() => {
+  // Everything in one layout effect, so the page behind is locked and the focus is in the modal in the very commit that opens it (before the first paint, while the fade has barely begun), and the focus is
+  // back on the opener, the background free, in the commit that closes it. On the customer site the page behind is `inert` (modal-inert.ts); the staff screens keep their trap and scroll lock only.
+  useLayoutEffect(() => {
     if (!open) return undefined;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const unlock = lockScroll();
     const panel = panelRef.current;
+    const backdrop = panel?.parentElement ?? null;
+    const freeBackground = backdrop && inCustomerSite(backdrop) ? inertBackground(backdrop) : null;
+    const unlock = lockScroll();
     const target = initialFocus?.current ?? (panel ? focusables(panel)[0] : null) ?? panel;
-    target?.focus();
+    target?.focus({ preventScroll: true });
+    // A press that lands outside the panel in the first frames of the opening (the backdrop is still fading in and the page behind answers the hit test) or on a dead part of the screen takes the focus to the
+    // body: Escape would then reach nothing and the dialog would stay open. The topmost modal takes the focus back, and an Escape typed while the focus is elsewhere still closes it.
+    if (panel) openPanels.push(panel);
+    const isTop = () => openPanels[openPanels.length - 1] === panel;
+    const regain = (event: FocusEvent) => {
+      if (event.relatedTarget || !isTop()) return;
+      window.setTimeout(() => {
+        const active = document.activeElement;
+        if (panel?.isConnected && isTop() && (!active || active === document.body)) {
+          panel.focus({ preventScroll: true });
+        }
+      }, 0);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || !isTop()) return;
+      if (event.target instanceof Node && panel?.contains(event.target)) return;
+      if (!latest.current.busy) latest.current.onClose();
+    };
+    panel?.addEventListener('focusout', regain);
+    document.addEventListener('keydown', escape);
     return () => {
+      panel?.removeEventListener('focusout', regain);
+      document.removeEventListener('keydown', escape);
+      const at = panel ? openPanels.lastIndexOf(panel) : -1;
+      if (at >= 0) openPanels.splice(at, 1);
       unlock();
-      if (opener && opener.isConnected) opener.focus();
+      freeBackground?.();
+      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
     };
     // Focus is placed once per opening; later prop changes must not steal it.
   }, [open]);
@@ -109,6 +122,56 @@ function useModal({
   }
 
   return { panelRef, onKeyDown, onBackdropMouseDown };
+}
+
+/**
+ * On the public site a modal comes and goes through a reversible GSAP presence (presence.ts): the backdrop and the card fade and settle on opening, and closing is the shorter mirror while the dialog is
+ * already inert (the page behind answers at once; focus has already gone back to the opener). Returns whether the dialog is still drawn. Anywhere else (the staff screens, GSAP not loaded yet, motion off)
+ * it is drawn exactly while `open` is true, as before.
+ */
+export function useModalPresence(
+  open: boolean,
+  backdropRef: RefObject<HTMLElement | null>,
+  cardRef: RefObject<HTMLElement | null>,
+  build: (backdrop: HTMLElement, card: HTMLElement) => Presence | null = modalPresence,
+): boolean {
+  const [drawn, setDrawn] = useState(open);
+  if (open && !drawn) setDrawn(true);
+  const presence = useRef<Presence | null>(null);
+  useLayoutEffect(() => {
+    const backdrop = backdropRef.current;
+    const card = cardRef.current;
+    if (!backdrop || !card || !inCustomerSite(backdrop)) {
+      if (!open && drawn) setDrawn(false);
+      return undefined;
+    }
+    if (open) {
+      presence.current ??= build(backdrop, card);
+      if (presence.current) {
+        backdrop.setAttribute(PRESENCE_ATTRIBUTE, 'gsap');
+        presence.current.show();
+      }
+    } else if (presence.current) {
+      const current = presence.current;
+      current.hide(() => {
+        if (presence.current !== current) return;
+        current.kill(true);
+        presence.current = null;
+        setDrawn(false);
+      });
+    } else if (drawn) {
+      setDrawn(false);
+    }
+    return undefined;
+  }, [open, drawn, backdropRef, cardRef, build]);
+  useLayoutEffect(
+    () => () => {
+      presence.current?.kill();
+      presence.current = null;
+    },
+    [],
+  );
+  return drawn;
 }
 
 export type DialogSize = 'sm' | 'md' | 'lg';
@@ -162,11 +225,15 @@ export function Dialog({
     onClose,
     initialFocus,
   });
-  if (!open) return null;
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const drawn = useModalPresence(open, backdropRef, panelRef);
+  if (!drawn) return null;
   return (
     <div
+      ref={backdropRef}
       className="ls-backdrop"
       data-suspended={suspended || undefined}
+      inert={open ? undefined : true}
       onMouseDown={onBackdropMouseDown}
     >
       <div
@@ -215,6 +282,8 @@ export function PromoDialog({
   closeLabel,
   onClose,
   LinkComponent,
+  dismissLabel,
+  onDismissToday,
 }: {
   content: PromoContent;
   /** The dialog's name when the popup has no title. */
@@ -222,15 +291,51 @@ export function PromoDialog({
   closeLabel: string;
   onClose: () => void;
   LinkComponent?: PromoLink | undefined;
+  /** The "do not show again today" button: the caller remembers the day, the dialog closes. */
+  dismissLabel?: string | undefined;
+  onDismissToday?: (() => void) | undefined;
 }) {
   const titleId = useId();
+  const [closing, setClosing] = useState(false);
+  const leaveTimer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (leaveTimer.current !== null) window.clearTimeout(leaveTimer.current);
+    },
+    [],
+  );
+  // Every way out (the X, Escape, the backdrop, the link, "today") plays the short exit first; with motion off it closes at once, and a timer
+  // closes it if the browser never reports the end of the animation.
+  function leave() {
+    if (closing) return;
+    if (!motionAllowedNow()) {
+      onClose();
+      return;
+    }
+    setClosing(true);
+    leaveTimer.current = window.setTimeout(onClose, PROMO_LEAVE_FALLBACK_MS);
+  }
   const { panelRef, onKeyDown, onBackdropMouseDown } = useModal({
     open: true,
     busy: false,
-    onClose,
+    onClose: leave,
   });
+  // The end of the card's own exit animation closes the dialog (the timer above is only the fallback).
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!closing || !panel) return undefined;
+    const done = (event: Event) => {
+      if (event.target === panel) onClose();
+    };
+    panel.addEventListener('animationend', done);
+    return () => panel.removeEventListener('animationend', done);
+  }, [closing, onClose, panelRef]);
   return (
-    <div className="ls-backdrop" onMouseDown={onBackdropMouseDown}>
+    <div
+      className="ls-backdrop ls-promo-backdrop"
+      data-closing={closing || undefined}
+      onMouseDown={onBackdropMouseDown}
+    >
       <div
         ref={panelRef}
         className="ls-promo-dialog"
@@ -245,14 +350,31 @@ export function PromoDialog({
           content={content}
           titleId={titleId}
           closeLabel={closeLabel}
-          onClose={onClose}
-          onNavigate={onClose}
+          onClose={leave}
+          onNavigate={leave}
           LinkComponent={LinkComponent}
+          dismissLabel={dismissLabel}
+          onDismissToday={
+            onDismissToday
+              ? () => {
+                  onDismissToday();
+                  leave();
+                }
+              : undefined
+          }
         />
       </div>
     </div>
   );
 }
+
+/** The longest the exit may take before the dialog closes anyway (the exit is 140 ms; this only covers a browser that never says it ended). */
+const PROMO_LEAVE_FALLBACK_MS = 400;
+
+/** The one motion gate (MotionGate sets `data-ls-motion`): anything but `reduced` plays, and a reduced-motion browser never does. */
+const motionAllowedNow = () =>
+  document.documentElement.dataset['lsMotion'] !== 'reduced' &&
+  !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Side sheet for mobile navigation, the filter sheet and quick edits. */
 export function Drawer({

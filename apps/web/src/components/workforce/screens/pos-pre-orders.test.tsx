@@ -179,6 +179,49 @@ test('the public ticket reads out the code, what was paid and the expected range
   assert.match(english, /Day cream - 50 ml/);
 });
 
+// Owner, 2026-10-22: every product on the ticket shows "Đơn giá", "Số lượng" and "Thành tiền" (VI) / "Unit price", "Quantity", "Amount" (EN) with its own label. The figures are the API's
+// unitPriceVnd, quantity and grossVnd as given: the ticket never multiplies and never changes a total.
+test('the ticket shows the unit price, the quantity and the amount of each product from the API figures, in both languages', () => {
+  const sample = {
+    ...ticket,
+    totalVnd: '870000',
+    lines: [{ ...ticket.lines[0]!, unitPriceVnd: '435000', quantity: 2, grossVnd: '870000' }],
+  };
+  const cells = (html: string) =>
+    [...html.matchAll(/<dt>([^<]+)<\/dt><dd>([^<]*)<\/dd>/g)].map((m) => [m[1], m[2]]);
+  const vi = renderToStaticMarkup(<TicketView locale="vi" ticket={sample} />);
+  assert.deepEqual(
+    cells(vi).map(([label]) => label),
+    ['Đơn giá', 'Số lượng', 'Thành tiền'],
+  );
+  assert.match(String(cells(vi)[0]?.[1]), /^435\.000\s?₫$/);
+  assert.equal(cells(vi)[1]?.[1], '2');
+  assert.match(String(cells(vi)[2]?.[1]), /^870\.000\s?₫$/);
+  const en = renderToStaticMarkup(<TicketView locale="en" ticket={sample} />);
+  assert.deepEqual(
+    cells(en).map(([label]) => label),
+    ['Unit price', 'Quantity', 'Amount'],
+  );
+  assert.match(en, /870[.,]000/);
+  // The old single price beside the name and the separate quantity column are gone.
+  assert.doesNotMatch(vi, /ls-tk-qty|ls-tk-cols|ls-ticket-line-price/);
+  // Shown as given: a gross that is not unit × quantity (a discounted line) is not "fixed" by the page.
+  const odd = {
+    ...sample,
+    lines: [{ ...sample.lines[0]!, grossVnd: '800000' }],
+  };
+  assert.match(
+    String(cells(renderToStaticMarkup(<TicketView locale="vi" ticket={odd} />))[2]?.[1]),
+    /^800\.000/,
+  );
+  // Two products: one set of three labelled figures each.
+  const two = {
+    ...sample,
+    lines: [sample.lines[0]!, { ...sample.lines[0]!, nameVi: 'Sữa rửa mặt' }],
+  };
+  assert.equal(cells(renderToStaticMarkup(<TicketView locale="vi" ticket={two} />)).length, 6);
+});
+
 test('an unreadable ticket says to try again; it never claims the link is wrong', () => {
   const html = renderToStaticMarkup(<TicketUnavailable locale="vi" retryHref="/vi/ticket/x" />);
   assert.match(html, /Chưa mở được phiếu/);

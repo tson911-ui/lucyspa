@@ -119,8 +119,10 @@ export async function servicesMetadata(locale: Locale): Promise<Metadata> {
 export async function serviceMetadata(locale: Locale, code: string): Promise<Metadata> {
   const [detail, origin] = await Promise.all([fetchPublicService(locale, code), requestOrigin()]);
   const text = getSiteText(locale);
-  // An unknown or paused service is a 404 page and says so; a failed read keeps the page out of the index.
-  if (detail === 'missing' || detail === null) {
+  // An unknown or paused service is a 404 page and says so; a failed read is the error page (500) and says that, out of the index.
+  if (detail === null)
+    return { title: pageTitle(text.errors.errorTitle), robots: { index: false } };
+  if (detail === 'missing') {
     return { title: pageTitle(text.services.notFoundTitle), robots: { index: false } };
   }
   return indexable({
@@ -146,7 +148,9 @@ export async function pageMetadata(locale: Locale, slug: string): Promise<Metada
     requestOrigin(),
   ]);
   const text = getSiteText(locale);
-  if (page === 'missing' || page === null) {
+  // A page that could not be read is the error page (500), not a 404: its title must not say "not found".
+  if (page === null) return { title: pageTitle(text.errors.errorTitle), robots: { index: false } };
+  if (page === 'missing') {
     return { title: pageTitle(text.infoPage.notFoundTitle), robots: { index: false } };
   }
   return indexable({
@@ -242,8 +246,10 @@ export async function productMetadata(locale: Locale, code: string): Promise<Met
     requestOrigin(),
   ]);
   const text = getSiteText(locale);
-  // An unknown, unpublished or discontinued product is a 404 page and says so; a failed read keeps the page out of the index.
-  if (detail === 'missing' || detail === null) {
+  // An unknown, unpublished or discontinued product is a 404 page and says so; a failed read is the error page (500) and says that, out of the index.
+  if (detail === null)
+    return { title: pageTitle(text.errors.errorTitle), robots: { index: false } };
+  if (detail === 'missing') {
     return { title: pageTitle(text.products.notFoundTitle), robots: { index: false } };
   }
   const widest = detail.product.images[0]?.sources.at(-1);

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Be_Vietnam_Pro, Playfair_Display } from 'next/font/google';
+import { Be_Vietnam_Pro, Inter, Playfair_Display } from 'next/font/google';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import {
@@ -35,6 +35,7 @@ import '@lucy-spa/ui/foundation-v2.css';
 import { getDictionary } from '../../i18n/dictionaries';
 import { Suspense } from 'react';
 import { ListUrlRecorder, RouteHistoryTracker } from '../../components/navigation/page-back';
+import { PrepaintScript } from '../../components/navigation/prepaint-script';
 import { isLocale, locales } from '../../i18n/locales';
 import { ADMIN_HIDE_COOKIE, seasonRootAttributes } from '../../lib/season-core';
 import { fetchActiveSeason } from '../../lib/season-server';
@@ -59,6 +60,19 @@ const playfairDisplay = Playfair_Display({
   // Only the season greetings use it: never preloaded on a page that does not show one.
   preload: false,
   variable: '--font-playfair-display',
+});
+
+// The ONE face of the customer interface (Owner, 2026-10-22, the approved v2 design, DESIGN.md 18.0.3): Inter, the variable file (weight 100 to 900, so the 400, 500 and 600 of the
+// system are real masters, never a synthetic bold), upright and italic (the `<em>` of an Owner-written page). The latin-ext and Vietnamese subsets hold every stacked mark and the
+// dong sign. Preloaded because the home h1 draws in it above the fold and a swap after the first paint would flash the heading in another face (SMOOTHNESS_QA.md); `next/font`
+// adds the size-adjusted fallback so the swap does not move the layout. Only the customer site reads it (the counter and the admin keep Be Vietnam Pro until their own stage);
+// Playfair Display stays for the season greetings only.
+const inter = Inter({
+  subsets: ['latin', 'latin-ext', 'vietnamese'],
+  style: ['normal', 'italic'],
+  display: 'swap',
+  preload: true,
+  variable: '--font-inter',
 });
 
 interface LocaleLayoutProps {
@@ -121,13 +135,13 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
     // from it at hydration (rbp rendering-hydration-suppress-warning; one level deep, children are still checked).
     <html
       lang={locale}
-      className={`${beVietnamPro.variable} ${playfairDisplay.variable}`}
+      className={`${beVietnamPro.variable} ${playfairDisplay.variable} ${inter.variable}`}
       {...seasonRootAttributes(season, adminHidden)}
       {...(effectsOff ? { 'data-ls-fx': 'off' } : {})}
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: MOTION_PREPAINT_SCRIPT }} />
+        <PrepaintScript code={MOTION_PREPAINT_SCRIPT} />
         {/* The owner's favicon pack (public/): the tab icon follows the browser's colour scheme through `media`, with no
             script. Do not add a media-less `rel="icon"` (such as /favicon.ico with sizes="any"): Chrome and Edge then
             keep that one and ignore the dark PNG. Dark comes first so that a browser that ignores `media` ends on the

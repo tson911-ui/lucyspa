@@ -150,13 +150,6 @@
   outline-offset: -2px;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  [data-ui='v2'] .ls-mem-rows .ls-table tbody tr:has(.ls-mem-row-link):hover .ls-mem-row-link {
-    text-decoration: underline;
-    text-underline-offset: var(--ls-space-1);
-  }
-}
-
 [data-ui='v2'] .ls-mem-rows .ls-table tbody tr:has(.ls-mem-row-link):active td {
   background: var(--ls-pressed-bg);
 }
@@ -675,12 +668,6 @@
 }
 
 /* Whole-row links answer the pointer themselves (E2 hovers the link, not the row). */
-@media (hover: hover) and (pointer: fine) {
-  [data-ui='v2'] .ls-mem-rows .ls-mem-row-link:hover {
-    text-decoration-line: underline;
-  }
-}
-
 [data-ui='v2'] .ls-mem-rows .ls-mem-row-link:active {
   opacity: 0.72;
 }

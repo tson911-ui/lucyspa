@@ -148,3 +148,84 @@ export function markSessionSeen(storage: Pick<Storage, 'setItem'> | null, key: s
     // Blocked or full: the popup may show again on the next page load; never an error.
   }
 }
+
+/** When the popup may open by itself (MOTION_SPEC.md 6): at least 12 seconds on the page AND at least a quarter of the page scrolled. */
+export const POPUP_WAIT_MS = 12_000;
+export const POPUP_SCROLL_SHARE = 0.25;
+
+/** How far down a scroller the visitor is, 0 to 1. A scroller that does not scroll at all is 0: the popup never opens on a page with nothing to scroll. */
+export function scrollShare(
+  scroller: Pick<Element, 'scrollTop' | 'scrollHeight' | 'clientHeight'>,
+): number {
+  const room = scroller.scrollHeight - scroller.clientHeight;
+  return room > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / room)) : 0;
+}
+
+export interface PopupMoment {
+  /** Whether the 12 seconds are over. */
+  waited: boolean;
+  /** The most the visitor has scrolled down so far, 0 to 1. */
+  share: number;
+  /** The tab is on screen. */
+  visible: boolean;
+  /** The visitor is typing in a field. */
+  typing: boolean;
+  /** Another modal is on screen (menu, dialog): never a popup over a popup. */
+  modalOpen: boolean;
+}
+
+/** Every condition at once; a missed moment is not lost, the page asks again at the next scroll, focus change or when the tab comes back. */
+export const popupMayOpen = (moment: PopupMoment): boolean =>
+  moment.waited &&
+  moment.share >= POPUP_SCROLL_SHARE &&
+  moment.visible &&
+  !moment.typing &&
+  !moment.modalOpen;
+
+/** A field the visitor may be typing in. */
+export function isTypingTarget(element: Element | null): boolean {
+  if (!element) return false;
+  const tag = element.tagName;
+  if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  if (tag === 'INPUT') {
+    const type = (element.getAttribute('type') ?? 'text').toLowerCase();
+    return !['button', 'submit', 'reset', 'checkbox', 'radio', 'range', 'image', 'file'].includes(
+      type,
+    );
+  }
+  return (element as HTMLElement).isContentEditable === true;
+}
+
+/** "Do not show again today" (MOTION_SPEC.md 6): by campaign and version, and the visitor's local calendar day. A version prefix keeps the key replaceable. No personal data. */
+export const popupHiddenKey = (popup: Pick<PublicPopupResponse, 'id' | 'rowVersion'>) =>
+  `ls-popup-hidden:v1:${popup.id}:${popup.rowVersion}`;
+
+/** The visitor's local day as `YYYY-MM-DD`. */
+export function localDay(date: Date): string {
+  const two = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
+export function hiddenToday(
+  storage: Pick<Storage, 'getItem'> | null,
+  key: string,
+  today: string,
+): boolean {
+  try {
+    return storage?.getItem(key) === today;
+  } catch {
+    return false;
+  }
+}
+
+export function hideToday(
+  storage: Pick<Storage, 'setItem'> | null,
+  key: string,
+  today: string,
+): void {
+  try {
+    storage?.setItem(key, today);
+  } catch {
+    // Blocked or full: the popup may come back on the next visit; never an error.
+  }
+}

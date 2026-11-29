@@ -48,6 +48,7 @@ test('reassignment HTTP: session CSRF/Origin, versioned explicit body, no client
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

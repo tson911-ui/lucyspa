@@ -3,8 +3,12 @@ import {
   facebookPageLinks,
   zaloLink,
   FOOTER_SOCIAL_NETWORKS,
+  parseRichText,
   type FooterBlockType,
   type FooterSocialNetwork,
+  type WebsiteAccountPerk,
+  type WebsiteAccountPerks,
+  type WebsiteCosmeticsFaq,
   type WebsiteFeaturedGroup,
   type WebsiteFooterBlock,
   type WebsiteFooterLink,
@@ -42,6 +46,9 @@ export const FOOTER_LIMITS = Object.freeze({
   links: 8,
 });
 
+/** The account section's limits (the API holds the same numbers). */
+export const PERKS_LIMITS = Object.freeze({ items: 12, title: 80, itemTitle: 80, body: 600 });
+
 export type ShopInfoProblem =
   | 'taglineVi'
   | 'taglineEn'
@@ -59,7 +66,9 @@ export type ShopInfoProblem =
   | 'whyTitleVi'
   | 'whyTitleEn'
   | 'whyCards'
-  | 'footerBlocks';
+  | 'footerBlocks'
+  | 'accountPerks'
+  | 'cosmeticsFaq';
 
 export const SHOP_INFO_PROBLEMS: ReadonlySet<string> = new Set<ShopInfoProblem>([
   'taglineVi',
@@ -79,6 +88,8 @@ export const SHOP_INFO_PROBLEMS: ReadonlySet<string> = new Set<ShopInfoProblem>(
   'whyTitleEn',
   'whyCards',
   'footerBlocks',
+  'accountPerks',
+  'cosmeticsFaq',
 ]);
 
 export interface ShopInfoForm {
@@ -110,6 +121,10 @@ export interface ShopInfoForm {
   whyCards: WebsiteWhyCard[];
   /** The blocks under the footer logo, in order; none until the Owner adds some. */
   footerBlocks: WebsiteFooterBlock[];
+  /** The account section (accordion rows): title, place and rows, each in both languages. */
+  accountPerks: WebsiteAccountPerks;
+  /** The cosmetics list's questions (the same rows, no place), each in both languages. */
+  cosmeticsFaq: WebsiteCosmeticsFaq;
 }
 
 export function formOfShopInfo(info: WebsiteShopInfoResponse): ShopInfoForm {
@@ -134,6 +149,14 @@ export function formOfShopInfo(info: WebsiteShopInfoResponse): ShopInfoForm {
     whyCards: info.whyCards.map((card) => ({ ...card })),
     // A deep copy: a block holds nested lists (links, networks) the editor must not change in place.
     footerBlocks: JSON.parse(JSON.stringify(info.footerBlocks)) as WebsiteFooterBlock[],
+    accountPerks: {
+      ...info.accountPerks,
+      items: info.accountPerks.items.map((item) => ({ ...item })),
+    },
+    cosmeticsFaq: {
+      ...info.cosmeticsFaq,
+      items: info.cosmeticsFaq.items.map((item) => ({ ...item })),
+    },
   };
 }
 
@@ -286,6 +309,85 @@ export function footerBlockOf(block: WebsiteFooterBlock): WebsiteFooterBlock | n
   }
 }
 
+/** A new account row: visible, empty (the Owner writes it in both languages before the section can be saved with it on). */
+export const newPerk = (): WebsiteAccountPerk => ({
+  id: newBlockId(),
+  visible: true,
+  titleVi: '',
+  titleEn: '',
+  bodyVi: '',
+  bodyEn: '',
+});
+
+/** A row's text as it will be saved: lines trimmed, at most one blank line in a row, outer blanks gone. */
+const cleanBody = (value: string) => cleanParagraph(value);
+
+/**
+ * The text fields of a row that the API would refuse for a VISIBLE row: empty, too long, or not valid page markup (only paragraphs and lists, links by the website's one link rule).
+ * The editor shows these beside the field, so the Owner sees which language is missing instead of a visitor seeing nothing or the wrong language.
+ */
+export function perkProblems(
+  item: WebsiteAccountPerk,
+): ('titleVi' | 'titleEn' | 'bodyVi' | 'bodyEn')[] {
+  const problems: ('titleVi' | 'titleEn' | 'bodyVi' | 'bodyEn')[] = [];
+  const title = (value: string) => {
+    const text = clean(value);
+    return text !== '' && length(text) <= PERKS_LIMITS.itemTitle;
+  };
+  const body = (value: string) => {
+    const text = cleanBody(value);
+    if (text === '' || length(text) > PERKS_LIMITS.body) return false;
+    const parsed = parseRichText(text);
+    return parsed.ok && parsed.blocks.every((block) => ['p', 'ul', 'ol'].includes(block.type));
+  };
+  if (!title(item.titleVi)) problems.push('titleVi');
+  if (!title(item.titleEn)) problems.push('titleEn');
+  if (!body(item.bodyVi)) problems.push('bodyVi');
+  if (!body(item.bodyEn)) problems.push('bodyEn');
+  return problems;
+}
+
+/** The section as it will be saved, or null when the API would refuse it. */
+export function accountPerksOf(perks: WebsiteAccountPerks): WebsiteAccountPerks | null {
+  const titleVi = clean(perks.titleVi);
+  const titleEn = clean(perks.titleEn);
+  if (length(titleVi) > PERKS_LIMITS.title || length(titleEn) > PERKS_LIMITS.title) return null;
+  if (perks.visible && (titleVi === '' || titleEn === '')) return null;
+  if (perks.items.length > PERKS_LIMITS.items) return null;
+  const items: WebsiteAccountPerk[] = [];
+  for (const item of perks.items) {
+    const cleaned = {
+      titleVi: clean(item.titleVi),
+      titleEn: clean(item.titleEn),
+      bodyVi: cleanBody(item.bodyVi),
+      bodyEn: cleanBody(item.bodyEn),
+    };
+    if (item.visible && perkProblems(item).length > 0) return null;
+    // A hidden row may be a draft, but what it holds must still be allowed (limits, markup).
+    if (
+      length(cleaned.titleVi) > PERKS_LIMITS.itemTitle ||
+      length(cleaned.titleEn) > PERKS_LIMITS.itemTitle ||
+      length(cleaned.bodyVi) > PERKS_LIMITS.body ||
+      length(cleaned.bodyEn) > PERKS_LIMITS.body
+    ) {
+      return null;
+    }
+    for (const body of [cleaned.bodyVi, cleaned.bodyEn]) {
+      if (body === '') continue;
+      const parsed = parseRichText(body);
+      if (!parsed.ok || !parsed.blocks.every((block) => ['p', 'ul', 'ol'].includes(block.type))) {
+        return null;
+      }
+    }
+    items.push({ id: item.id, visible: item.visible, ...cleaned });
+  }
+  return { visible: perks.visible, titleVi, titleEn, items };
+}
+
+/** The cosmetics questions as they will be saved, or null when the API would refuse them: the account section's rules (the row's question is its title, its answer its text). */
+export const cosmeticsFaqOf = (faq: WebsiteCosmeticsFaq): WebsiteCosmeticsFaq | null =>
+  accountPerksOf(faq);
+
 /** A custom line's own id: the API wants a UUID, and the form is where it is made. */
 export const newFactId = (): string => crypto.randomUUID();
 
@@ -411,6 +513,10 @@ export function shopInfoInputOf(
     if (cleaned === null) return { problem: 'footerBlocks' };
     footerBlocks.push(cleaned);
   }
+  const accountPerks = accountPerksOf(form.accountPerks);
+  if (accountPerks === null) return { problem: 'accountPerks' };
+  const cosmeticsFaq = cosmeticsFaqOf(form.cosmeticsFaq);
+  if (cosmeticsFaq === null) return { problem: 'cosmeticsFaq' };
   return {
     body: {
       taglineVi,
@@ -432,6 +538,8 @@ export function shopInfoInputOf(
       whyTitleEn: whyTitleEn === '' ? null : whyTitleEn,
       whyCards,
       footerBlocks,
+      accountPerks,
+      cosmeticsFaq,
     },
   };
 }
@@ -463,6 +571,8 @@ export function shopInfoChanged(a: ShopInfoForm, b: ShopInfoForm): boolean {
     whyTitleEn: clean(form.whyTitleEn),
     whyCards: form.whyCards,
     footerBlocks: form.footerBlocks,
+    accountPerks: form.accountPerks,
+    cosmeticsFaq: form.cosmeticsFaq,
   });
   return JSON.stringify(text(a)) !== JSON.stringify(text(b));
 }

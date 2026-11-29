@@ -1,5 +1,6 @@
 import { Badge, buttonClass, EmptyState, type IconName } from '@lucy-spa/ui';
 import Link from 'next/link';
+import { CTA_SHEEN } from '../../lib/cta';
 import { NAV_TRANSITION } from '../../lib/nav-transition';
 import type { ReactNode } from 'react';
 
@@ -53,7 +54,7 @@ export function MemberEmpty({
         actionHref && actionLabel ? (
           <Link
             href={actionHref}
-            className={buttonClass('secondary')}
+            className={buttonClass('primary', 'md', CTA_SHEEN)}
             transitionTypes={NAV_TRANSITION}
           >
             {actionLabel}

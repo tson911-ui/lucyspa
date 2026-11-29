@@ -5,13 +5,18 @@ import {
   authorizationChanged,
   endedAuthenticatedSession,
   hasFreshReauthentication,
+  idleTtlFor,
   sessionPrincipal,
   type SessionPolicy,
   type SessionRecord,
 } from './session.policy.js';
 
 const now = new Date('2026-09-24T00:00:00.000Z');
-const policy: SessionPolicy = { idleTtlSeconds: 1_800, csrfKeys: new Map([[1, randomBytes(32)]]) };
+const policy: SessionPolicy = {
+  idleTtlSeconds: 1_800,
+  rememberIdleTtlSeconds: 1_209_600,
+  csrfKeys: new Map([[1, randomBytes(32)]]),
+};
 
 function record(overrides: Partial<SessionRecord> = {}): SessionRecord {
   return {
@@ -26,6 +31,7 @@ function record(overrides: Partial<SessionRecord> = {}): SessionRecord {
     absoluteExpiresAt: new Date(now.getTime() + 3_600_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',
@@ -176,4 +182,63 @@ test('fresh password reauthentication requires authenticated authority and bound
   assert.equal(hasFreshReauthentication(fresh, new Date(now.getTime() - 1), 300), false);
   assert.equal(hasFreshReauthentication({ ...fresh, reauthenticatedAt: null }, now, 300), false);
   assert.equal(hasFreshReauthentication({ ...fresh, kind: 'ANONYMOUS' }, now, 300), false);
+});
+
+test('a remembered session has the remember policy idle limit; the flag chooses, nothing else does', () => {
+  const remember = { ...policy, rememberIdleTtlSeconds: 1_209_600 };
+  const twoDaysAgo = new Date(now.getTime() - 2 * 86_400_000);
+  // Two days idle: over the 30-minute ordinary limit, inside the 14 days of a remembered sign-in.
+  assert.equal(
+    sessionPrincipal(
+      record({
+        lastActivityAt: twoDaysAgo,
+        createdAt: twoDaysAgo,
+        absoluteExpiresAt: new Date(now.getTime() + 86_400_000),
+        remembered: false,
+      }),
+      now,
+      remember,
+    ),
+    null,
+  );
+  const kept = sessionPrincipal(
+    record({
+      lastActivityAt: twoDaysAgo,
+      createdAt: twoDaysAgo,
+      absoluteExpiresAt: new Date(now.getTime() + 86_400_000),
+      remembered: true,
+    }),
+    now,
+    remember,
+  );
+  assert.equal(kept?.remembered, true);
+  // Fifteen days idle ends even a remembered session; the absolute expiry ends it whatever the idle time.
+  const fifteen = new Date(now.getTime() - 15 * 86_400_000);
+  assert.equal(
+    sessionPrincipal(
+      record({
+        lastActivityAt: fifteen,
+        createdAt: fifteen,
+        absoluteExpiresAt: new Date(now.getTime() + 86_400_000),
+        remembered: true,
+      }),
+      now,
+      remember,
+    ),
+    null,
+  );
+  assert.equal(
+    sessionPrincipal(
+      record({
+        lastActivityAt: new Date(now.getTime() - 1_000),
+        absoluteExpiresAt: now,
+        remembered: true,
+      }),
+      now,
+      remember,
+    ),
+    null,
+  );
+  assert.equal(idleTtlFor({ remembered: true }, remember), 1_209_600);
+  assert.equal(idleTtlFor({ remembered: false }, remember), 1_800);
 });

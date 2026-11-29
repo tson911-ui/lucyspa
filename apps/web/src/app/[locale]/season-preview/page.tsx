@@ -6,6 +6,8 @@ import { notFound } from 'next/navigation';
 import '@lucy-spa/ui/s10-public.css';
 import '@lucy-spa/ui/s10-member.css';
 import '@lucy-spa/ui/s10-account.css';
+// The customer boutique redesign (DESIGN.md 18), after the session 10 sheets.
+import '@lucy-spa/ui/customer-boutique.css';
 import { SeasonPreviewStage } from '../../../components/season/season-preview-stage';
 import { isLocale } from '../../../i18n/locales';
 import { canPreviewSeasons } from '../../../lib/season-preview-server';

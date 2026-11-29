@@ -102,6 +102,13 @@ test('shop info fields: both contact links are optional, stored as typed, and re
     whyTitleEn: null,
     whyCards: [],
     footerBlocks: [],
+    accountPerks: {
+      visible: false,
+      titleVi: '',
+      titleEn: '',
+      items: [],
+    },
+    cosmeticsFaq: { visible: false, titleVi: '', titleEn: '', items: [] },
   };
   const parsed = parseShopInfoFields({
     ...base,

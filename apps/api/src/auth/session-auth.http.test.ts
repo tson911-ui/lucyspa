@@ -58,6 +58,7 @@ test('login and logout enforce CSRF, strict DTOs, cookie rotation and generic fa
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: null,
   };
   const issued = generateCapability();
@@ -65,6 +66,8 @@ test('login and logout enforce CSRF, strict DTOs, cookie rotation and generic fa
   const revoked: unknown[][] = [];
   let loginResult: Error | null = null;
   let revokeFails = false;
+  // What the session service says the cookie of the new token should live: nothing for an ordinary sign-in, the remaining seconds for a remembered one.
+  let cookieLifetime: number | undefined;
   const module = await Test.createTestingModule({
     imports: [AppModule.forRoot(environment, pino({ level: 'silent' }))],
   })
@@ -80,6 +83,7 @@ test('login and logout enforce CSRF, strict DTOs, cookie rotation and generic fa
         revoked.push(args);
         return revokeFails ? Promise.reject(new Error('driver detail')) : Promise.resolve(true);
       },
+      cookieLifetimeSeconds: () => Promise.resolve(cookieLifetime),
     })
     .overrideProvider(LoginService)
     .useValue({
@@ -133,6 +137,38 @@ test('login and logout enforce CSRF, strict DTOs, cookie rotation and generic fa
     assert.equal(logins[0]?.[0], credentials.identifier);
     assert.equal(logins[0]?.[1], credentials.password);
     assert.equal(logins[0]?.[2], token, 'the current pre-auth session is the one rotated');
+    assert.equal(logins[0]?.[6], false, 'not remembered unless the body says so');
+
+    // "Ghi nhớ đăng nhập" (Owner, 2026-10-30): a customer may ask for it; the cookie then lives as long as the session (Max-Age), and only then.
+    cookieLifetime = 2_592_000;
+    const remembered = await request(server)
+      .post('/api/v1/auth/login')
+      .set(headers)
+      .send({ ...credentials, rememberMe: true })
+      .expect(200);
+    assert.equal(logins[1]?.[6], true, 'rememberMe reaches the service');
+    assert.equal(
+      String(remembered.headers['set-cookie']?.[0]),
+      `__Host-lucy_session=${issued}; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=2592000`,
+    );
+    cookieLifetime = undefined;
+    const declined = await request(server)
+      .post('/api/v1/auth/login')
+      .set(headers)
+      .send({ ...credentials, rememberMe: false })
+      .expect(200);
+    assert.equal(logins[2]?.[6], false);
+    assert.doesNotMatch(String(declined.headers['set-cookie']?.[0]), /Max-Age/);
+    // A remembered flag that is not a boolean, or asked in the workforce realm, is refused before any password is checked.
+    const before = logins.length;
+    for (const invalid of [
+      { ...credentials, rememberMe: 'yes' },
+      { ...credentials, rememberMe: 1 },
+      { ...credentials, realm: 'WORKFORCE', rememberMe: true },
+    ]) {
+      await request(server).post('/api/v1/auth/login').set(headers).send(invalid).expect(400);
+    }
+    assert.equal(logins.length, before);
 
     for (const [error, status, code] of [
       [new AuthError('AUTHENTICATION_FAILED'), 401, 'AUTHENTICATION_FAILED'],

@@ -51,13 +51,16 @@ test('the review card: private and skippable said first, five stars, an optional
   assert.match(html, /Đánh giá của bạn/);
   assert.match(html, /không đăng công khai/);
   assert.match(html, /Bạn có thể bỏ qua/);
-  // The stars are one radio group; each person's own rating is a select that starts on "Bỏ qua".
+  // The stars are one radio group; each person's own rating is a choose-one control that starts on "Bỏ qua". Migration (Owner, 2026-10-24, the approved filter style for the whole customer site):
+  // the old assertions counted two native <select>s and an <option value="0">. The requirement that replaced them: two choose-one controls (a button each, named after the person and showing the
+  // rating in use, "Bỏ qua" at first); their rows are drawn while the panel is open (ui/pill-select.test.tsx).
   assert.equal(html.match(/role="radiogroup"/g)?.length, 1);
-  assert.equal(html.match(/<select/g)?.length, 2);
+  assert.equal(html.match(/<select/g), null);
+  assert.equal(html.match(/class="ls-ps-trigger"/g)?.length, 2);
   for (const value of ['1', '2', '3', '4', '5']) assert.match(html, new RegExp(`>${value}<`));
   assert.match(html, /Thu Hà/);
   assert.match(html, /Minh Anh/);
-  assert.match(html, /<option value="0"[^>]*>Bỏ qua<\/option>/);
+  assert.match(html, /aria-label="Thu Hà: Bỏ qua"><span class="ls-ps-value">Bỏ qua<\/span>/);
   assert.match(html, /Điều bạn muốn nhắn/);
   assert.match(html, /Tối đa 1000 ký tự/);
   assert.match(html, /maxLength="1000"|maxlength="1000"/i);

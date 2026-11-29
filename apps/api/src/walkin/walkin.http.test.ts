@@ -48,6 +48,7 @@ test('walk-in HTTP: CSRF and Origin, strict bodies (no times, KTV or owner), sta
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

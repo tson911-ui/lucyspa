@@ -13,6 +13,8 @@ export default tseslint.config(
       '**/generated/**',
       '**/next-env.d.ts',
       '.local/**',
+      '.claude/skills/**',
+      'docs/redesign/**',
     ],
   },
   js.configs.recommended,

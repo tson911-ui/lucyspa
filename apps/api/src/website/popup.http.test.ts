@@ -50,6 +50,7 @@ test('popup HTTP: strict admin bodies, CSRF/Origin, anonymous public popup and p
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

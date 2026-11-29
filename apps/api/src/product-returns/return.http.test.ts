@@ -54,6 +54,7 @@ test('product return HTTP: guards, exact fields, private photo headers, stable c
     absoluteExpiresAt: new Date(Date.now() + 900_000),
     revokedAt: null,
     reauthenticatedAt: null,
+    remembered: false,
     user: {
       kind: 'EMPLOYEE',
       status: 'ACTIVE',

@@ -8,7 +8,12 @@ import path from 'node:path';
 import { loadEnvFile } from 'node:process';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import type { WebsiteShopInfoInput } from '@lucy-spa/contracts';
+import type {
+  WebsiteAccountPerk,
+  WebsiteAccountPerks,
+  WebsiteCosmeticsFaq,
+  WebsiteShopInfoInput,
+} from '@lucy-spa/contracts';
 import {
   createDatabaseClient,
   syncPermissionCatalog,
@@ -54,6 +59,8 @@ const input = (patch: Partial<WebsiteShopInfoInput> = {}): WebsiteShopInfoInput 
   whyTitleEn: null,
   whyCards: [],
   footerBlocks: [],
+  accountPerks: { visible: false, titleVi: '', titleEn: '', items: [] },
+  cosmeticsFaq: { visible: false, titleVi: '', titleEn: '', items: [] },
   ...patch,
 });
 
@@ -291,6 +298,30 @@ test(
                 const admin = await shop.get(editor.session);
                 assert.ok(admin.rowVersion >= 1);
                 assert.ok(admin.branches.some((option) => option.id === branch.id));
+                // The account section (Owner, 2026-10-31): the migration's default is the four rows the site had before it could be edited, on the home page,
+                // in both languages; a visitor of each language gets his own words.
+                assert.equal(admin.accountPerks.visible, true);
+                assert.equal('placement' in admin.accountPerks, false);
+                assert.deepEqual(
+                  admin.accountPerks.items.map((item) => [item.titleVi, item.titleEn]),
+                  [
+                    ['Quản lý lịch hẹn', 'Manage appointments'],
+                    ['Theo dõi đơn hàng', 'Track orders'],
+                    ['Hóa đơn và điểm thưởng', 'Invoices and reward points'],
+                    ['Cần hỗ trợ?', 'Need help?'],
+                  ],
+                );
+                assert.equal(vi.accountPerks?.title, 'Tiện ích tài khoản Lucy Spa');
+                assert.equal(en.accountPerks?.title, 'Lucy Spa account features');
+                assert.equal(vi.accountPerks?.items.length, 4);
+                assert.match(
+                  vi.accountPerks?.items[3]?.body ?? '',
+                  /\[Liên hệ hỗ trợ\]\(\/\{locale\}\/contact\)/,
+                );
+                assert.match(
+                  en.accountPerks?.items[3]?.body ?? '',
+                  /\[Contact support\]\(\/\{locale\}\/contact\)/,
+                );
               },
             );
 
@@ -457,8 +488,8 @@ test(
                         kind: 'CUSTOM',
                         visible: true,
                         icon: 'sparkles',
-                        textVi: '  Miễn phí gửi xe ',
-                        textEn: 'Free parking',
+                        textVi: '  Thông tin bổ sung ',
+                        textEn: 'Additional information',
                       },
                       builtIn('hours', 'HOURS', false),
                     ],
@@ -491,16 +522,16 @@ test(
                     ['address', true],
                   ],
                 );
-                assert.equal(saved.facts[1]?.textVi, 'Miễn phí gửi xe');
+                assert.equal(saved.facts[1]?.textVi, 'Thông tin bổ sung');
                 const vi = await site.site('vi');
                 assert.deepEqual(
                   vi.facts.map((fact) => fact.text ?? fact.kind),
-                  ['HOTLINE', 'Miễn phí gửi xe', 'ADDRESS'],
+                  ['HOTLINE', 'Thông tin bổ sung', 'ADDRESS'],
                 );
                 assert.deepEqual(vi.featuredGroups, [{ code: live.code, description: 'Mô tả A' }]);
                 assert.equal(vi.why?.title, 'Vì sao');
                 const en = await site.site('en');
-                assert.equal(en.facts[1]?.text, 'Free parking');
+                assert.equal(en.facts[1]?.text, 'Additional information');
                 assert.equal(
                   en.featuredGroups[0]?.description,
                   null,
@@ -796,6 +827,199 @@ test(
                 const cleared = await save([], (await shop.get(editor.session)).rowVersion);
                 assert.deepEqual(cleared.footerBlocks, []);
                 assert.deepEqual((await media.get(editor.session, pic.id)).usedIn, []);
+              },
+            );
+
+            await context.test(
+              'account section: saved with the profile in both languages; a shown row needs both; hidden rows and an off section are not served; a visitor never gets the other language',
+              async () => {
+                const row = (
+                  n: number,
+                  patch: Partial<WebsiteAccountPerk> = {},
+                ): WebsiteAccountPerk => ({
+                  id: randomUUID(),
+                  visible: true,
+                  titleVi: `Mục ${String(n)}`,
+                  titleEn: `Row ${String(n)}`,
+                  bodyVi: `Nội dung ${String(n)}. [Liên hệ](/{locale}/contact)`,
+                  bodyEn: `Text ${String(n)}. [Contact](/{locale}/contact)`,
+                  ...patch,
+                });
+                const section = (
+                  items: WebsiteAccountPerk[],
+                  patch: Partial<WebsiteAccountPerks> = {},
+                ): WebsiteAccountPerks => ({
+                  visible: true,
+                  titleVi: 'Tiện ích',
+                  titleEn: 'Features',
+                  items,
+                  ...patch,
+                });
+                const save = async (perks: WebsiteAccountPerks) =>
+                  shop.update(editor.session, {
+                    ...input({ hoursBranchId: branch.id, accountPerks: perks }),
+                    expectedVersion: (await shop.get(editor.session)).rowVersion,
+                  });
+                // refused, naming the field: a half row, raw HTML, a heading, an unsafe link, a section with no title
+                const version = (await shop.get(editor.session)).rowVersion;
+                for (const bad of [
+                  section([row(1, { titleEn: '' })]),
+                  section([row(1, { bodyVi: 'Có <b>HTML</b>' })]),
+                  section([row(1, { bodyEn: '## Heading' })]),
+                  section([row(1, { bodyEn: '[x](javascript:alert(1))' })]),
+                  section([row(1)], { titleEn: '' }),
+                ]) {
+                  await fails(
+                    shop.update(editor.session, {
+                      ...input({ hoursBranchId: branch.id, accountPerks: bad }),
+                      expectedVersion: version,
+                    }),
+                    'VALIDATION_FAILED',
+                    'accountPerks',
+                  );
+                }
+                assert.equal(
+                  (await shop.get(editor.session)).rowVersion,
+                  version,
+                  'nothing was saved',
+                );
+                // saved in the Owner's order, hidden row kept as a draft and not served
+                const [one, two, three] = [
+                  row(1),
+                  row(2, { visible: false, titleEn: '', bodyEn: '' }),
+                  row(3),
+                ];
+                // Migration (Owner, 2026-11-01, second message): the account section is the home page's alone, so it has no place field; the old assertions pinned HOME / COSMETICS / BOTH, an unknown place refused and the place served. The requirement that replaced them: a `placement` key an earlier version stored or a stale form sends is accepted, dropped, never served, and never decides where the section is drawn.
+                // (a stale form still sends the old place: it is accepted and not kept)
+                const saved = await save({
+                  ...section([three, two, one]),
+                  placement: 'COSMETICS',
+                } as unknown as WebsiteAccountPerks);
+                assert.equal('placement' in saved.accountPerks, false);
+                assert.deepEqual(
+                  saved.accountPerks.items.map((item) => item.titleVi),
+                  ['Mục 3', 'Mục 2', 'Mục 1'],
+                );
+                const vi = (await site.site('vi')).accountPerks;
+                const en = (await site.site('en')).accountPerks;
+                assert.equal('placement' in (vi ?? {}), false);
+                assert.deepEqual(
+                  vi?.items.map((item) => item.title),
+                  ['Mục 3', 'Mục 1'],
+                );
+                assert.deepEqual(
+                  en?.items.map((item) => item.title),
+                  ['Row 3', 'Row 1'],
+                );
+                assert.equal(en?.title, 'Features');
+                assert.ok(
+                  en?.items.every(
+                    (item) =>
+                      !/[ạảãàáâấầẩẫậăắằẳẵặẹẻẽèéêếềểễệỉịọỏõòóôốồổỗộơớờởỡợụủũùúưứừửữựỳỵỷỹđ]/i.test(
+                        item.title,
+                      ),
+                  ),
+                );
+                // off, or no shown row: nothing is served
+                await save(section([one], { visible: false }));
+                assert.equal((await site.site('vi')).accountPerks, null);
+                await save(section([{ ...one, visible: false }]));
+                assert.equal((await site.site('en')).accountPerks, null, 'no shown row, no block');
+              },
+            );
+
+            // New (Owner, 2026-11-01): the cosmetics list's own questions, saved and served like the account section but with no place, its own field name, and independent of it.
+            await context.test(
+              'cosmetics questions: saved in the Owner order, served per language without a place, refused with the field named cosmeticsFaq, independent of the account section',
+              async () => {
+                const row = (
+                  n: number,
+                  patch: Partial<WebsiteAccountPerk> = {},
+                ): WebsiteAccountPerk => ({
+                  id: randomUUID(),
+                  visible: true,
+                  titleVi: `Câu hỏi ${String(n)}`,
+                  titleEn: `Question ${String(n)}`,
+                  bodyVi: `Trả lời ${String(n)}. [Liên hệ](/{locale}/contact)`,
+                  bodyEn: `Answer ${String(n)}. [Contact](/{locale}/contact)`,
+                  ...patch,
+                });
+                const faq = (
+                  items: WebsiteAccountPerk[],
+                  patch: Partial<WebsiteCosmeticsFaq> = {},
+                ): WebsiteCosmeticsFaq => ({
+                  visible: true,
+                  titleVi: 'Câu hỏi thường gặp',
+                  titleEn: 'Frequently asked questions',
+                  items,
+                  ...patch,
+                });
+                const save = async (cosmeticsFaq: WebsiteCosmeticsFaq) =>
+                  shop.update(editor.session, {
+                    ...input({ hoursBranchId: branch.id, cosmeticsFaq }),
+                    expectedVersion: (await shop.get(editor.session)).rowVersion,
+                  });
+                const before = await shop.get(editor.session);
+                assert.equal(before.cosmeticsFaq.visible, false, 'the migration default is off');
+                assert.equal(before.cosmeticsFaq.items.length, 0);
+                const version = before.rowVersion;
+                for (const bad of [
+                  faq([row(1, { titleEn: '' })]),
+                  faq([row(1, { bodyVi: 'Có <b>HTML</b>' })]),
+                  faq([row(1, { bodyEn: '## Heading' })]),
+                  faq([row(1, { bodyEn: '[x](javascript:alert(1))' })]),
+                  faq([row(1)], { titleEn: '' }),
+                ]) {
+                  await fails(
+                    shop.update(editor.session, {
+                      ...input({ hoursBranchId: branch.id, cosmeticsFaq: bad }),
+                      expectedVersion: version,
+                    }),
+                    'VALIDATION_FAILED',
+                    'cosmeticsFaq',
+                  );
+                }
+                assert.equal(
+                  (await shop.get(editor.session)).rowVersion,
+                  version,
+                  'nothing was saved',
+                );
+                const perksBefore = (await site.site('vi')).accountPerks;
+                const [one, two, three] = [
+                  row(1),
+                  row(2, { visible: false, titleEn: '', bodyEn: '' }),
+                  row(3),
+                ];
+                const saved = await save(faq([three, two, one]));
+                assert.deepEqual(
+                  saved.cosmeticsFaq.items.map((item) => item.titleVi),
+                  ['Câu hỏi 3', 'Câu hỏi 2', 'Câu hỏi 1'],
+                );
+                assert.equal('placement' in saved.cosmeticsFaq, false);
+                const vi = (await site.site('vi')).cosmeticsFaq;
+                const en = (await site.site('en')).cosmeticsFaq;
+                assert.deepEqual(
+                  vi?.items.map((item) => item.title),
+                  ['Câu hỏi 3', 'Câu hỏi 1'],
+                );
+                assert.deepEqual(
+                  en?.items.map((item) => item.title),
+                  ['Question 3', 'Question 1'],
+                );
+                assert.equal(en?.title, 'Frequently asked questions');
+                assert.equal('placement' in (vi ?? {}), false);
+                assert.deepEqual(
+                  (await site.site('vi')).accountPerks,
+                  perksBefore,
+                  'the account section is not changed by saving the questions',
+                );
+                // off, or no shown row: nothing is served
+                await save(faq([one], { visible: false }));
+                assert.equal((await site.site('vi')).cosmeticsFaq, null);
+                await save(faq([{ ...one, visible: false }]));
+                assert.equal((await site.site('en')).cosmeticsFaq, null, 'no shown row, no block');
+                // back to the migration default so the next case starts from it
+                await save(faq([], { visible: false, titleVi: '', titleEn: '' }));
               },
             );
 
