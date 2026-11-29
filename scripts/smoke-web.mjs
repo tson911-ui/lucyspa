@@ -47,14 +47,14 @@ async function main() {
   await root.body?.cancel();
 
   await Promise.all([
-    checkLocale('vi', /Chọn dịch vụ, chọn giờ còn trống/u, />Đặt lịch</u),
+    checkLocale('vi', /Chọn dịch vụ, chọn giờ còn trống/u, />Đặt lịch ngay</u),
     checkLocale('en', /Choose your services, pick a free time/u, />Book now</u),
   ]);
 
   // The services page renders (with a notice when the catalogue cannot be read) and keeps its single heading.
   for (const [path, heading] of [
-    ['/vi/services', 'Dịch vụ'],
-    ['/en/services', 'Services'],
+    ['/vi/services', 'Một khoảng nghỉ, dành riêng cho bạn\\.'],
+    ['/en/services', 'A pause, just for you\\.'],
   ]) {
     const response = await request(path);
     assert.equal(response.status, 200, `${path} must return HTTP 200.`);
