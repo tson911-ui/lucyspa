@@ -201,9 +201,24 @@ test('the header shrinks: the scrolled height and wordmark by tokens, the margin
   assert.match(tokens, /--ls-site-header-h-scrolled:\s*3\.25rem;/);
   assert.match(css, /--ls-site-header-h:\s*5rem;/);
   assert.match(css, /--ls-site-header-h-scrolled:\s*4rem;/);
+  // Migration (Owner, 2026-11-30, scroll smoothness, choice 1 "co bằng transform"): the 2026-10-30 requirement drew the 300 ms as a CSS transition of the height, the margin and the word's size (a layout on every
+  // frame; "scaleY is forbidden"). The requirement that replaced it: the two rest states stay exactly as they were, the change between them is ONE layout, and the 300 ms is drawn by transform on the surface (scaled
+  // from its top: a line thinner or thicker in flight is accepted), the word and the leaf controls, removed at the end (`HeaderSurface`, `shrinkStart`). So neither the bar nor the word keeps a transition.
+  assert.doesNotMatch(body(bar), /transition/);
+  assert.doesNotMatch(body(`${FRAME} .ls-site-brand .ls-logo-text`), /transition/);
+  const surface = readFileSync(new URL('header-surface.tsx', import.meta.url), 'utf8');
+  assert.match(surface, /shrinkStart\(role, firstBox, node\.getBoundingClientRect\(\)\)/);
+  assert.match(surface, /scaleY: start\.scale, transformOrigin: '50% 0%', force3D: false/);
+  // An open account menu follows the drawn edge in the tween's own tick (it lagged a frame, up to 5 px, when it followed in its own animation frame).
+  assert.match(surface, /onUpdate: edgeMoved/);
   assert.match(
-    body(bar),
-    /transition:[\s\S]*height var\(--ls-dur-header-surface\)[\s\S]*margin-block-end var\(--ls-dur-header-surface\)/,
+    readFileSync(new URL('popover.tsx', import.meta.url), 'utf8'),
+    /edgeBar\?\.addEventListener\(EDGE_MOVE_EVENT, onEdgeMove\)/,
+  );
+  // 2D only: a 3D transform puts the word on its own whole-pixel layer and it stepped sideways on landing.
+  assert.match(
+    surface,
+    /x: start\.x,\s*y: start\.y,\s*scale: start\.scale,\s*transformOrigin: '50% 50%',\s*force3D: false/,
   );
   const scrolled = body(`${bar}[data-scrolled]`);
   assert.match(scrolled, /height:\s*var\(--ls-site-header-h-scrolled\)/);
@@ -215,21 +230,12 @@ test('the header shrinks: the scrolled height and wordmark by tokens, the margin
     body(`${bar}[data-scrolled] .ls-site-brand .ls-logo-text`),
     /font-size:\s*var\(--ls-type-wordmark-scrolled\)/,
   );
-  assert.match(
-    body(`${FRAME} .ls-site-brand .ls-logo-text`),
-    /transition:\s*font-size var\(--ls-dur-header-surface\)/,
-  );
-  assert.ok(
-    flat.includes(
-      `${bar}:not([data-surface='js']), ${bar}:not([data-surface='js']) .ls-site-brand .ls-logo-text { transition-duration: 0s; }`,
-    ),
-  );
   assert.ok(
     flat.includes(
       `html[data-text-large] ${bar}, html[data-text-large] ${bar}[data-scrolled] { height: auto; margin-block-end: 0; }`,
     ),
   );
-  // Neither the bar nor its parts are ever scaled or filtered to shrink (the Owner forbids scaleY and a clipped background of a tall box).
+  // The bar itself is never transformed, scaled or filtered (its fixed panels are positioned against it); since 2026-11-30 only its surface layer and leaf parts carry a transform, and only in flight.
   assert.doesNotMatch(body(bar) + body(`${bar}[data-scrolled]`), /transform|scale|filter/);
   // The sticky sidebars stand under the scrolled bar.
   assert.match(

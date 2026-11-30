@@ -19,6 +19,8 @@ import { PHONE_QUERY } from './use-media-query';
 
 /** Space between the lower edge of a bar that holds the anchor (`data-popover-edge`) and the panel's top: none (Owner, 2026-10-26, third round; the second round's 8 px is withdrawn). */
 const EDGE_GAP = 0;
+/** Fired on a `data-popover-edge` bar on every tick of a tween that moves its drawn lower edge (`HeaderSurface`), so an open panel under it follows in that same tick. */
+export const EDGE_MOVE_EVENT = 'ls:popover-edge-move';
 
 /** Frames a panel under a bar keeps following its anchor after the last scroll or resize, so a bar that changes height by a transition is followed to its end (a transition of 300 ms is about 18 frames). */
 const SETTLE_FRAMES = 24;
@@ -180,7 +182,10 @@ export function Popover({
       const anchorBox = anchor.getBoundingClientRect();
       // A panel under a bar is as tall as the room left below the bar and scrolls inside itself beyond that (a low window): the height cap is written before the size is read.
       const edge = sheet ? null : anchor.closest('[data-popover-edge]');
-      const floor = edge ? edge.getBoundingClientRect().bottom + EDGE_GAP : undefined;
+      // The floor is the bar's DRAWN lower edge: a bar that marks the layer it draws (`data-popover-edge-line`, the customer header's surface, scaled while the bar shrinks or grows) is read through it, so
+      // the panel stays flush in the frames of that change too; at rest the layer is exactly the bar's box.
+      const line = edge?.querySelector('[data-popover-edge-line]') ?? edge;
+      const floor = line ? line.getBoundingClientRect().bottom + EDGE_GAP : undefined;
       if (floor !== undefined) {
         const room = `${String(Math.max(0, Math.floor(window.innerHeight - floor - EDGE_MARGIN)))}px`;
         if (panel.style.getPropertyValue('--ls-popover-room') !== room) {
@@ -254,10 +259,22 @@ export function Popover({
     };
     window.addEventListener('resize', trigger, { passive: true });
     window.addEventListener('scroll', trigger, { capture: true, passive: true });
+    // A bar whose drawn edge is moved by a tween (the customer header's shrink, `EDGE_MOVE_EVENT` on every tick) is followed IN that tick, after the tween has written its transforms: a panel placed in its own
+    // animation frame read the edge of the frame before and stood up to 5 px below it while the bar shrank (painted frames, 1440 px, 2026-11-30; 2.5 px with the old height transition).
+    const edgeBar = anchorRef.current?.closest('[data-popover-edge]') ?? null;
+    const onEdgeMove = () => {
+      const next = measure(true);
+      if (!next || !panel) return;
+      panel.style.top = `${String(next.top)}px`;
+      panel.style.left = `${String(next.left)}px`;
+      panel.style.transformOrigin = String(next.transformOrigin);
+    };
+    edgeBar?.addEventListener(EDGE_MOVE_EVENT, onEdgeMove);
     return () => {
       if (frame !== 0) cancelAnimationFrame(frame);
       window.removeEventListener('resize', trigger);
       window.removeEventListener('scroll', trigger, true);
+      edgeBar?.removeEventListener(EDGE_MOVE_EVENT, onEdgeMove);
     };
   }, [open, align, anchorRef, panelRef]);
 

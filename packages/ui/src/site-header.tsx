@@ -49,7 +49,7 @@ export function SiteHeader({
         </div>
       </div>
       {/* The two states of the surface (stylesheet: customer-boutique.css "Header surface"): the flat page colour and the white glass. Decoration only. */}
-      <span className="ls-site-header-surface" aria-hidden="true">
+      <span className="ls-site-header-surface" aria-hidden="true" data-popover-edge-line>
         <span data-layer="flat" />
         <span data-layer="glass" />
       </span>

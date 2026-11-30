@@ -737,7 +737,8 @@ test('SiteHeader: every page gets the same white bar in three zones (menu, wordm
   assert.doesNotMatch(html, /data-overlay|ls-site-sentinel|data-scrolled/);
   assert.match(
     html,
-    /<span class="ls-site-header-surface" aria-hidden="true"><span data-layer="flat"><\/span><span data-layer="glass"><\/span><\/span><\/header>/,
+    // The surface is the bar's drawn lower edge for its panels (`data-popover-edge-line`, 2026-11-30: it is scaled while the bar shrinks, so an open account menu stays flush in those frames).
+    /<span class="ls-site-header-surface" aria-hidden="true" data-popover-edge-line="true"><span data-layer="flat"><\/span><span data-layer="glass"><\/span><\/span><\/header>/,
   );
   assert.match(
     html,

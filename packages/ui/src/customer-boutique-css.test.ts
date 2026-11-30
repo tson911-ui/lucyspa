@@ -6,6 +6,7 @@ import { rules, selectors } from './css-rules-test-helper';
 // customer-boutique.css (DESIGN.md 18, Owner 2026-10-20): the customer redesign sheet. It must not leak into the staff shells (which also carry
 // data-ui='v2'), use tokens only, and keep the contracts of DESIGN.md 18.2 and MOTION_SPEC.md 2 and 3 that the home page depends on.
 const css = readFileSync(new URL('customer-boutique.css', import.meta.url), 'utf8');
+const tokensCss = readFileSync(new URL('tokens.css', import.meta.url), 'utf8');
 const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
 const all = rules(stripped);
 const body = (selector: string) =>
@@ -830,7 +831,12 @@ test('the brand strip runs: a straight burgundy band across the window, one line
 });
 
 test('the reveal: below the fold only, opacity and a short rise on the boutique token, never when motion is off', () => {
-  assert.match(body(`${FRAME} .ls-reveal-once[data-reveal='hidden']`), /opacity:\s*0/);
+  // Held at an opacity no eye can see but that is not 0 (2026-11-30): a fully transparent block is not painted, so its first raster fell in the frames of the first scroll.
+  assert.match(
+    body(`${FRAME} .ls-reveal-once[data-reveal='hidden']`),
+    /opacity:\s*var\(--ls-reveal-hold-opacity\)/,
+  );
+  assert.match(tokensCss, /--ls-reveal-hold-opacity:\s*0\.002;/);
   const shown = body(`${FRAME} .ls-reveal-once[data-reveal='shown']`);
   assert.match(shown, /var\(--ls-dur-reveal-boutique\)/);
   assert.match(

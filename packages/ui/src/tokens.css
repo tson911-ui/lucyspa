@@ -817,6 +817,10 @@
   --ls-dur-wait: 10s;
   --ls-stagger: 40ms;
   --ls-reveal-shift: var(--ls-space-3);
+  /* The opacity a block waits at below the fold before it reveals (2026-11-30, scroll smoothness): not 0, because the browser does not paint a fully transparent box, so every block's first raster fell
+     inside the frames of the visitor's first scroll (measured on lucyspa.vn, 1440 and 390 px: about half the dropped frames of the first scroll down). 0.002 cannot be seen (at most one level of 255 on
+     the darkest pixel) and lets the browser draw the block ahead, as it does for a block that is not hidden. */
+  --ls-reveal-hold-opacity: 0.002;
   /* The coordinated entrance of the blocks a page opens with and of a group of cards that comes into view (MOTION_SPEC.md 2: 350 to 450 ms and a rise of 8 to 12 px; Owner, 2026-10-26, motion system).
      Proposals, not approved numbers. They live on the customer frame only, so POS and admin keep what they have. */
   --ls-dur-enter: 420ms;

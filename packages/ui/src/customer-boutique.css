@@ -273,10 +273,10 @@
 
 /* v2 (Owner, 2026-10-22, DESIGN.md 18.0.3): Inter, 18 px (20 px from 768 px), the burgundy of the brand; the indent cancels the tracking after the last letter, so the text is centred on the bar and
    not the text plus a trailing gap. Owner, 2026-10-29: the header's word is "LUCY" (four letters, so the tracking of the old "LUCY SPA" at 0.22em is eased to 0.16em) at weight 600 (was 500). */
-/* Owner, 2026-10-30 (the header shrinks when the page scrolls): the word is the larger size at the top and the smaller once the bar is scrolled (same trigger as the glass: `data-scrolled`), a CSS transition of the size over `--ls-dur-header-surface`. */
+/* Owner, 2026-10-30 (the header shrinks when the page scrolls): the word is the larger size at the top and the smaller once the bar is scrolled (same trigger as the glass: `data-scrolled`). Owner, 2026-11-30: the size
+   changes in one step with the attribute and the word travels between the two sizes by transform (`HeaderSurface`), no transition of the size (it laid the bar out on every frame). */
 .ls-site[data-ui='v2'] .ls-site-brand .ls-logo-text {
   display: inline;
-  transition: font-size var(--ls-dur-header-surface) var(--ls-ease-state);
   margin-inline-start: 0;
   /* Owner, 2026-10-29 (second order): the wordmark is the point of the bar, clearly larger than the menu with the tracking eased to 0.14em as it grows; 2026-10-30: 29, 34 and 38 px at the top of the page, 26, 30 and 34 px once it has scrolled. */
   font-size: var(--ls-type-wordmark);
@@ -1455,7 +1455,7 @@ html[data-ls-fx='off'] .ls-site[data-ui='v2'] .ls-brand-item {
 /* Hidden only after the script has set it, only while the block is below the fold, and shown by a timer at the latest (reveal-once.tsx). Opacity and a
    10 px rise; the stagger of a small group is 50 ms a step (at most four steps, 200 ms). */
 .ls-site[data-ui='v2'] .ls-reveal-once[data-reveal='hidden'] {
-  opacity: 0;
+  opacity: var(--ls-reveal-hold-opacity);
   transform: translateY(var(--ls-space-3));
 }
 
@@ -14290,12 +14290,12 @@ html[data-text-large] .ls-site[data-ui='v2'] .ls-side-scroll {
    At the top of the page the bar is `--ls-site-header-h` high (80 px from 768 px, 64 px on a phone) with LUCY at the larger size; once the page has scrolled under it (`data-scrolled`, the glass's own state and thresholds: 8 px on, 2 px off, and the bar stuck) the bar is
    `--ls-site-header-h-scrolled` (64 and 52 px) and the word the smaller size, and both go back at the top. The bar really changes height (no scaleY, no clipped background of a tall box), by a CSS transition on the glass's token (the wrapper moves only transform and opacity; the fade of the glass
    stays on it). What the height gives up the bar's margin takes (the two transitions add up to the same sum at every moment), so the document keeps one height: nothing under the bar moves, the scroll position is never pulled and there is no loop. In the quiet window after a load, a route change, Back or
-   Forward (no `data-surface='js'` yet) and at a large text size (the bar is its own height there) there is no transition and no change. */
+   Forward (no `data-surface='js'` yet) and at a large text size (the bar is its own height there) there is no transition and no change.
+   Owner, 2026-11-30 (scroll smoothness, choice 1): the height, the margin and the word's size are no longer transitions: they change in ONE layout with the attribute (these rules are the two rest states, unchanged), and
+   the 300 ms between them is drawn by transform (`HeaderSurface`: the surface scaled from its top, the controls moved, the word moved and scaled, all removed at the end). The transitions laid the bar out on every
+   frame of the first scroll (measured on lucyspa.vn: 7.6 to 6.2 frames over 20 ms on the home at 390 px, the scroll back to the top 2 to 3 to 0.4). The document height never changes, as before. */
 .ls-site[data-ui='v2'] .ls-site-header {
   margin-block-end: 0;
-  transition:
-    height var(--ls-dur-header-surface) var(--ls-ease-state),
-    margin-block-end var(--ls-dur-header-surface) var(--ls-ease-state);
 }
 
 .ls-site[data-ui='v2'] .ls-site-header[data-scrolled] {
@@ -14305,11 +14305,6 @@ html[data-text-large] .ls-site[data-ui='v2'] .ls-side-scroll {
 
 .ls-site[data-ui='v2'] .ls-site-header[data-scrolled] .ls-site-brand .ls-logo-text {
   font-size: var(--ls-type-wordmark-scrolled);
-}
-
-.ls-site[data-ui='v2'] .ls-site-header:not([data-surface='js']),
-.ls-site[data-ui='v2'] .ls-site-header:not([data-surface='js']) .ls-site-brand .ls-logo-text {
-  transition-duration: 0s;
 }
 
 html[data-text-large] .ls-site[data-ui='v2'] .ls-site-header,

@@ -2,8 +2,17 @@
 
 import { useLayoutEffect, useRef } from 'react';
 import { justTraversed, motionState, runMotion, type MotionKit } from './motion';
+import { EDGE_MOVE_EVENT } from './popover';
 import { currentScroller, onPageScroll, scrollPosition } from './scroller';
-import { SURFACE_QUIET_MS, surfaceNext } from './header-surface-core';
+import {
+  SHRINK_PARTS,
+  SHRINK_SURFACE,
+  SHRINK_WORD,
+  SURFACE_QUIET_MS,
+  shrinkStart,
+  surfaceNext,
+  type ShrinkRole,
+} from './header-surface-core';
 
 declare global {
   interface Window {
@@ -20,6 +29,9 @@ declare global {
  * Back, a link from a scrolled page) never draws one frame in the wrong state. A change that follows a route change, Back, Forward or a reload (the scroll is restored in steps) is applied at once, with no fade; in that quiet
  * window, where the browser has CSS scroll-state, the stylesheet's own "stuck" rule draws the look (see `arm`).
  * The bar's own height, position and sticky behaviour are not touched; no filter, transform or `will-change` is set on the bar (its panels are positioned against it).
+ * The shrink (Owner, 2026-11-30, choice 1): the attribute changes the bar's height, margin and wordmark size in one layout (the stylesheet's two rest states, no CSS transition), and in the same timeline as the fade
+ * the surface, the wordmark and the row's leaf controls travel from where they were drawn to their new place by transform (FLIP), so the 300 ms lay nothing out; their inline transforms are removed at the end, on a
+ * change with no tween and on unmount. A change in the middle of a shrink starts from what is drawn at that moment.
  */
 export function HeaderSurface({ routeKey }: { routeKey?: string | undefined }) {
   const marker = useRef<HTMLSpanElement>(null);
@@ -38,8 +50,28 @@ export function HeaderSurface({ routeKey }: { routeKey?: string | undefined }) {
     let shown = bar.hasAttribute('data-scrolled');
     // Where the bar sticks: its `top` (a standalone window's safe inset, 0 in a tab), read again after a resize.
     let inset = Number.parseFloat(getComputedStyle(bar).top) || 0;
+    // The parts that travel while the bar changes size, with their role (read each time: the account control changes with the session, the hamburger and the menu with the width).
+    const travellers = (): { node: HTMLElement; role: ShrinkRole }[] => {
+      const out: { node: HTMLElement; role: ShrinkRole }[] = [];
+      const surface = bar.querySelector<HTMLElement>(SHRINK_SURFACE);
+      if (surface) out.push({ node: surface, role: 'surface' });
+      const word = bar.querySelector<HTMLElement>(SHRINK_WORD);
+      if (word) out.push({ node: word, role: 'word' });
+      for (const node of bar.querySelectorAll<HTMLElement>(SHRINK_PARTS)) {
+        if (node.getClientRects().length > 0) out.push({ node, role: 'part' });
+      }
+      return out;
+    };
+    let moved: HTMLElement[] = [];
     const clearInline = () => {
       for (const layer of layers) layer.style.removeProperty('opacity');
+      for (const node of moved) {
+        node.style.removeProperty('transform');
+        node.style.removeProperty('transform-origin');
+        node.style.removeProperty('translate');
+        node.style.removeProperty('scale');
+      }
+      moved = [];
     };
     const evaluate = (animate: boolean) => {
       const scroller = currentScroller();
@@ -49,18 +81,67 @@ export function HeaderSurface({ routeKey }: { routeKey?: string | undefined }) {
       if (next === shown) return;
       // What each layer shows right now (a fade in flight is reversed from where it stands), read before the attribute changes the resting look.
       const from = layers.map((layer) => Number.parseFloat(getComputedStyle(layer).opacity));
+      const tween = animate && kit !== null && motionState() === 'full';
+      // Where each traveller is drawn right now (a shrink in flight included), read before the attribute changes the layout.
+      const parts = tween ? travellers() : [];
+      const firstBoxes = parts.map(({ node }) => node.getBoundingClientRect());
       shown = next;
       timeline?.kill();
       timeline = null;
+      clearInline();
+      // The height, the margin and the wordmark's size change here in ONE layout (the stylesheet's rest states, unchanged); nothing below the bar moves (the margin keeps the sum).
       if (next) bar.setAttribute('data-scrolled', 'true');
       else bar.removeAttribute('data-scrolled');
-      if (!animate || !kit || motionState() !== 'full') {
-        clearInline();
-        return;
-      }
+      if (!tween || !kit) return;
       const seconds = kit.duration('header-surface');
       const ease = 'sine.inOut';
-      const tl = kit.gsap.timeline({ onComplete: clearInline });
+      // Every tick tells an open panel under the bar (the account menu) that the drawn edge moved, so it follows in the same tick (`EDGE_MOVE_EVENT`, popover.tsx).
+      const edgeMoved = () => bar.dispatchEvent(new Event(EDGE_MOVE_EVENT));
+      const tl = kit.gsap.timeline({
+        onUpdate: edgeMoved,
+        onComplete: () => {
+          clearInline();
+          edgeMoved();
+        },
+      });
+      // Then the visible parts travel from where they were drawn to their new place by transform alone (Owner, 2026-11-30: no layout in the frames of the 300 ms; a line thinner or thicker in flight is accepted).
+      // At the end the inline transforms are removed, so the rest is the stylesheet's own size and position, never a scaled copy. The transforms are 2D (`force3D: false`): a 3D one put the word on a layer of its own,
+      // which is placed on whole pixels while the resting word is painted at its fractional place, so the word stepped 0.65 px sideways on the frame it landed (painted frames, 1440 px, 2026-11-30).
+      parts.forEach(({ node, role }, index) => {
+        const firstBox = firstBoxes[index];
+        if (!firstBox) return;
+        const start = shrinkStart(role, firstBox, node.getBoundingClientRect());
+        if (!start) return;
+        moved.push(node);
+        if (role === 'surface') {
+          tl.fromTo(
+            node,
+            { scaleY: start.scale, transformOrigin: '50% 0%', force3D: false },
+            { scaleY: 1, duration: seconds, ease },
+            0,
+          );
+        } else if (role === 'word') {
+          tl.fromTo(
+            node,
+            {
+              x: start.x,
+              y: start.y,
+              scale: start.scale,
+              transformOrigin: '50% 50%',
+              force3D: false,
+            },
+            { x: start.x, y: 0, scale: 1, duration: seconds, ease },
+            0,
+          );
+        } else {
+          tl.fromTo(
+            node,
+            { x: start.x, y: start.y, force3D: false },
+            { x: start.x, y: 0, duration: seconds, ease },
+            0,
+          );
+        }
+      });
       tl.fromTo(
         flat,
         { opacity: from[0] ?? 1 },
